@@ -95,8 +95,11 @@ Estas filas son parte de los 411 métodos, no un total adicional.
 Las ejecuciones aisladas utilizadas para diagnosticar errores tampoco
 se añaden otra vez al acumulado de la batería.
 
-La configuración contiene diez etapas iniciales, quince etapas de
-entropía y una etapa legacy BIP32: 26 etapas en total.
+La configuración contenía diez etapas iniciales, quince etapas de
+entropía y una etapa legacy BIP32: 26 etapas en total. Desde el 30 de noviembre
+de 2026 se añaden la etapa 27 (`test/test_lectura_temporizada.py`) y la etapa 28
+(`test/test_preparar_runtimes_entropy.py`): 28 etapas. Registro:
+[Verificación del 30 de noviembre de 2026](RESULTADOS_VERIFICACION_2026-11-30.md).
 La etapa `26_legacy_bip32` ejecuta `test/test_legacy_bip32_report.py`.
 La lista efectiva se revisa en `test/ejecutar_bateria_local.py`.
 

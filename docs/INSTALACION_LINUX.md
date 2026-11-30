@@ -1,5 +1,16 @@
 # Instalación y ejecución en Linux
 
+Nota de actualización documental — 30 de noviembre de 2026:
+el núcleo vigente tiene SHA-256
+`1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`
+(anterior: `32de984e3a7d88749c2d6f12b3ad7956a4555a5f22b0381e006c78518634d2e2`).
+La batería planifica ahora 28 etapas: se añaden `27_lectura_temporizada` y
+`28_preparar_runtimes`. Las suites actuales son: inspector, 66 métodos;
+UX, 22; ejecutor, 33. Las cifras de 26 etapas o de 65 métodos que aparecen
+más adelante pertenecen a corridas históricas de noviembre y no se reescriben.
+Registro de esta verificación, con su alcance y sus límites:
+[Verificación del 30 de noviembre de 2026](../test/RESULTADOS_VERIFICACION_2026-11-30.md).
+
 Nota de actualización documental — 19 de noviembre de 2026:
 esta guía conserva los registros y contextos históricos de noviembre 10
 y 11. Las ampliaciones posteriores sobre preparación de runtimes,
@@ -121,6 +132,16 @@ No se atribuye este hash al ZIP histórico ni se afirma que esté publicado
 en `main`. Si se eligió otra revisión y el valor difiere, comparar esa
 revisión antes de continuar; no regenerar el checksum para hacer
 desaparecer la discrepancia.
+
+### Clon con Git o ZIP
+
+Ambas formas de descarga se comprobaron el 30 de noviembre de 2026 con el mismo
+procedimiento de primer uso. Un clon (`git clone`) conserva `.git`; un ZIP no, y
+no existe un hash del ZIP que deba coincidir. En los dos casos la identidad del
+núcleo se comprueba con `bip39_seed_report.py.sha256` (paso 2). En un clon,
+`git status` limpio y `git rev-parse HEAD` permiten registrar la revisión; en un
+ZIP se registran la fecha y la rama descargada. No mezclar archivos de una
+descarga con los de otra.
 
 ## 1. Abrir una terminal en la carpeta extraída
 
@@ -313,6 +334,13 @@ ni borra compilados existentes: si `build/entropy_java` ya existe e incompleto,
 se detiene y pide revisarlo. Muestra los hashes locales de las clases; no se
 exige igualar los históricos ni se declara compilación reproducible.
 
+Si Java o `javac` se instalan después de la primera comprobación, el orden es:
+instalarlos, compilar las clases (con el asistente o con el paso 3 manual) y
+volver a ejecutar `"$PY" preparar_runtimes_entropy.py` hasta que termine con
+`LISTO` y código `0`. En una descarga nueva, `R5` en `FALTA` es el estado normal
+antes de compilar y no indica un fallo de la descarga. El asistente `--compilar`
+es el camino principal; el paso 3 manual es la alternativa.
+
 Esta comprobación no sustituye las suites ni los ensayos funcionales, y no
 instala Java, `javac` ni Node. La carpeta `build/` está excluida de Git por
 diseño: las clases compiladas no se publican en el repositorio.
@@ -444,6 +472,11 @@ con el compilador seleccionado:
 )
 printf 'Codigo de compilacion Java: %s\n' "$?"
 ```
+
+Copiar el bloque anterior completo, desde la línea que contiene solo `(` hasta
+la línea `printf 'Codigo de compilacion Java: ...'`. Los paréntesis forman un
+subshell: si se pega sin ellos y `build/entropy_java` ya existe, el `exit 1`
+cerraría la terminal actual en lugar de detener solo el bloque.
 
 La opción `-proc:none` impide que `javac` descubra y ejecute procesadores de
 anotaciones presentes en la ruta de clases; las dos fuentes no los necesitan.

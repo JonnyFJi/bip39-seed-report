@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### Verificación de primer uso, `-proc:none` y batería de 28 etapas — 30 de noviembre de 2026
+
+Revisión posterior a la publicación del 21 de noviembre. No constituye una
+release formal ni una auditoría independiente.
+
+#### Cambios
+
+- Compilación Java con `-proc:none` en el asistente `--compilar`, en el comando
+  manual de la guía y en las pruebas del asistente, que siguen en 22 métodos.
+  El núcleo no cambia en este punto.
+- Aviso de contraseña corta: un `ValueError` del lector temporizado cancela con
+  código 1 y un mensaje fijo, sin repetir la entrada. Prueba nueva; la suite UX
+  pasa de 21 a 22 métodos.
+- Batería de 26 a 28 etapas: se registran `27_lectura_temporizada` y
+  `28_preparar_runtimes`.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`,
+  en `EXPECTED_SHA256` de la batería y en su suite:
+
+```text
+1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8
+```
+
+  Hash anterior: `32de984e3a7d88749c2d6f12b3ad7956a4555a5f22b0381e006c78518634d2e2`.
+- Guía Linux: orden de preparación de Java (instalar, compilar y volver a
+  ejecutar `preparar_runtimes_entropy.py` hasta `LISTO`), advertencia sobre
+  copiar completo el bloque de compilación y nota sobre clon y ZIP.
+
+#### Evidencia local
+
+- Descarga de GitHub comparada con el commit remoto: 75 de 75 archivos idénticos.
+- Batería completa con los dos cambios: 28 etapas, 441 métodos unittest,
+  inventario del núcleo 80/80, 53 archivos protegidos conservados y código `0`.
+- Verificación de primer uso sobre un clon y sobre un ZIP de `main`.
+
+Detalle y límites:
+[Verificación del 30 de noviembre de 2026](test/RESULTADOS_VERIFICACION_2026-11-30.md).
+
+La verificación se hizo en el mismo equipo y con un entorno virtual existente.
+No acredita una instalación desde cero, otra distribución, Windows ni macOS.
+
 ### Runtimes y perfiles GNOME — 23 de noviembre de 2026
 
 - Registro separado de las versiones de runtimes observadas
