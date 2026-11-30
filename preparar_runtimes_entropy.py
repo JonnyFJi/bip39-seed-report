@@ -144,7 +144,7 @@ def compile_commands_text(config):
         " ".join(
             [
                 shlex.quote(str(config.javac)),
-                "-encoding UTF-8 --release 11",
+                "-encoding UTF-8 --release 11 -proc:none",
                 f"-d {shlex.quote(target)}",
                 *JAVA_SOURCES,
             ]
@@ -277,7 +277,7 @@ def compile_java(config, out, runner=subprocess.run):
     except OSError as error:
         print(f"No se pudo preparar la carpeta de salida: {error}", file=out)
         return EXIT_ERROR
-    command = [str(config.javac), "-encoding", "UTF-8", "--release", "11",
+    command = [str(config.javac), "-encoding", "UTF-8", "--release", "11", "-proc:none",
                "-d", str(temp_dir), *JAVA_SOURCES]
     print("Compilando con el comando de la guía; la salida se publica solo si termina bien:", file=out)
     for line in compile_commands_text(config)[1:]:

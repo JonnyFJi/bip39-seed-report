@@ -307,7 +307,7 @@ Java esté desinstalado. Hay dos caminos:
 ```
 
 El asistente ejecuta el mismo comando de la guía (`-encoding UTF-8
---release 11`) en una carpeta temporal y publica `build/entropy_java` solo si
+--release 11 -proc:none`) en una carpeta temporal y publica `build/entropy_java` solo si
 la compilación termina con código `0` y existen las dos clases. No sobrescribe
 ni borra compilados existentes: si `build/entropy_java` ya existe e incompleto,
 se detiene y pide revisarlo. Muestra los hashes locales de las clases; no se
@@ -437,12 +437,16 @@ con el compilador seleccionado:
     "$JAVAC" \
       -encoding UTF-8 \
       --release 11 \
+      -proc:none \
       -d build/entropy_java \
       entropy_helpers/JavaEntropyProbe.java \
       entropy_helpers/JavaEntropyProvider.java
 )
 printf 'Codigo de compilacion Java: %s\n' "$?"
 ```
+
+La opción `-proc:none` impide que `javac` descubra y ejecute procesadores de
+anotaciones presentes en la ruta de clases; las dos fuentes no los necesitan.
 
 Continuar únicamente si la compilación termina con código 0.
 Si falla, detenerse: la existencia del directorio de salida no
