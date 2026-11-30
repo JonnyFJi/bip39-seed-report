@@ -409,5 +409,28 @@ class TerminalUXTests(unittest.TestCase):
                         text,
                     )
 
+    def test_22_short_password_prompt_value_error_cancels_cleanly(self):
+        output = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(patch.object(sys, "argv", ["bip39_seed_report.py", "-w", "12", "-n", "testnet"]))
+            stack.enter_context(patch.object(report, "CRYPTO_AVAILABLE", True))
+            stack.enter_context(patch.object(report, "verify_against_bip39_official", return_value=True))
+            stack.enter_context(patch.object(report, "get_secure_input", return_value="corta"))
+            menu = stack.enter_context(patch.object(
+                report, "timed_menu_choice", side_effect=ValueError("respuesta demasiado larga ficticia")))
+            build = stack.enter_context(patch.object(report, "build_context"))
+            export = stack.enter_context(patch.object(report, "export_seed_report"))
+            stack.enter_context(patch.object(report, "attempt_clear_history"))
+            with contextlib.redirect_stdout(output):
+                with self.assertRaises(SystemExit) as caught:
+                    report.main()
+        self.assertEqual(caught.exception.code, 1)
+        menu.assert_called_once()
+        build.assert_not_called()
+        export.assert_not_called()
+        text = output.getvalue()
+        self.assertIn("Operación cancelada antes de generar el reporte.", text)
+        self.assertNotIn("demasiado larga", text)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

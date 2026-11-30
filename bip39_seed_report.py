@@ -2663,6 +2663,10 @@ def main():
     except (EOFError, KeyboardInterrupt):
         print("\nOperación cancelada durante la entrada de contraseña.")
         sys.exit(1)
+    except ValueError:
+        print("\nError de entrada: la respuesta no es válida.")
+        print("Operación cancelada antes de generar el reporte.")
+        sys.exit(1)
     except RuntimeError as exc:
         print(f"\nError de entrada: {exc}")
         print("Operación cancelada antes de generar el reporte.")
