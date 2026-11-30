@@ -113,7 +113,7 @@ class ReadOnlyCheckTests(unittest.TestCase):
         self.assertIn("PREPARACIÓN INCOMPLETA", text)
         self.assertIn(prep.GUIDE, text)
         self.assertIn(prep.GUIDE_SECTION, text)
-        self.assertIn("-encoding UTF-8 --release 11 -d build/entropy_java", text)
+        self.assertIn("-encoding UTF-8 --release 11 -proc:none -d build/entropy_java", text)
         self.assertIn("entropy_helpers/JavaEntropyProbe.java", text)
         self.assertIn("entropy_helpers/JavaEntropyProvider.java", text)
         self.assertIn("--compilar", text)
@@ -190,8 +190,8 @@ class CompileAssistantTests(unittest.TestCase):
         for name in prep.CLASS_NAMES:
             self.assertTrue((env.config.class_dir / name).is_file())
         args = json.loads(env.javac_log.read_text())
-        self.assertEqual(args[:5], ["-encoding", "UTF-8", "--release", "11", "-d"])
-        self.assertEqual(args[6:], list(prep.JAVA_SOURCES))
+        self.assertEqual(args[:6], ["-encoding", "UTF-8", "--release", "11", "-proc:none", "-d"])
+        self.assertEqual(args[7:], list(prep.JAVA_SOURCES))
         self.assertIn("Hashes locales", text)
 
     def test_12_leaves_no_temporary_directories(self):
@@ -281,7 +281,7 @@ class ProjectConfigurationTests(unittest.TestCase):
 
     def test_22_guide_documents_the_same_compile_flags(self):
         guide = (ROOT / prep.GUIDE).read_text(encoding="utf-8")
-        for fragment in ("-encoding UTF-8", "--release 11", "-d build/entropy_java",
+        for fragment in ("-encoding UTF-8", "--release 11", "-proc:none", "-d build/entropy_java",
                          "JavaEntropyProbe.java", "JavaEntropyProvider.java"):
             self.assertIn(fragment, guide)
 
