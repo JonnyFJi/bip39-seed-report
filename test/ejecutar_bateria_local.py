@@ -21,7 +21,7 @@ import unittest
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "bip39_seed_report.py"
-EXPECTED_SHA256 = "32de984e3a7d88749c2d6f12b3ad7956a4555a5f22b0381e006c78518634d2e2"
+EXPECTED_SHA256 = "1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8"
 
 STAGES = [
     ("01_vectores", "bip39_seed_report.py", ["--run-tests", "--vectors-file", "test/vectors.json"]),
@@ -45,6 +45,8 @@ STAGES.extend(
 )
 
 STAGES.append(("26_legacy_bip32", "test/test_legacy_bip32_report.py", []))
+STAGES.append(("27_lectura_temporizada", "test/test_lectura_temporizada.py", []))
+STAGES.append(("28_preparar_runtimes", "test/test_preparar_runtimes_entropy.py", []))
 
 PROTECTED_FILES = (
     "bip39_seed_report.py",
