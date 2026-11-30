@@ -485,7 +485,11 @@ Para ejecutar la batería secuencial y registrar entorno, hashes e inventario:
 "$PY" test/ejecutar_bateria_local.py
 ```
 
-La configuración publicada de la batería integrada planifica 26 etapas:
+La configuración publicada de la batería integrada planificaba 26 etapas antes
+del cambio del 30 de noviembre de 2026 y desde entonces planifica 28: se añaden
+`27_lectura_temporizada` y `28_preparar_runtimes` (véase
+[Verificación del 30 de noviembre de 2026](test/RESULTADOS_VERIFICACION_2026-11-30.md)).
+Las 26 etapas anteriores son:
 diez iniciales, quince de entropía y una de legacy BIP32.
 
 El cierre local posterior al refuerzo registró 413 métodos unittest,
