@@ -100,6 +100,9 @@ entropía y una etapa legacy BIP32: 26 etapas en total. Desde el 30 de noviembre
 de 2026 se añaden la etapa 27 (`test/test_lectura_temporizada.py`) y la etapa 28
 (`test/test_preparar_runtimes_entropy.py`): 28 etapas. Registro:
 [Verificación del 30 de noviembre de 2026](RESULTADOS_VERIFICACION_2026-11-30.md).
+Desde el 1 de diciembre de 2026 se añade la etapa 29
+(`test/test_passphrase_generada.py`, passphrase generada en el modo
+interactivo): 29 etapas.
 La etapa `26_legacy_bip32` ejecuta `test/test_legacy_bip32_report.py`.
 La lista efectiva se revisa en `test/ejecutar_bateria_local.py`.
 

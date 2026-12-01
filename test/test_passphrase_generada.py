@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Etapa 4A: passphrase generada en el modo interactivo.
+
+Datos ficticios o públicos. No se escriben reportes ni se usa la red.
+"""
+import argparse
+import contextlib
+import io
+import json
+import unittest
+from unittest.mock import patch
+
+import bip39_seed_report as report
+
+MNEMONIC = (
+    "abandon abandon abandon abandon abandon abandon "
+    "abandon abandon abandon abandon abandon about"
+)
+WORDS = report.BIP39_OFFICIAL_WORDLIST
+
+
+def fuente(valores):
+    iterador = iter(valores)
+
+    def leer(cantidad):
+        if cantidad != 2:
+            raise AssertionError("La prueba espera lecturas de dos bytes.")
+        return next(iterador).to_bytes(2, "big")
+
+    return leer
+
+
+def contador(inicio=0):
+    estado = {"n": inicio}
+
+    def leer(cantidad):
+        if cantidad != 2:
+            raise AssertionError("La prueba espera lecturas de dos bytes.")
+        valor = estado["n"] % 2048
+        estado["n"] += 1
+        return valor.to_bytes(2, "big")
+
+    return leer
+
+
+def ejecutar(entradas, ocultas=(), aleatorio=None):
+    """Ejecuta get_generated_passphrase con entradas simuladas."""
+    salida = io.StringIO()
+    with patch.object(report, "timed_input", side_effect=list(entradas)) as menu, \
+         patch.object(report, "read_hidden_secret", side_effect=list(ocultas)) as oculto, \
+         patch.object(report, "clear_sensitive_display", return_value=True) as limpieza, \
+         contextlib.redirect_stdout(salida):
+        try:
+            resultado = report.get_generated_passphrase(
+                read_random=aleatorio or contador(),
+            )
+            error = None
+        except Exception as exc:  # se devuelve para comprobarlo en cada caso
+            resultado = None
+            error = exc
+    return resultado, error, salida.getvalue(), menu, oculto, limpieza
+
+
+class AleatorioTests(unittest.TestCase):
+    def test_01_constantes_del_plan(self):
+        self.assertEqual(report.PASSPHRASE_WORD_COUNTS, (6, 8, 10, 12))
+        self.assertEqual(report.PASSPHRASE_CANDIDATE_COUNT, 5)
+        self.assertEqual(len(WORDS), 2048)
+
+    def test_02_2048_es_uniforme_sin_rechazo(self):
+        for valor in range(2048):
+            for ruido in (0, 0xF800, 0x0800):
+                with self.subTest(valor=valor, ruido=ruido):
+                    leer = fuente([valor | ruido])
+                    self.assertEqual(
+                        report._secure_random_below(2048, read_random=leer), valor,
+                    )
+
+    def test_03_rechazo_para_limites_que_no_son_potencia_de_dos(self):
+        leer = fuente([7, 5, 6, 3])
+        self.assertEqual(report._secure_random_below(5, read_random=leer), 3)
+        leer = fuente([0xFFF8])
+        self.assertEqual(report._secure_random_below(5, read_random=leer), 0)
+        self.assertEqual(report._secure_random_below(1, read_random=fuente([0xFFFF])), 0)
+        self.assertEqual(
+            report._secure_random_below(1 << 16, read_random=fuente([0xABCD])), 0xABCD,
+        )
+
+    def test_04_limites_invalidos(self):
+        for limite in (0, -1, (1 << 16) + 1, True, 5.0, "5", None):
+            with self.subTest(limite=limite):
+                with self.assertRaises(ValueError):
+                    report._secure_random_below(limite, read_random=fuente([0]))
+
+    def test_05_respuesta_de_fuente_invalida(self):
+        for chunk in (b"\x00", b"\x00\x00\x00", bytearray(2), "ab", None):
+            with self.subTest(chunk=chunk):
+                with self.assertRaises(RuntimeError):
+                    report._secure_random_below(5, read_random=lambda n, c=chunk: c)
+
+    def test_06_os_urandom_real_cubre_todos_los_valores(self):
+        vistos = {report._secure_random_below(5) for _ in range(2000)}
+        self.assertEqual(vistos, {0, 1, 2, 3, 4})
+
+
+class CandidatosTests(unittest.TestCase):
+    def test_07_estructura_por_longitud(self):
+        for cantidad in (6, 8, 10, 12):
+            with self.subTest(cantidad=cantidad):
+                texto = report.generate_passphrase_candidate(
+                    cantidad, read_random=contador(),
+                )
+                palabras = texto.split(" ")
+                self.assertEqual(len(palabras), cantidad)
+                self.assertEqual(texto, " ".join(WORDS[:cantidad]))
+                self.assertNotIn("  ", texto)
+                self.assertNotIn("-", texto)
+                self.assertEqual(texto, texto.strip())
+                self.assertTrue(all(p in WORDS for p in palabras))
+                self.assertTrue(texto.isascii() and texto == texto.lower())
+
+    def test_08_longitudes_invalidas(self):
+        for cantidad in (0, 5, 7, 9, 11, 13, 24, True, "8", 8.0, None):
+            with self.subTest(cantidad=cantidad):
+                with self.assertRaises(ValueError):
+                    report.generate_passphrase_candidate(
+                        cantidad, read_random=contador(),
+                    )
+
+    def test_09_cinco_candidatos_distintos(self):
+        candidatos = report.generate_passphrase_candidates(8, read_random=contador())
+        self.assertEqual(len(candidatos), 5)
+        self.assertEqual(len(set(candidatos)), 5)
+        self.assertEqual(candidatos[1].split(" ")[0], WORDS[8])
+
+    def test_10_fuente_constante_no_produce_bucle(self):
+        with self.assertRaises(RuntimeError):
+            report.generate_passphrase_candidates(6, read_random=lambda n: b"\x00\x00")
+
+    def test_11_cantidad_de_candidatos_invalida(self):
+        for cantidad in (0, 11, True, "5", None):
+            with self.subTest(cantidad=cantidad):
+                with self.assertRaises(ValueError):
+                    report.generate_passphrase_candidates(
+                        6, cantidad, read_random=contador(),
+                    )
+
+    def test_12_os_urandom_real(self):
+        for cantidad in (6, 8, 10, 12):
+            candidatos = report.generate_passphrase_candidates(cantidad)
+            self.assertEqual(len(set(candidatos)), 5)
+            for texto in candidatos:
+                palabras = texto.split(" ")
+                self.assertEqual(len(palabras), cantidad)
+                self.assertTrue(all(p in WORDS for p in palabras))
+
+    def test_13_metadatos_sin_secretos(self):
+        for cantidad in (6, 8, 10, 12):
+            manual = report.passphrase_generation_metadata(cantidad, "manual")
+            sorteo = report.passphrase_generation_metadata(cantidad, "sorteo")
+            self.assertEqual(manual["entropy_bits"], cantidad * 11)
+            self.assertEqual(manual["entropy_bits_minimum"], cantidad * 11 - 3)
+            self.assertEqual(sorteo["entropy_bits_minimum"], cantidad * 11)
+            self.assertIs(manual["stored_in_report"], False)
+            self.assertEqual(manual["random_source"], "os.urandom")
+            self.assertEqual(manual["candidates_shown"], 5)
+            json.dumps(manual)
+        for cantidad, seleccion in ((7, "manual"), (8, "otro"), (True, "manual")):
+            with self.assertRaises(ValueError):
+                report.passphrase_generation_metadata(cantidad, seleccion)
+
+
+class FlujoInteractivoTests(unittest.TestCase):
+    def test_14_eleccion_manual_y_comprobacion(self):
+        esperado = report.generate_passphrase_candidates(8, read_random=contador())
+        elegido = esperado[2]
+        resultado, error, texto, menu, oculto, limpieza = ejecutar(
+            ["2", "3", "c"], [elegido, elegido],
+        )
+        self.assertIsNone(error)
+        passphrase, metadatos = resultado
+        self.assertEqual(passphrase, elegido)
+        self.assertEqual(metadatos["selection"], "manual")
+        self.assertEqual(metadatos["word_count"], 8)
+        self.assertEqual(metadatos["entropy_bits"], 88)
+        self.assertEqual(texto.count(elegido), 2)
+        self.assertEqual(oculto.call_count, 2)
+        self.assertEqual(limpieza.call_count, 2)
+        for llamada in limpieza.call_args_list:
+            self.assertGreaterEqual(llamada.kwargs["lines"], 13)
+        self.assertIn("perderás el acceso a los fondos", texto)
+        self.assertIn("UNA SOLA VEZ", texto)
+
+    def test_15_sorteo_entre_los_cinco(self):
+        esperado = report.generate_passphrase_candidates(6, read_random=contador())
+        valores = list(range(30)) + [4]
+        resultado, error, texto, *_ = ejecutar(
+            ["1", "a", "c"], [esperado[4], esperado[4]], aleatorio=fuente(valores),
+        )
+        self.assertIsNone(error)
+        self.assertEqual(resultado[0], esperado[4])
+        self.assertEqual(resultado[1]["selection"], "sorteo")
+        self.assertEqual(resultado[1]["entropy_bits_minimum"], 66)
+        self.assertIn("Candidato 5, elegido por sorteo.", texto)
+
+    def test_16_generar_otros_cinco(self):
+        segundo = report.generate_passphrase_candidates(6, read_random=contador(30))
+        resultado, error, texto, _, _, limpieza = ejecutar(
+            ["1", "n", "2", "c"], [segundo[1], segundo[1]],
+        )
+        self.assertIsNone(error)
+        self.assertEqual(resultado[0], segundo[1])
+        self.assertEqual(limpieza.call_count, 3)
+
+    def test_17_discrepancia_y_reescritura(self):
+        esperado = report.generate_passphrase_candidates(6, read_random=contador())
+        elegido = esperado[0]
+        con_doble_espacio = elegido.replace(" ", "  ", 1)
+        resultado, error, texto, *_ = ejecutar(
+            ["1", "1", "c", "r"],
+            [con_doble_espacio, elegido, elegido, elegido],
+        )
+        self.assertIsNone(error)
+        self.assertEqual(resultado[0], elegido)
+        self.assertIn("no coincide", texto)
+        self.assertEqual(texto.count(elegido), 2)
+
+    def test_18_vista_adicional_limitada(self):
+        esperado = report.generate_passphrase_candidates(6, read_random=contador())
+        elegido = esperado[0]
+        resultado, error, texto, *_ = ejecutar(
+            ["1", "1", "c", "v", "c", "v", "c", "v", "q"],
+            ["mal", "mal"] * 3,
+        )
+        self.assertIsNone(resultado)
+        self.assertIsInstance(error, report.InputCancelledError)
+        self.assertIn("VISTA ADICIONAL 1 DE 2", texto)
+        self.assertIn("VISTA ADICIONAL 2 DE 2", texto)
+        self.assertNotIn("VISTA ADICIONAL 3", texto)
+        self.assertIn("Opción inválida", texto)
+        self.assertEqual(texto.count(elegido), 4)
+
+    def test_19_vista_adicional_permitida_una_vez(self):
+        esperado = report.generate_passphrase_candidates(6, read_random=contador())
+        elegido = esperado[0]
+        resultado, error, texto, *_ = ejecutar(
+            ["1", "1", "c", "v", "c"], ["mal", "mal", elegido, elegido],
+        )
+        self.assertIsNone(error)
+        self.assertEqual(resultado[0], elegido)
+        self.assertIn("VISTA ADICIONAL 1 DE 2", texto)
+
+    def test_20_cancelaciones(self):
+        casos = (
+            (["q"], []),
+            (["1", "q"], []),
+            (["1", "1", "q"], []),
+            (["1", "1", "c", "q"], ["x", "y"]),
+        )
+        for entradas, ocultas in casos:
+            with self.subTest(entradas=entradas):
+                resultado, error, _, _, oculto, _ = ejecutar(entradas, ocultas)
+                self.assertIsNone(resultado)
+                self.assertIsInstance(error, report.InputCancelledError)
+                self.assertEqual(oculto.call_count, len(ocultas))
+
+    def test_21_tiempo_agotado_se_propaga(self):
+        resultado, error, *_ = ejecutar(
+            ["1", report.InputTimeoutError("Tiempo agotado.")],
+        )
+        self.assertIsNone(resultado)
+        self.assertIsInstance(error, report.InputTimeoutError)
+
+    def test_22_opcion_invalida_se_repite(self):
+        resultado, error, texto, *_ = ejecutar(["9", "q"])
+        self.assertIsInstance(error, report.InputCancelledError)
+        self.assertIn("Opción inválida", texto)
+
+    def test_23_sin_tty_no_se_acepta_ninguna_entrada(self):
+        with patch.object(report, "_require_tty", side_effect=RuntimeError("sin tty")), \
+             contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(RuntimeError):
+                report.get_generated_passphrase(read_random=contador())
+
+    def test_24_la_vista_no_limpiable_avisa(self):
+        salida = io.StringIO()
+        with patch.object(report, "clear_sensitive_display", return_value=False), \
+             contextlib.redirect_stdout(salida):
+            report._hide_rows(3)
+        self.assertIn("No fue posible limpiar", salida.getvalue())
+
+    def test_25_filas_con_ajuste_de_linea(self):
+        with patch.object(report.os, "get_terminal_size",
+                          return_value=report.os.terminal_size((20, 24))):
+            self.assertEqual(report._terminal_rows(["", "a" * 20, "a" * 21, "a" * 41]), 1 + 1 + 2 + 3)
+
+
+class MenuDeOrigenTests(unittest.TestCase):
+    def elegir(self, entradas, **parches):
+        salida = io.StringIO()
+        with patch.object(report, "timed_input", side_effect=list(entradas)), \
+             contextlib.redirect_stdout(salida):
+            if parches:
+                with patch.multiple(report, **parches):
+                    return report.select_passphrase_source(), salida.getvalue()
+            return report.select_passphrase_source(), salida.getvalue()
+
+    def test_26_ingresar_propia_conserva_el_flujo_actual(self):
+        resultado, _ = self.elegir(["1"], get_secure_passphrase=lambda: "propia ficticia")
+        self.assertEqual(resultado, ("propia ficticia", None))
+
+    def test_27_generar(self):
+        meta = {"version": 1}
+        resultado, _ = self.elegir(["2"], get_generated_passphrase=lambda: ("a b c", meta))
+        self.assertEqual(resultado, ("a b c", meta))
+
+    def test_28_ninguna(self):
+        resultado, texto = self.elegir(["x", "3"])
+        self.assertEqual(resultado, ("", None))
+        self.assertIn("Opción inválida", texto)
+        self.assertIn("no es la contraseña del reporte", texto.lower())
+
+    def test_29_get_secure_passphrase_no_cambia(self):
+        with patch.object(report, "read_hidden_secret", side_effect=["a", "a"]) as lector, \
+             contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(report.get_secure_passphrase(), "a")
+        self.assertEqual(lector.call_count, 2)
+
+
+class ContextoTests(unittest.TestCase):
+    PASS = "zoo wrong zoo wrong zoo wrong zoo wrong"
+
+    def argumentos(self, passphrase=""):
+        return argparse.Namespace(
+            words=None, entropy_bin="", entropy_hex="", mnemonic=MNEMONIC,
+            mnemonic_incomplete="", passphrase=passphrase, network="testnet",
+            audit_passphrase=True,
+        )
+
+    def contexto(self, retorno):
+        args = self.argumentos()
+        with patch.object(report, "select_passphrase_source", return_value=retorno) as menu, \
+             contextlib.redirect_stdout(io.StringIO()):
+            contexto = report.build_context(args, interactive=True)
+        return contexto, menu
+
+    def test_30_contexto_con_passphrase_generada(self):
+        meta = report.passphrase_generation_metadata(8, "manual")
+        contexto, menu = self.contexto((self.PASS, meta))
+        menu.assert_called_once_with()
+        self.assertIs(contexto["passphrase_used"], True)
+        self.assertEqual(contexto["passphrase_generation"], meta)
+        self.assertEqual(
+            contexto["bip39_seed_hex"], report.mnemonic_seed(MNEMONIC, self.PASS).hex(),
+        )
+        auditoria = contexto["passphrase_audit"]
+        self.assertTrue(auditoria["classification"].startswith("generada por el script"))
+        self.assertIn("88 bits", auditoria["security_note"])
+        avisos = " ".join(contexto["report_notices"]["input"])
+        self.assertIn("no se almacena en el reporte", avisos)
+
+    def test_31_la_passphrase_no_se_guarda_en_ningun_formato(self):
+        meta = report.passphrase_generation_metadata(8, "sorteo")
+        contexto, _ = self.contexto((self.PASS, meta))
+        textos = [
+            json.dumps(contexto, ensure_ascii=False),
+            report.format_report(contexto, terminal_mode=False, hide_sensitive=False),
+            report.format_report(contexto, terminal_mode=True, hide_sensitive=True),
+            report.format_terminal_summary(contexto),
+        ]
+        for texto in textos:
+            self.assertNotIn(self.PASS, texto)
+            self.assertNotIn("zoo wrong", texto)
+        privado = textos[1]
+        self.assertIn("Passphrase origen", privado)
+        self.assertIn("generada por el script", textos[3])
+
+    def test_32_sin_generacion_no_aparecen_campos_nuevos(self):
+        contexto, _ = self.contexto(("", None))
+        self.assertNotIn("passphrase_generation", contexto)
+        self.assertIs(contexto["passphrase_used"], False)
+        privado = report.format_report(contexto, terminal_mode=False, hide_sensitive=False)
+        self.assertNotIn("Passphrase origen", privado)
+        resumen = report.format_terminal_summary(contexto)
+        self.assertIn("Passphrase BIP39: no utilizada", resumen)
+
+    def test_33_propia_ingresada_no_se_marca_como_generada(self):
+        contexto, _ = self.contexto(("propia ficticia", None))
+        self.assertIs(contexto["passphrase_used"], True)
+        self.assertNotIn("passphrase_generation", contexto)
+        self.assertEqual(
+            contexto["passphrase_audit"]["classification"], "proporcionada por el usuario",
+        )
+
+    def test_34_passphrase_por_linea_de_comandos_omite_el_menu(self):
+        args = self.argumentos("ficticia por cli")
+        with patch.object(report, "select_passphrase_source") as menu, \
+             contextlib.redirect_stdout(io.StringIO()):
+            contexto = report.build_context(args, interactive=True)
+        menu.assert_not_called()
+        self.assertNotIn("passphrase_generation", contexto)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

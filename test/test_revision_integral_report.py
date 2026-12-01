@@ -149,11 +149,14 @@ class RegressionIntegral(unittest.TestCase):
     def test_09_interactive_menu_and_network(self):
         args = arguments(network=None)
         with patch("builtins.input", side_effect=["1", "2", "2"]):
-            with patch.object(r, "get_secure_passphrase", return_value="TREZOR"):
-                _, phrase, _, mode = r.resolve_input(args, interactive=True)
+            with patch.object(r, "timed_input", side_effect=["1"]) as menu:
+                with patch.object(r, "get_secure_passphrase", return_value="TREZOR"):
+                    _, phrase, _, mode = r.resolve_input(args, interactive=True)
+        self.assertEqual(menu.call_count, 1)
         self.assertEqual(len(phrase.split()), 24)
         self.assertEqual(args.network, "testnet")
         self.assertEqual(args.passphrase, "TREZOR")
+        self.assertIsNone(args._passphrase_generation)
         self.assertEqual(mode, "words")
 
     def test_10_real_context_and_audit(self):
