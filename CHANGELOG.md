@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+### Etapa 4A: passphrase generada en el modo interactivo — 1 de diciembre de 2026
+
+Cambio funcional del núcleo. No constituye una release formal ni una auditoría
+independiente.
+
+#### Cambios
+
+- El modo interactivo ofrece un menú temporizado de passphrase: ingresar una
+  propia (flujo anterior, sin cambios), generar una aleatoria o no usar ninguna.
+- La generación usa solo la lista BIP39 en inglés ya embebida, con espacios
+  entre palabras, de 6, 8, 10 o 12 palabras (66, 88, 110 o 132 bits) y cinco
+  candidatos por generación. Los índices se obtienen de `os.urandom` por
+  muestreo con rechazo, sin usar el modo redundante de entropía.
+- El candidato se elige por número o por sorteo entre los cinco. Una elección
+  manual puede reducir la estimación hasta unos 3 bits; el reporte lo registra.
+- La passphrase se muestra una sola vez, con advertencia de pérdida de fondos,
+  y se exige reescribirla dos veces sin eco antes de continuar. Tras una
+  discrepancia se permiten hasta dos vistas adicionales o cancelar.
+- La passphrase no se guarda en ningún formato del reporte. Se registran solo
+  metadatos no secretos (`passphrase_generation`), un aviso y, con
+  `--audit-passphrase`, su clasificación y entropía estimada.
+- Nueva suite `test/test_passphrase_generada.py`, registrada como etapa 29.
+- La suite integral adapta `test_09_interactive_menu_and_network` al nuevo menú:
+  simula la elección «ingresar una propia» y comprueba que no se registra
+  generación; el resto de la prueba no cambia.
+- Documentación: README (flujo interactivo y menú guiado), README de pruebas
+  (etapa 29) y guía Linux (29 etapas, 34 métodos nuevos y hash anterior).
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`,
+  en `EXPECTED_SHA256` de la batería y en su suite:
+
+```text
+4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8
+```
+
+  Hash anterior: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`.
+
+#### Evidencia local
+
+- Suite nueva: 34 métodos. Suite integral adaptada: 39 métodos. Suite del
+  ejecutor: 33 métodos.
+- Batería completa: 29 etapas, 475 métodos unittest, inventario del núcleo 91/91,
+  54 archivos protegidos conservados y código `0`.
+- Corrida `output/bateria_local_vflyg_b7`, en un clon nuevo y con un entorno
+  virtual nuevo.
+- Pruebas manuales de terminal M1 a M7 satisfactorias; detalle en
+  [Resultados de la passphrase generada](test/RESULTADOS_PASSPHRASE_2026-12-01.md).
+
 ### Verificación de primer uso, `-proc:none` y batería de 28 etapas — 30 de noviembre de 2026
 
 Revisión posterior a la publicación del 21 de noviembre. No constituye una

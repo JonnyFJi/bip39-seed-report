@@ -247,9 +247,16 @@ Flujo:
    incluida una seed BIP32 hexadecimal directa.
 4. En generación interactiva de mnemonic, permite elegir 12 o 24 palabras.
 5. Solicita la red cuando no se proporcionó `-n`/`--network`.
-6. En el recorrido BIP39, solicita y confirma la passphrase opcional,
-   que puede quedar vacía. La entrada BIP32 directa no utiliza
-   mnemonic ni passphrase BIP39.
+6. En el recorrido BIP39, ofrece un menú de passphrase: ingresar una propia
+   (se solicita y confirma sin eco; puede quedar vacía), generar una
+   passphrase aleatoria de 6, 8, 10 o 12 palabras BIP39 en inglés, separadas
+   por espacios, o no usar ninguna. La generada se elige entre cinco
+   candidatos (por número o por sorteo), se muestra una sola vez con una
+   advertencia de pérdida de fondos y debe reescribirse dos veces sin eco;
+   no se guarda en el reporte, que solo registra metadatos no secretos.
+   Cada palabra aporta 11 bits; una elección manual entre los candidatos puede
+   reducir la estimación hasta unos 3 bits. La entrada BIP32 directa no
+   utiliza mnemonic ni passphrase BIP39.
 7. Valida la entrada y deriva las cinco secciones de recepción y cambio.
 8. Muestra un resumen compacto sin material privado ni el detalle GAP.
 9. Guarda el reporte privado cifrado con el contenido completo.
@@ -893,7 +900,8 @@ Para introducirla sin eco, utiliza el modo -i.
    - Seleccionar tipo de entrada (1-5)
    - Seleccionar longitud (12 o 24 palabras)
    - Seleccionar red (mainnet o testnet)
-   - Ingresar passphrase (opcional)
+   - Passphrase: ingresar una propia, generar una aleatoria de palabras
+     BIP39 (6, 8, 10 o 12) o no usar ninguna
 3. Genera, importa o reconstruye el material según la opción elegida
    y valida la entrada.
 4. Deriva la seed, claves y direcciones, y presenta el resumen compacto.

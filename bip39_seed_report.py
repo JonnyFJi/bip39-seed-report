@@ -1545,6 +1545,261 @@ def get_secure_passphrase():
     )
 
 
+PASSPHRASE_WORD_COUNTS = (6, 8, 10, 12)
+PASSPHRASE_CANDIDATE_COUNT = 5
+PASSPHRASE_MAX_EXTRA_REVIEWS = 2
+PASSPHRASE_SELECTIONS = ("manual", "sorteo")
+
+
+def _secure_random_below(limit, *, read_random=os.urandom):
+    """Entero uniforme en [0, limit) por muestreo con rechazo de 16 bits."""
+    if type(limit) is not int or not 1 <= limit <= 1 << 16:
+        raise ValueError("Límite aleatorio no admitido.")
+    mask = (1 << (limit - 1).bit_length()) - 1
+    while True:
+        chunk = read_random(2)
+        if type(chunk) is not bytes or len(chunk) != 2:
+            raise RuntimeError("La fuente aleatoria devolvió una respuesta no admitida.")
+        value = int.from_bytes(chunk, "big") & mask
+        if value < limit:
+            return value
+
+
+def generate_passphrase_candidate(word_count, *, read_random=os.urandom):
+    """Palabras BIP39 en inglés, sorteadas con reemplazo; 11 bits por palabra."""
+    if type(word_count) is not int or word_count not in PASSPHRASE_WORD_COUNTS:
+        raise ValueError("Cantidad de palabras de passphrase no admitida.")
+    size = len(BIP39_OFFICIAL_WORDLIST)
+    if size != 2048:
+        raise RuntimeError("La wordlist embebida no contiene 2048 palabras.")
+    return " ".join(
+        BIP39_OFFICIAL_WORDLIST[_secure_random_below(size, read_random=read_random)]
+        for _ in range(word_count)
+    )
+
+
+def generate_passphrase_candidates(
+    word_count,
+    count=PASSPHRASE_CANDIDATE_COUNT,
+    *,
+    read_random=os.urandom,
+):
+    if type(count) is not int or not 1 <= count <= 10:
+        raise ValueError("Cantidad de candidatos no admitida.")
+    candidates = []
+    for _ in range(count * 20):
+        candidate = generate_passphrase_candidate(word_count, read_random=read_random)
+        if candidate not in candidates:
+            candidates.append(candidate)
+            if len(candidates) == count:
+                return tuple(candidates)
+    raise RuntimeError("No se obtuvieron candidatos distintos; fuente aleatoria no admitida.")
+
+
+def passphrase_generation_metadata(word_count, selection):
+    """Metadatos no secretos; nunca incluyen la passphrase ni sus palabras."""
+    if type(word_count) is not int or word_count not in PASSPHRASE_WORD_COUNTS:
+        raise ValueError("Cantidad de palabras de passphrase no admitida.")
+    if selection not in PASSPHRASE_SELECTIONS:
+        raise ValueError("Tipo de selección no admitido.")
+    bits = word_count * 11
+    return {
+        "version": 1,
+        "method": "bip39-english-wordlist-uniform",
+        "word_count": word_count,
+        "entropy_bits": bits,
+        "entropy_bits_minimum": bits - (3 if selection == "manual" else 0),
+        "selection": selection,
+        "candidates_shown": PASSPHRASE_CANDIDATE_COUNT,
+        "random_source": "os.urandom",
+        "wordlist_size": 2048,
+        "separator": "space",
+        "stored_in_report": False,
+    }
+
+
+def _terminal_rows(lines):
+    try:
+        columns = os.get_terminal_size().columns
+    except (OSError, ValueError):
+        columns = 80
+    columns = max(columns, 20)
+    return sum(max(1, -(-len(line) // columns)) for line in lines)
+
+
+def _print_block(lines):
+    for line in lines:
+        print(line)
+    return _terminal_rows(lines)
+
+
+def _hide_rows(rows):
+    if rows < 1 or not clear_sensitive_display(lines=rows):
+        print(
+            "⚠️  No fue posible limpiar visualmente esta consola. "
+            "Limpia el scrollback manualmente si procede."
+        )
+
+
+def _timed_choice_with_rows(prompt, choices):
+    """Menú temporizado que cuenta las filas usadas para poder ocultarlas."""
+    valid = {_normalize_choice(choice) for choice in choices}
+    rows = 0
+    while True:
+        raw = timed_input(prompt, DEFAULT_DECISION_TIMEOUT_SECONDS)
+        rows += _terminal_rows([prompt + raw])
+        value = _normalize_choice(raw)
+        if value in valid:
+            return value, rows
+        message = "❌ Opción inválida. Opciones válidas: " + ", ".join(sorted(valid)).upper()
+        print(message)
+        rows += _terminal_rows([message])
+
+
+def _same_secret(first, second):
+    return hmac.compare_digest(
+        normalize_text(first).encode("utf-8"),
+        normalize_text(second).encode("utf-8"),
+    )
+
+
+def get_generated_passphrase(*, read_random=os.urandom):
+    """Genera una passphrase, la muestra una vez y exige reescribirla dos veces."""
+    print("\n" + "-" * 60)
+    print("GENERAR PASSPHRASE BIP39")
+    print("-" * 60)
+    print("Palabras de la lista BIP39 en inglés, separadas por espacios.")
+    print("Cada palabra aporta 11 bits. Se mostrarán cinco candidatos.")
+    for number, count in enumerate(PASSPHRASE_WORD_COUNTS, start=1):
+        print(f"  [{number}] {count} palabras ({count * 11} bits)")
+    print("  [Q] Cancelar")
+    choice, _ = _timed_choice_with_rows("Opción [1-4/Q]: ", {"1", "2", "3", "4", "q"})
+    if choice == "q":
+        raise InputCancelledError("Operación cancelada por el usuario.")
+    word_count = PASSPHRASE_WORD_COUNTS[int(choice) - 1]
+
+    while True:
+        candidates = generate_passphrase_candidates(word_count, read_random=read_random)
+        block = [
+            "",
+            "⚠️  Los cinco candidatos son secretos. Solo uno se usará; el resto se descarta.",
+            "   Se muestran en esta terminal y luego se intenta ocultarlos.",
+            "",
+        ]
+        block.extend(f"  [{n}] {text}" for n, text in enumerate(candidates, start=1))
+        block.extend([
+            "",
+            "  [1-5] Elegir ese candidato    [A] Sorteo al azar entre los cinco",
+            "  [N] Generar otros cinco       [Q] Cancelar",
+        ])
+        rows = _print_block(block)
+        choice, extra = _timed_choice_with_rows(
+            "Opción [1-5/A/N/Q]: ", {"1", "2", "3", "4", "5", "a", "n", "q"},
+        )
+        _hide_rows(rows + extra)
+        block = []
+        if choice == "q":
+            raise InputCancelledError("Operación cancelada por el usuario.")
+        if choice == "n":
+            continue
+        if choice == "a":
+            index = _secure_random_below(len(candidates), read_random=read_random)
+            selection = "sorteo"
+        else:
+            index = int(choice) - 1
+            selection = "manual"
+        passphrase = normalize_text(candidates[index])
+        candidates = ()
+        break
+
+    origin = (
+        f"Candidato {index + 1}, elegido por sorteo."
+        if selection == "sorteo"
+        else f"Candidato {index + 1}, elegido manualmente."
+    )
+    reviews = 0
+    show = True
+    while True:
+        if show:
+            heading = (
+                "PASSPHRASE ELEGIDA: SE MUESTRA UNA SOLA VEZ"
+                if reviews == 0
+                else f"PASSPHRASE ELEGIDA: VISTA ADICIONAL {reviews} DE {PASSPHRASE_MAX_EXTRA_REVIEWS}"
+            )
+            block = [
+                "",
+                "=" * 60,
+                heading,
+                "=" * 60,
+                "",
+                f"  {passphrase}",
+                "",
+                origin,
+                "⚠️  ANÓTALA AHORA, completa y en orden, en un medio offline.",
+                "   Si no la anotas o la pierdes, perderás el acceso a los fondos:",
+                "   el script no la guarda y nadie puede recuperarla.",
+                "   Cuenta como parte de la seed: un espacio o una letra distintos",
+                "   producen otra seed. No es la contraseña del reporte.",
+                "",
+            ]
+            rows = _print_block(block)
+            choice, extra = _timed_choice_with_rows(
+                "[C] Ya la anoté: ocultar y comprobar   [Q] Cancelar: ", {"c", "q"},
+            )
+            _hide_rows(rows + extra)
+            block = []
+            if choice == "q":
+                passphrase = ""
+                raise InputCancelledError("Operación cancelada por el usuario.")
+            show = False
+
+        print("\nComprobación: escribe la passphrase completa, tal como la anotaste, dos veces (sin eco).")
+        first = read_hidden_secret("Passphrase (1/2): ")
+        second = read_hidden_secret("Passphrase (2/2): ")
+        matches = _same_secret(first, passphrase) and _same_secret(second, passphrase)
+        first = ""
+        second = ""
+        if matches:
+            print("✅ Comprobación correcta: lo escrito coincide con la passphrase generada.")
+            return passphrase, passphrase_generation_metadata(word_count, selection)
+
+        print("❌ Lo escrito no coincide con la passphrase generada.")
+        options = {"r", "q"}
+        menu = "[R] Reescribir   [Q] Cancelar"
+        if reviews < PASSPHRASE_MAX_EXTRA_REVIEWS:
+            options.add("v")
+            menu = (
+                f"[R] Reescribir   [V] Ver otra vez ({PASSPHRASE_MAX_EXTRA_REVIEWS - reviews} restantes)"
+                "   [Q] Cancelar"
+            )
+        print(menu)
+        choice, _ = _timed_choice_with_rows("Opción: ", options)
+        if choice == "q":
+            passphrase = ""
+            raise InputCancelledError("Operación cancelada por el usuario.")
+        if choice == "v":
+            reviews += 1
+            show = True
+
+
+def select_passphrase_source():
+    """Menú interactivo; devuelve (passphrase normalizada, metadatos o None)."""
+    print("\n" + "-" * 60)
+    print("PASSPHRASE BIP39")
+    print("-" * 60)
+    print("No es la contraseña del reporte: forma parte de la seed y sin ella")
+    print("no se recuperan los fondos.")
+    print("  [1] Ingresar una passphrase propia (oculta; se pide dos veces)")
+    print("  [2] Generar una passphrase aleatoria de palabras BIP39")
+    print("  [3] No usar passphrase")
+    choice, _ = _timed_choice_with_rows("Opción [1-3]: ", {"1", "2", "3"})
+    if choice == "1":
+        return get_secure_passphrase(), None
+    if choice == "2":
+        return get_generated_passphrase()
+    return "", None
+
+
 def analizar_indicadores_mnemonic(mnemonic):
     """
     Valida formato BIP39 e informa indicadores superficiales de patrón.
@@ -1625,6 +1880,7 @@ def analizar_indicadores_mnemonic(mnemonic):
 
 def resolve_input(args, interactive=False):
     args._entropy_generation_metadata = None
+    args._passphrase_generation = None
     direct_seed = None
 
     if interactive:
@@ -1716,7 +1972,7 @@ def resolve_input(args, interactive=False):
             return direct_seed, None, None, BIP32_DIRECT_MODE
 
         if not args.passphrase:
-            args.passphrase = get_secure_passphrase()
+            args.passphrase, args._passphrase_generation = select_passphrase_source()
 
     if args.network is None:
         args.network = "mainnet"
@@ -1915,8 +2171,22 @@ def build_context(args, interactive=False):
     indicadores = analizar_indicadores_mnemonic(mnemonic)
     context["indicadores_mnemonic"] = indicadores
 
+    generation = getattr(args, "_passphrase_generation", None)
+    generated = generation is not None and context["passphrase_used"]
+    if generated:
+        context["passphrase_generation"] = generation
+
     if args.audit_passphrase:
-        context["passphrase_audit"] = audit_passphrase(args.passphrase)
+        audit = audit_passphrase(args.passphrase)
+        if generated:
+            audit["classification"] = "generada por el script (palabras BIP39)"
+            audit["security_note"] = (
+                "Generada con os.urandom: "
+                f"{generation['entropy_bits']} bits estimados "
+                f"(mínimo {generation['entropy_bits_minimum']} según la selección "
+                f"{generation['selection']})."
+            )
+        context["passphrase_audit"] = audit
 
     context["report_notices"] = build_report_notices(context)
     return context
@@ -1953,6 +2223,11 @@ def build_report_notices(data):
         input_notices.append("El origen y la imprevisibilidad del material importado no quedan certificados.")
     if input_mode == "mnemonic_incomplete":
         input_notices.append("El checksum no identifica la palabra original; contrastar la selección con una fuente independiente.")
+    if data.get("passphrase_generation"):
+        input_notices.extend([
+            "La passphrase fue generada por el script con os.urandom y no se almacena en el reporte; sin ella no se puede reconstruir la seed.",
+            "La estimación de entropía de la passphrase supone palabras BIP39 uniformes; una elección manual entre candidatos puede reducirla hasta unos 3 bits.",
+        ])
     return {
         "version": 1,
         "general": [
@@ -2010,6 +2285,8 @@ def format_terminal_summary(data):
     status = "válido" if valid else "NO válido"
     count = len(data["mnemonic"].split())
     phrase_status = "utilizada" if data["passphrase_used"] else "no utilizada"
+    if data.get("passphrase_generation"):
+        phrase_status = "utilizada (generada por el script; no se guarda en el reporte)"
     lines = [
         "\n" + "=" * 60,
         "RESUMEN",
@@ -2221,6 +2498,18 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
             f"\nMnemonic valid   : {data['mnemonic_valid']}",
             f"Passphrase used  : {data['passphrase_used']}",
         ])
+
+        generation = data.get("passphrase_generation")
+        if generation:
+            lines.extend([
+                "Passphrase origen: generada por el script (no se guarda en este reporte)",
+                (
+                    f"Passphrase palabras: {generation['word_count']} · bits estimados: "
+                    f"{generation['entropy_bits']} (mínimo {generation['entropy_bits_minimum']})"
+                ),
+                f"Passphrase selección: {generation['selection']}",
+                "Passphrase fuente: os.urandom con la lista BIP39 en inglés",
+            ])
 
         if not hide_sensitive or not terminal_mode:
             lines.extend([
