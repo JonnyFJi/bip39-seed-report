@@ -251,8 +251,9 @@ Flujo:
    (se solicita y confirma sin eco; puede quedar vacía), generar una
    passphrase aleatoria de 6, 8, 10 o 12 palabras BIP39 en inglés, separadas
    por espacios, o no usar ninguna. La generada se elige entre cinco
-   candidatos (por número o por sorteo), se muestra una sola vez con una
-   advertencia de pérdida de fondos y debe reescribirse dos veces sin eco;
+   candidatos (por número o por sorteo), se muestra una vez, con una
+   advertencia de pérdida de fondos (si la comprobación falla, hay hasta dos
+   vistas adicionales) y debe reescribirse dos veces sin eco;
    no se guarda en el reporte, que solo registra metadatos no secretos.
    Cada palabra aporta 11 bits. Elegir entre los candidatos reduce la
    estimación hasta unos 3 bits con un solo lote y algo más con cada lote

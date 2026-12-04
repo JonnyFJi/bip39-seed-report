@@ -132,27 +132,26 @@ class RegressionIntegral(unittest.TestCase):
     def test_08_recovery_selection_eof_and_cancel(self):
         for count in (11, 23):
             args = arguments(mnemonic_incomplete=" ".join(["abandon"] * count))
-            with patch("builtins.input", return_value="1"):
+            with patch.object(r, "timed_input", return_value="1"):
                 _, phrase, recovered, mode = r.resolve_input(args)
             self.assertEqual(mode, "mnemonic_incomplete")
             self.assertEqual(len(phrase.split()), count + 1)
             self.assertTrue(recovered["checksum_valid"])
         args = arguments(mnemonic_incomplete=" ".join(["abandon"] * 11))
-        with patch("builtins.input", side_effect=EOFError):
+        with patch.object(r, "timed_input", side_effect=EOFError):
             with self.assertRaises(RuntimeError):
                 r.resolve_input(args)
-        with patch("builtins.input", return_value="q"):
+        with patch.object(r, "timed_input", return_value="q"):
             with self.assertRaises(SystemExit) as stopped:
                 r.resolve_input(args)
         self.assertEqual(stopped.exception.code, 0)
 
     def test_09_interactive_menu_and_network(self):
         args = arguments(network=None)
-        with patch("builtins.input", side_effect=["1", "2", "2"]):
-            with patch.object(r, "timed_input", side_effect=["1"]) as menu:
-                with patch.object(r, "get_secure_passphrase", return_value="TREZOR"):
-                    _, phrase, _, mode = r.resolve_input(args, interactive=True)
-        self.assertEqual(menu.call_count, 1)
+        with patch.object(r, "timed_input", side_effect=["1", "2", "2", "1"]) as menu:
+            with patch.object(r, "get_secure_passphrase", return_value="TREZOR"):
+                _, phrase, _, mode = r.resolve_input(args, interactive=True)
+        self.assertEqual(menu.call_count, 4)
         self.assertEqual(len(phrase.split()), 24)
         self.assertEqual(args.network, "testnet")
         self.assertEqual(args.passphrase, "TREZOR")
@@ -275,7 +274,7 @@ class RegressionIntegral(unittest.TestCase):
         broken = Mock(isatty=Mock(return_value=True), write=Mock(side_effect=OSError))
         with patch.object(r.sys, "stdout", broken):
             self.assertFalse(r.clear_sensitive_display())
-        with patch("builtins.input", return_value=""):
+        with patch.object(r, "timed_input", return_value=""):
             with patch.object(r, "clear_sensitive_display", return_value=False):
                 r.show_sensitive_value_temporarily("DATO FICTICIO", "Laboratorio")
 
@@ -582,7 +581,7 @@ class RegressionIntegral(unittest.TestCase):
         for network in ("mainnet", "testnet"):
             with self.subTest(network=network):
                 with (
-                    patch("builtins.input", return_value="6"),
+                    patch.object(r, "timed_input", return_value="6"),
                     patch.object(r, "read_hidden_secret", return_value=seed.hex()) as read,
                     patch.object(r, "get_secure_passphrase") as ask_passphrase,
                     patch.object(r, "mnemonic_seed") as derive_bip39,
@@ -617,7 +616,7 @@ class RegressionIntegral(unittest.TestCase):
         ):
             with self.subTest(changes=changes):
                 with (
-                    patch("builtins.input", return_value="6"),
+                    patch.object(r, "timed_input", return_value="6"),
                     patch.object(r, "read_hidden_secret") as read,
                 ):
                     with self.assertRaisesRegex(ValueError, "passphrase BIP39"):
@@ -632,7 +631,7 @@ class RegressionIntegral(unittest.TestCase):
                 with (
                     patch.object(sys, "argv", argv),
                     patch.object(r, "get_secure_input", return_value="clave-ficticia"),
-                    patch("builtins.input", return_value="6"),
+                    patch.object(r, "timed_input", return_value="6"),
                     patch.object(r, "read_hidden_secret", return_value=value,
                                  side_effect=error) as read,
                     patch.object(r, "export_seed_report") as export,

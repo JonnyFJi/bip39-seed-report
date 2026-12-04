@@ -479,5 +479,105 @@ class LotesTests(unittest.TestCase):
         self.assertNotIn("passphrase fue generada", " ".join(sin["input"]))
 
 
+class MenusConPlazoTests(unittest.TestCase):
+    def argumentos(self, **cambios):
+        valores = dict(words=None, entropy_bin="", entropy_hex="", mnemonic="",
+                       mnemonic_incomplete="", network=None, passphrase="",
+                       audit_passphrase=False)
+        valores.update(cambios)
+        return argparse.Namespace(**valores)
+
+    def test_41_entrada_longitud_y_red_usan_plazo(self):
+        args = self.argumentos()
+        with patch("builtins.input", side_effect=AssertionError("input() sin plazo")), \
+             patch.object(report, "timed_input", side_effect=["1", "2", "2", "3"]) as menu, \
+             contextlib.redirect_stdout(io.StringIO()):
+            report.resolve_input(args, interactive=True)
+        avisos = [llamada.args[0] for llamada in menu.call_args_list]
+        self.assertEqual(
+            avisos,
+            ["Opción [1-6]: ", "Opción [1-2]: ", "Opción [1-2]: ", "Opción [1-3]: "],
+        )
+        self.assertEqual(args.words, 24)
+        self.assertEqual(args.network, "testnet")
+        self.assertEqual(args.passphrase, "")
+        self.assertIsNone(args._passphrase_generation)
+
+    def test_42_el_tiempo_agotado_cancela_cada_menu(self):
+        secuencias = (
+            [report.InputTimeoutError("t")],
+            ["1", report.InputTimeoutError("t")],
+            ["1", "2", report.InputTimeoutError("t")],
+        )
+        for secuencia in secuencias:
+            with self.subTest(pasos=len(secuencia)):
+                args = self.argumentos()
+                with patch.object(report, "timed_input", side_effect=list(secuencia)), \
+                     contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaises(report.InputTimeoutError):
+                        report.resolve_input(args, interactive=True)
+
+    def test_43_ultima_palabra_usa_plazo(self):
+        frase = " ".join(["abandon"] * 11)
+        args = self.argumentos(network="testnet", mnemonic_incomplete=frase)
+        recuperado = {"entropy": bytes(16), "checksum_valid": True}
+        with patch.object(report, "find_last_word", return_value=["ability", "able"]), \
+             patch.object(report, "mnemonic_to_entropy", return_value=recuperado), \
+             patch("builtins.input", side_effect=AssertionError("input() sin plazo")), \
+             contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(report, "timed_input", return_value="2") as menu:
+                _, resultado, _, modo = report.resolve_input(args)
+            self.assertEqual(resultado, frase + " able")
+            self.assertEqual(modo, "mnemonic_incomplete")
+            self.assertEqual(menu.call_args.args[0], "Selecciona una palabra [1-2]: ")
+            with patch.object(report, "timed_input", side_effect=report.InputTimeoutError("t")):
+                with self.assertRaises(report.InputTimeoutError):
+                    report.resolve_input(args)
+            with patch.object(report, "timed_input", side_effect=EOFError):
+                with self.assertRaisesRegex(RuntimeError, "sin interacci"):
+                    report.resolve_input(args)
+            with patch.object(report, "timed_input", return_value="q"):
+                with self.assertRaises(SystemExit) as parada:
+                    report.resolve_input(args)
+        self.assertEqual(parada.exception.code, 0)
+
+    def test_44_la_vista_temporal_se_oculta_al_agotar_el_plazo(self):
+        for efecto, avisa in (("", False), (report.InputTimeoutError("t"), True)):
+            with self.subTest(avisa=avisa):
+                salida = io.StringIO()
+                with patch.object(report, "timed_input", side_effect=[efecto]) as espera, \
+                     patch.object(report, "clear_sensitive_display", return_value=True) as limpieza, \
+                     contextlib.redirect_stdout(salida):
+                    report.show_sensitive_value_temporarily("DATO FICTICIO", "Laboratorio")
+                espera.assert_called_once()
+                limpieza.assert_called_once_with(lines=4)
+                self.assertEqual("Tiempo agotado" in salida.getvalue(), avisa)
+
+    def test_45_el_encabezado_admite_vistas_adicionales(self):
+        elegido = report.generate_passphrase_candidates(6, read_random=contador())[0]
+        resultado, error, texto, *_ = ejecutar(["1", "1", "c"], [elegido, elegido])
+        self.assertIsNone(error)
+        self.assertEqual(resultado[0], elegido)
+        self.assertIn("UNA SOLA VEZ (SALVO ERROR)", texto)
+        self.assertIn("hasta dos vistas adicionales", texto)
+
+    def test_46_solo_la_entrada_visible_usa_input_sin_plazo(self):
+        import ast
+        import pathlib
+
+        arbol = ast.parse(pathlib.Path(report.__file__).read_text(encoding="utf-8"))
+        usan_input = sorted(
+            funcion.name for funcion in ast.walk(arbol)
+            if isinstance(funcion, ast.FunctionDef)
+            and any(
+                isinstance(nodo, ast.Call)
+                and isinstance(nodo.func, ast.Name)
+                and nodo.func.id == "input"
+                for nodo in ast.walk(funcion)
+            )
+        )
+        self.assertEqual(usan_input, ["get_visible_input_with_acknowledgement"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

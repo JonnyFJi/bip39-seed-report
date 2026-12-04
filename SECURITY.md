@@ -72,19 +72,24 @@ las lecturas de contraseñas ni el tiempo de revisión en el visor.
 El modo interactivo ofrece generar una passphrase BIP39 de 6, 8, 10 o 12
 palabras de la lista en inglés, con `os.urandom` y muestreo con rechazo.
 Se elige entre cinco candidatos por lote, por número o por sorteo, y se
-admiten hasta tres lotes. Se muestra una sola vez y debe reescribirse dos
-veces sin eco. No se guarda en el reporte: este registra solo metadatos no
+admiten hasta tres lotes. Se muestra una vez y, si la comprobación falla,
+hay hasta dos vistas adicionales; debe reescribirse dos veces sin eco. No
+se guarda en el reporte: este registra solo metadatos no
 secretos, incluido el mínimo de entropía estimado.
 
 Elegir entre candidatos reduce la entropía respecto de palabras uniformes:
 unos 3 bits con un lote y hasta 4 con tres lotes en elección manual, y hasta
 2 bits con tres lotes en sorteo. Es una cota estimada; no mide la
-imprevisibilidad real de quien elige.
+imprevisibilidad real de quien elige. El tope de lotes tampoco impide
+reiniciar el programa para obtener otros candidatos.
 
 La limpieza visual de la terminal no borra el scrollback ni garantiza ocultar
 capturas o grabaciones, y la passphrase pasa por la memoria del proceso. Los
-menús de passphrase esperan 360 segundos por selección. Los menús de entrada,
-longitud y red del modo interactivo todavía esperan sin plazo.
+menús del modo interactivo (entrada, longitud, red, selección de la última
+palabra y passphrase) esperan como máximo 360 segundos por selección y, al
+agotarse, cancelan la operación sin exportar. Esos menús exigen una terminal
+real. La única lectura con `input()` sin plazo es la de entrada visible de
+texto, que el flujo principal no utiliza.
 
 ## Controles del contenedor
 
