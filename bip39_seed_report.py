@@ -1549,6 +1549,7 @@ PASSPHRASE_WORD_COUNTS = (6, 8, 10, 12)
 PASSPHRASE_CANDIDATE_COUNT = 5
 PASSPHRASE_MAX_EXTRA_REVIEWS = 2
 PASSPHRASE_SELECTIONS = ("manual", "sorteo")
+PASSPHRASE_MAX_BATCHES = 3
 
 
 def _secure_random_below(limit, *, read_random=os.urandom):
@@ -1596,21 +1597,35 @@ def generate_passphrase_candidates(
     raise RuntimeError("No se obtuvieron candidatos distintos; fuente aleatoria no admitida.")
 
 
-def passphrase_generation_metadata(word_count, selection):
+def passphrase_entropy_loss_bits(selection, batches):
+    """Cota superior, en bits, de la pérdida por elegir entre lo que se vio.
+
+    Manual: se eligió entre 5 * lotes candidatos. Sorteo: solo se decidió
+    cuántos lotes pedir, y el sorteo dentro del último es uniforme.
+    """
+    if selection not in PASSPHRASE_SELECTIONS:
+        raise ValueError("Tipo de selección no admitido.")
+    if type(batches) is not int or not 1 <= batches <= PASSPHRASE_MAX_BATCHES:
+        raise ValueError("Cantidad de lotes no admitida.")
+    seen = PASSPHRASE_CANDIDATE_COUNT * batches if selection == "manual" else batches
+    return (seen - 1).bit_length()
+
+
+def passphrase_generation_metadata(word_count, selection, batches=1):
     """Metadatos no secretos; nunca incluyen la passphrase ni sus palabras."""
     if type(word_count) is not int or word_count not in PASSPHRASE_WORD_COUNTS:
         raise ValueError("Cantidad de palabras de passphrase no admitida.")
-    if selection not in PASSPHRASE_SELECTIONS:
-        raise ValueError("Tipo de selección no admitido.")
+    loss = passphrase_entropy_loss_bits(selection, batches)
     bits = word_count * 11
     return {
-        "version": 1,
+        "version": 2,
         "method": "bip39-english-wordlist-uniform",
         "word_count": word_count,
         "entropy_bits": bits,
-        "entropy_bits_minimum": bits - (3 if selection == "manual" else 0),
+        "entropy_bits_minimum": bits - loss,
         "selection": selection,
-        "candidates_shown": PASSPHRASE_CANDIDATE_COUNT,
+        "batches_shown": batches,
+        "candidates_shown": PASSPHRASE_CANDIDATE_COUNT * batches,
         "random_source": "os.urandom",
         "wordlist_size": 2048,
         "separator": "space",
@@ -1678,23 +1693,30 @@ def get_generated_passphrase(*, read_random=os.urandom):
         raise InputCancelledError("Operación cancelada por el usuario.")
     word_count = PASSPHRASE_WORD_COUNTS[int(choice) - 1]
 
+    batches = 0
     while True:
         candidates = generate_passphrase_candidates(word_count, read_random=read_random)
+        batches += 1
+        more = batches < PASSPHRASE_MAX_BATCHES
         block = [
             "",
             "⚠️  Los cinco candidatos son secretos. Solo uno se usará; el resto se descarta.",
             "   Se muestran en esta terminal y luego se intenta ocultarlos.",
+            f"   Lote {batches} de {PASSPHRASE_MAX_BATCHES}: cada lote adicional reduce la entropía estimada.",
             "",
         ]
         block.extend(f"  [{n}] {text}" for n, text in enumerate(candidates, start=1))
         block.extend([
             "",
             "  [1-5] Elegir ese candidato    [A] Sorteo al azar entre los cinco",
-            "  [N] Generar otros cinco       [Q] Cancelar",
+            "  [N] Generar otros cinco       [Q] Cancelar"
+            if more
+            else "  [Q] Cancelar (límite de lotes alcanzado)",
         ])
         rows = _print_block(block)
+        valid = {"1", "2", "3", "4", "5", "a", "q"} | ({"n"} if more else set())
         choice, extra = _timed_choice_with_rows(
-            "Opción [1-5/A/N/Q]: ", {"1", "2", "3", "4", "5", "a", "n", "q"},
+            "Opción [1-5/A/N/Q]: " if more else "Opción [1-5/A/Q]: ", valid,
         )
         _hide_rows(rows + extra)
         block = []
@@ -1761,7 +1783,7 @@ def get_generated_passphrase(*, read_random=os.urandom):
         second = ""
         if matches:
             print("✅ Comprobación correcta: lo escrito coincide con la passphrase generada.")
-            return passphrase, passphrase_generation_metadata(word_count, selection)
+            return passphrase, passphrase_generation_metadata(word_count, selection, batches)
 
         print("❌ Lo escrito no coincide con la passphrase generada.")
         options = {"r", "q"}
@@ -2184,7 +2206,7 @@ def build_context(args, interactive=False):
                 "Generada con os.urandom: "
                 f"{generation['entropy_bits']} bits estimados "
                 f"(mínimo {generation['entropy_bits_minimum']} según la selección "
-                f"{generation['selection']})."
+                f"{generation['selection']} y {generation.get('batches_shown', 1)} lote(s))."
             )
         context["passphrase_audit"] = audit
 
@@ -2226,7 +2248,7 @@ def build_report_notices(data):
     if data.get("passphrase_generation"):
         input_notices.extend([
             "La passphrase fue generada por el script con os.urandom y no se almacena en el reporte; sin ella no se puede reconstruir la seed.",
-            "La estimación de entropía de la passphrase supone palabras BIP39 uniformes; una elección manual entre candidatos puede reducirla hasta unos 3 bits.",
+            "La estimación de entropía de la passphrase supone palabras BIP39 uniformes; elegir entre candidatos o pedir otros lotes puede reducirla, y el reporte registra el mínimo estimado.",
         ])
     return {
         "version": 1,
@@ -2508,6 +2530,7 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
                     f"{generation['entropy_bits']} (mínimo {generation['entropy_bits_minimum']})"
                 ),
                 f"Passphrase selección: {generation['selection']}",
+                f"Passphrase lotes vistos: {generation.get('batches_shown', 1)}",
                 "Passphrase fuente: os.urandom con la lista BIP39 en inglés",
             ])
 

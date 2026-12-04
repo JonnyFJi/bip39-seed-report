@@ -254,9 +254,10 @@ Flujo:
    candidatos (por número o por sorteo), se muestra una sola vez con una
    advertencia de pérdida de fondos y debe reescribirse dos veces sin eco;
    no se guarda en el reporte, que solo registra metadatos no secretos.
-   Cada palabra aporta 11 bits; una elección manual entre los candidatos puede
-   reducir la estimación hasta unos 3 bits. La entrada BIP32 directa no
-   utiliza mnemonic ni passphrase BIP39.
+   Cada palabra aporta 11 bits. Elegir entre los candidatos reduce la
+   estimación hasta unos 3 bits con un solo lote y algo más con cada lote
+   adicional (máximo tres); el reporte registra el mínimo estimado. La entrada
+   BIP32 directa no utiliza mnemonic ni passphrase BIP39.
 7. Valida la entrada y deriva las cinco secciones de recepción y cambio.
 8. Muestra un resumen compacto sin material privado ni el detalle GAP.
 9. Guarda el reporte privado cifrado con el contenido completo.

@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+### Etapa 4A-b: lotes de candidatos y documentación — 1 de diciembre de 2026
+
+Cambio funcional del núcleo sobre la etapa 4A. No constituye una release
+formal ni una auditoría independiente.
+
+#### Cambios
+
+- La estimación de entropía de la passphrase generada contaba un solo lote de
+  cinco candidatos, pero `[N]` permitía pedir lotes sin límite. Ahora se
+  admiten hasta tres lotes, se muestra «Lote k de 3» y, al llegar al límite,
+  la opción `[N]` deja de ofrecerse.
+- El mínimo de entropía descuenta, como cota superior, la pérdida por elegir
+  entre lo visto: log2 de 5 por lotes en elección manual (3, 4 y 4 bits con
+  uno, dos y tres lotes) y log2 de los lotes en sorteo (0, 1 y 2 bits). El
+  reporte registra `batches_shown`, el total de candidatos vistos y el mínimo.
+- `passphrase_generation` pasa a la versión 2. Función nueva:
+  `passphrase_entropy_loss_bits`. El aviso del reporte, la línea del reporte
+  privado y la nota de auditoría mencionan los lotes.
+- La suite `test/test_passphrase_generada.py` pasa de 34 a 40 métodos: cota
+  por lotes, lotes inválidos, flujo de tres lotes, límite, sorteo tras dos
+  lotes y aviso del reporte.
+- Documentación: README (estimación por lotes), guía Linux (fecha de la nota,
+  hash vigente y 40 métodos) y `SECURITY.md` (sección nueva sobre la
+  passphrase generada, sus límites y los menús que aún no tienen plazo).
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`,
+  en `EXPECTED_SHA256` de la batería y en su suite:
+
+```text
+c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1
+```
+
+  Hash anterior: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`.
+
+#### Evidencia local
+
+- Suite de passphrase generada: 40 métodos.
+- Batería completa: 29 etapas, 481 métodos unittest, inventario del núcleo 92/92,
+  54 archivos protegidos conservados y código `0`.
+- Corrida `output/bateria_local_e2po2nq0`, en el clon de trabajo y con el entorno virtual
+  existente.
+- Pruebas manuales de terminal M1 a M9; detalle y límites en
+  [Resultados de los lotes de la passphrase generada](test/RESULTADOS_PASSPHRASE_LOTES_2026-12-04.md).
+
 ### Etapa 4A: passphrase generada en el modo interactivo — 1 de diciembre de 2026
 
 Cambio funcional del núcleo. No constituye una release formal ni una auditoría
