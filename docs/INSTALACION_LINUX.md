@@ -1,12 +1,12 @@
 # Instalación y ejecución en Linux
 
-Nota de actualización documental — 30 de noviembre de 2026:
+Nota de actualización documental — 1 de diciembre de 2026:
 el núcleo vigente tiene SHA-256
-`4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`
-(anterior: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
+`c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`
+(anterior: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`; el 30 de noviembre: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
 La batería planifica ahora 29 etapas: se añaden `27_lectura_temporizada`,
 `28_preparar_runtimes` y `29_passphrase_generada`. Las suites actuales son:
-inspector, 66 métodos; UX, 22; ejecutor, 33; passphrase generada, 34.
+inspector, 66 métodos; UX, 22; ejecutor, 33; passphrase generada, 40.
 Las cifras de 26 etapas o de 65 métodos que aparecen
 más adelante pertenecen a corridas históricas de noviembre y no se reescriben.
 Registro de esta verificación, con su alcance y sus límites:

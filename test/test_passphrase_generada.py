@@ -402,5 +402,82 @@ class ContextoTests(unittest.TestCase):
         self.assertNotIn("passphrase_generation", contexto)
 
 
+class LotesTests(unittest.TestCase):
+    def test_35_perdida_de_entropia_por_lotes(self):
+        esperado = {
+            ("manual", 1): 3, ("manual", 2): 4, ("manual", 3): 4,
+            ("sorteo", 1): 0, ("sorteo", 2): 1, ("sorteo", 3): 2,
+        }
+        for (seleccion, lotes), perdida in esperado.items():
+            with self.subTest(seleccion=seleccion, lotes=lotes):
+                self.assertEqual(report.passphrase_entropy_loss_bits(seleccion, lotes), perdida)
+                meta = report.passphrase_generation_metadata(8, seleccion, lotes)
+                self.assertEqual(meta["batches_shown"], lotes)
+                self.assertEqual(meta["candidates_shown"], 5 * lotes)
+                self.assertEqual(meta["entropy_bits_minimum"], 88 - perdida)
+                self.assertIs(meta["stored_in_report"], False)
+                json.dumps(meta)
+
+    def test_36_lotes_invalidos(self):
+        for lotes in (0, 4, -1, True, 2.0, "1", None):
+            with self.subTest(lotes=lotes):
+                with self.assertRaises(ValueError):
+                    report.passphrase_generation_metadata(8, "manual", lotes)
+                with self.assertRaises(ValueError):
+                    report.passphrase_entropy_loss_bits("manual", lotes)
+        with self.assertRaises(ValueError):
+            report.passphrase_entropy_loss_bits("otro", 1)
+
+    def test_37_el_flujo_registra_tres_lotes(self):
+        tercero = report.generate_passphrase_candidates(6, read_random=contador(60))
+        elegido = tercero[0]
+        resultado, error, texto, _, _, limpieza = ejecutar(
+            ["1", "n", "n", "1", "c"], [elegido, elegido],
+        )
+        self.assertIsNone(error)
+        self.assertEqual(resultado[0], elegido)
+        meta = resultado[1]
+        self.assertEqual(meta["selection"], "manual")
+        self.assertEqual(meta["batches_shown"], 3)
+        self.assertEqual(meta["candidates_shown"], 15)
+        self.assertEqual(meta["entropy_bits_minimum"], 66 - 4)
+        self.assertIn("Lote 3 de 3", texto)
+        self.assertEqual(limpieza.call_count, 4)
+
+    def test_38_limite_de_lotes(self):
+        resultado, error, texto, *_ = ejecutar(["1", "n", "n", "n", "q"])
+        self.assertIsNone(resultado)
+        self.assertIsInstance(error, report.InputCancelledError)
+        self.assertIn("Opción inválida", texto)
+        self.assertIn("límite de lotes alcanzado", texto)
+        self.assertEqual(texto.count("Lote 3 de 3"), 1)
+        self.assertNotIn("Lote 4", texto)
+
+    def test_39_sorteo_tras_dos_lotes(self):
+        segundo = report.generate_passphrase_candidates(6, read_random=contador(30))
+        resultado, error, texto, *_ = ejecutar(
+            ["1", "n", "a", "c"], [segundo[3], segundo[3]],
+            aleatorio=fuente(list(range(60)) + [3]),
+        )
+        self.assertIsNone(error)
+        self.assertEqual(resultado[0], segundo[3])
+        self.assertEqual(resultado[1]["selection"], "sorteo")
+        self.assertEqual(resultado[1]["batches_shown"], 2)
+        self.assertEqual(resultado[1]["entropy_bits_minimum"], 66 - 1)
+        self.assertIn("Candidato 4, elegido por sorteo.", texto)
+
+    def test_40_el_aviso_menciona_los_lotes(self):
+        meta = report.passphrase_generation_metadata(8, "manual", 2)
+        avisos = report.build_report_notices(
+            {"input_mode": "mnemonic", "passphrase_generation": meta},
+        )
+        texto = " ".join(avisos["input"])
+        self.assertIn("no se almacena en el reporte", texto)
+        self.assertIn("otros lotes", texto)
+        self.assertNotIn("hasta unos 3 bits", texto)
+        sin = report.build_report_notices({"input_mode": "mnemonic"})
+        self.assertNotIn("passphrase fue generada", " ".join(sin["input"]))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
