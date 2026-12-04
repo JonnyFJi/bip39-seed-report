@@ -1,7 +1,7 @@
 # Resultados de la etapa 4A: passphrase generada — 1 de diciembre de 2026
 
-Ensayo local en Linux sobre un clon nuevo de `main`, rama
-`etapa-4a-passphrase-generada`, con entorno virtual nuevo (mnemonic 0.21,
+Ensayo local en Linux sobre el clon de trabajo, rama
+`etapa-4a-passphrase-generada`, con el entorno virtual existente (mnemonic 0.21,
 bip-utils 2.9.3, cryptography 44.0.3). Datos ficticios: las passphrases y los
 reportes de prueba no se conservan en el repositorio. No constituye una
 release ni una auditoría independiente.

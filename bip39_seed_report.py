@@ -275,7 +275,10 @@ def show_sensitive_value_temporarily(value: str, label: str) -> None:
     print("\n⚠️  ADVERTENCIA: se mostrará información sensible en esta terminal.")
     print("   Puede quedar en scrollback, grabaciones o capturas de pantalla.\n")
     print(f"{label}:\n{value}")
-    input("\nPresiona Enter para intentar ocultar la vista temporal...")
+    try:
+        timed_input("\nPresiona Enter para intentar ocultar la vista temporal...")
+    except InputTimeoutError:
+        print("\nTiempo agotado: se oculta la vista temporal.")
     cleared = clear_sensitive_display(lines=4)
     if not cleared:
         print(
@@ -1744,7 +1747,7 @@ def get_generated_passphrase(*, read_random=os.urandom):
     while True:
         if show:
             heading = (
-                "PASSPHRASE ELEGIDA: SE MUESTRA UNA SOLA VEZ"
+                "PASSPHRASE ELEGIDA: UNA SOLA VEZ (SALVO ERROR)"
                 if reviews == 0
                 else f"PASSPHRASE ELEGIDA: VISTA ADICIONAL {reviews} DE {PASSPHRASE_MAX_EXTRA_REVIEWS}"
             )
@@ -1762,6 +1765,7 @@ def get_generated_passphrase(*, read_random=os.urandom):
                 "   el script no la guarda y nadie puede recuperarla.",
                 "   Cuenta como parte de la seed: un espacio o una letra distintos",
                 "   producen otra seed. No es la contraseña del reporte.",
+                "   Si la comprobación falla, se permiten hasta dos vistas adicionales.",
                 "",
             ]
             rows = _print_block(block)
@@ -1927,14 +1931,14 @@ def resolve_input(args, interactive=False):
             print()
 
             while True:
-                choice = input("Opción [1-6]: ").strip()
+                choice = timed_input("Opción [1-6]: ").strip()
                 if choice == '1':
                     print("\nLongitud:")
                     print("  [1] 12 palabras")
                     print("  [2] 24 palabras")
                     print()
                     while True:
-                        length_choice = input("Opción [1-2]: ").strip()
+                        length_choice = timed_input("Opción [1-2]: ").strip()
                         if length_choice == '1':
                             args.words = 12
                             break
@@ -1979,7 +1983,7 @@ def resolve_input(args, interactive=False):
             print("  [2] Testnet")
 
             while True:
-                network_choice = input("Opción [1-2]: ").strip()
+                network_choice = timed_input("Opción [1-2]: ").strip()
 
                 if network_choice == "1":
                     args.network = "mainnet"
@@ -2057,7 +2061,7 @@ def resolve_input(args, interactive=False):
 
             while True:
                 try:
-                    user_input = input("Selecciona una palabra [1-{max_idx}]: ".format(max_idx=len(candidates))).strip()
+                    user_input = timed_input("Selecciona una palabra [1-{max_idx}]: ".format(max_idx=len(candidates))).strip()
                     if user_input.lower() == 'q':
                         print("\n❌ Operación cancelada por el usuario.")
                         sys.exit(0)

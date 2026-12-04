@@ -2,7 +2,56 @@
 
 ## Unreleased
 
-### Etapa 4A-b: lotes de candidatos y documentación — 1 de diciembre de 2026
+### Etapa 4A-c: menús con plazo y correcciones documentales — 4 de diciembre de 2026
+
+Cambio funcional del núcleo sobre la etapa 4A-b. No constituye una release
+formal ni una auditoría independiente.
+
+#### Cambios
+
+- Los menús ENTRADA, Longitud y Red y la selección de la última palabra pasan
+  de `input()` a `timed_input()`, con el plazo de 360 segundos de los demás
+  menús. Al agotarse, la operación se cancela sin exportar. Exigen una terminal
+  real; con la entrada cerrada (EOF), la selección de la última palabra
+  conserva su mensaje actual.
+- La utilidad de vista temporal de un valor sensible oculta la pantalla al
+  agotarse el plazo, en lugar de esperar sin límite. El flujo principal no la
+  utiliza hoy.
+- La entrada visible de texto (`get_visible_input_with_acknowledgement`) sigue
+  usando `input()` sin plazo y queda documentada como la única excepción; el
+  flujo principal tampoco la utiliza.
+- El encabezado de la passphrase generada pasa a «una sola vez (salvo error)»
+  y avisa de las dos vistas adicionales. README y `SECURITY.md` recogen el
+  mismo texto.
+- Documentación: fechas de la etapa 4A-b y de la nota de la guía Linux
+  corregidas a 4 de diciembre, «log2 de 5×lotes», lista completa de menús en
+  `SECURITY.md` con la advertencia de que el tope de lotes no impide reiniciar
+  el programa, y redacción de la corrida `vflyg_b7` de la etapa 4A y de su
+  registro de resultados (clon de trabajo y entorno virtual existente).
+- Pruebas: seis métodos nuevos en `test/test_passphrase_generada.py` (46 en
+  total): menús con plazo, tiempo agotado en cada menú, última palabra, vista
+  temporal, encabezado y comprobación estática de que solo la entrada visible
+  usa `input()`. En la suite integral, `test_08`, `test_09`, `test_17`,
+  `test_37`, `test_38` y `test_39` simulan `timed_input` en lugar de `input`.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`,
+  en `EXPECTED_SHA256` de la batería y en su suite:
+
+```text
+56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b
+```
+
+  Hash anterior: `c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`.
+
+#### Evidencia local
+
+- Suite de passphrase generada: 46 métodos.
+- Batería completa: 29 etapas, 487 métodos unittest, inventario del núcleo 92/92,
+  54 archivos protegidos conservados y código `0`.
+- Corrida `output/bateria_local_ynrnrv3m`, en el clon de trabajo y con el entorno virtual
+  existente.
+- Pruebas manuales de terminal (M10 a M13): `test/RESULTADOS_MENUS_PLAZO_2026-12-04.md`.
+
+### Etapa 4A-b: lotes de candidatos y documentación — 4 de diciembre de 2026
 
 Cambio funcional del núcleo sobre la etapa 4A. No constituye una release
 formal ni una auditoría independiente.
@@ -14,7 +63,7 @@ formal ni una auditoría independiente.
   admiten hasta tres lotes, se muestra «Lote k de 3» y, al llegar al límite,
   la opción `[N]` deja de ofrecerse.
 - El mínimo de entropía descuenta, como cota superior, la pérdida por elegir
-  entre lo visto: log2 de 5 por lotes en elección manual (3, 4 y 4 bits con
+  entre lo visto: log2 de 5×lotes en elección manual (3, 4 y 4 bits con
   uno, dos y tres lotes) y log2 de los lotes en sorteo (0, 1 y 2 bits). El
   reporte registra `batches_shown`, el total de candidatos vistos y el mínimo.
 - `passphrase_generation` pasa a la versión 2. Función nueva:
@@ -87,8 +136,8 @@ independiente.
   ejecutor: 33 métodos.
 - Batería completa: 29 etapas, 475 métodos unittest, inventario del núcleo 91/91,
   54 archivos protegidos conservados y código `0`.
-- Corrida `output/bateria_local_vflyg_b7`, en un clon nuevo y con un entorno
-  virtual nuevo.
+- Corrida `output/bateria_local_vflyg_b7`, en el clon de trabajo y con el entorno
+  virtual existente.
 - Pruebas manuales de terminal M1 a M7 satisfactorias; detalle en
   [Resultados de la passphrase generada](test/RESULTADOS_PASSPHRASE_2026-12-01.md).
 
