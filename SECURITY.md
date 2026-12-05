@@ -74,8 +74,8 @@ palabras de la lista en inglés, con `os.urandom` y muestreo con rechazo.
 Se elige entre cinco candidatos por lote, por número o por sorteo, y se
 admiten hasta tres lotes. Se muestra una vez y, si la comprobación falla,
 hay hasta dos vistas adicionales; debe reescribirse dos veces sin eco. No
-se guarda en el reporte: este registra solo metadatos no
-secretos, incluido el mínimo de entropía estimado.
+se guarda en el reporte: este registra solo metadatos no secretos, incluido
+el mínimo de entropía estimado.
 
 Elegir entre candidatos reduce la entropía respecto de palabras uniformes:
 unos 3 bits con un lote y hasta 4 con tres lotes en elección manual, y hasta
