@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Dependencias y comprobaciones automáticas — 5 de diciembre de 2026
+
+El núcleo no cambia (SHA-256 `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`).
+No constituye una release formal ni una auditoría independiente.
+
+#### Cambios
+
+- `cryptography` pasa de 44.0.3 a 50.0.0 (#49, propuesta de Dependabot). La
+  versión 50.0.0 corrige CVE-2026-69247 (descifrado PKCS#7), una API que el
+  núcleo no utiliza: solo emplea `AESGCM` e `InvalidTag`. `mnemonic` 0.21 y
+  `bip-utils` 2.9.3 no cambian.
+- Flujo `checks` de GitHub Actions (#50): comprueba el hash del núcleo,
+  `py_compile`, los vectores BIP39 y tres suites que no requieren Java ni Node.
+- El #49 se fusionó antes de existir el flujo y antes de la batería local; la
+  verificación se hizo después, sobre `main`. Las descripciones de #49 y #50
+  quedaron intercambiadas en sus mensajes de commit; este registro es la
+  referencia.
+
+#### Evidencia local
+
+- Venv nuevo con `pip check` correcto y `cryptography` 50.0.0.
+- Batería `output/bateria_local_ul68f6he`: 29 etapas, 487 métodos
+  unittest, inventario 92/92, 54 archivos protegidos conservados y código `0`.
+- Un reporte cifrado creado con 44.0.3 se autenticó y verificó con 50.0.0
+  mediante la opción 1 del inspector. No se probó el sentido inverso.
+
 ### Etapa 4A-c: menús con plazo y correcciones documentales — 4 de diciembre de 2026
 
 Cambio funcional del núcleo sobre la etapa 4A-b. No constituye una release
