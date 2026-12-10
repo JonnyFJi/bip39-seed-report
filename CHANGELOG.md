@@ -2,6 +2,59 @@
 
 ## Unreleased
 
+### Etapa 5A: perfil opcional de Bitcoin Core (billetera HD no descriptor) — 5 de diciembre de 2026
+
+Cambio funcional del núcleo, opcional: sin la bandera, el reporte no cambia. No
+constituye una release formal ni una auditoría independiente.
+
+#### Cambios
+
+- Nueva bandera `--bitcoin-core-legacy`: añade el perfil `BITCOIN_CORE_LEGACY`
+  con el keypath fijo de las billeteras HD no descriptor de Bitcoin Core,
+  `m/0'/0'/k'` (recepción) y `m/0'/1'/k'` (cambio), todos endurecidos. Diez
+  direcciones por cadena, con P2PKH, P2SH-P2WPKH y P2WPKH, WIF y clave pública.
+- El perfil se guarda en `optional_profiles`; las cinco secciones y el
+  contenedor no cambian. El inspector y el verificador no lo comprueban, pero
+  tampoco rechazan reportes que lo incluyan.
+- `BIP32_LEGACY` (`m/0'/c/i`) no es el perfil de Core; la documentación lo
+  distingue. Los descriptores de Core (`m/44'`, `49'`, `84'`, `86'`) ya estaban
+  cubiertos por las secciones BIP44, BIP49, BIP84 y BIP86.
+- Con una seed de 32 bytes (entrada BIP32 directa) el reporte privado incluye
+  el WIF para `sethdseed`; con otras longitudes no se genera y el perfil lo
+  advierte.
+- Seis funciones nuevas: `bitcoin_core_hdseed_wif`,
+  `derive_addresses_bitcoin_core_legacy`, `derive_optional_profiles`,
+  `_requested_profiles`, `optional_profile_summary_lines` y
+  `optional_profile_report_lines`. No se retira ninguna.
+- Pruebas: nueve métodos nuevos en `test/test_legacy_bip32_report.py`
+  (22 en total), con vectores fijos de una referencia independiente
+  en Python puro, codificaciones, WIF de `sethdseed`, entradas inválidas,
+  integración con el contexto y el inspector, vistas y ayuda de la CLI.
+- Documentación: `docs/PERFIL_BITCOIN_CORE_LEGACY.md` (rutas de Core, uso,
+  límites y prueba cruzada), `SECURITY.md`, README y guía Linux.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`,
+  en `EXPECTED_SHA256` de la batería y en su suite:
+
+```text
+2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8
+```
+
+  Hash anterior: `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`.
+
+#### Evidencia local
+
+- Suite legacy BIP32: 22 métodos.
+- Batería completa: 29 etapas, 496 métodos unittest, inventario del núcleo
+  98/98, 54 archivos protegidos conservados y código `0`.
+- Corrida `output/bateria_local_x6sut7k7`, en el clon de trabajo y con el entorno virtual
+  existente.
+- Prueba cruzada con Bitcoin Core v25.0.0 (regtest, billetera no descriptor,
+  10 de diciembre de 2026): con la seed ficticia `000102…1f` coinciden
+  `hdkeypath`, `pubkey` y direcciones de recepción 0 a 2 (P2PKH, P2SH-P2WPKH
+  y P2WPKH, esta última salvo el prefijo `bcrt`), la dirección de cambio 0 y
+  el WIF de la clave 0. No se ejecutó la parte opcional con Core v32.
+  Procedimiento en `docs/PERFIL_BITCOIN_CORE_LEGACY.md`.
+
 ### Dependencias y comprobaciones automáticas — 5 de diciembre de 2026
 
 El núcleo no cambia (SHA-256 `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`).

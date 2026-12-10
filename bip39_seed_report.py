@@ -65,6 +65,8 @@ from bip_utils import (
     Bip32Slip10Secp256k1,
     Bip32KeyNetVersions,
     P2PKHAddrEncoder,
+    P2SHAddrEncoder,
+    P2WPKHAddrEncoder,
     WifEncoder,
     Bip44,
     Bip44Coins,
@@ -915,6 +917,138 @@ def derive_addresses_bip32_legacy(seed, network, gap_limit=GAP_LIMIT):
         "change_addresses": chains[1],
         "address_type": "P2PKH",
     }
+
+
+BITCOIN_CORE_LEGACY_PROFILE = "BITCOIN_CORE_LEGACY"
+OPTIONAL_PROFILES = (BITCOIN_CORE_LEGACY_PROFILE,)
+SECP256K1_ORDER = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+BITCOIN_CORE_ENCODING = {
+    "mainnet": {"p2sh": b"\x05", "hrp": "bc"},
+    "testnet": {"p2sh": b"\xc4", "hrp": "tb"},
+}
+
+
+def bitcoin_core_hdseed_wif(seed, network):
+    """WIF que Bitcoin Core espera en sethdseed; solo existe con una seed de 32 bytes."""
+    parameters = bip32_network_parameters(network)
+    if len(seed) != 32:
+        return None
+    value = int.from_bytes(seed, "big")
+    if not 0 < value < SECP256K1_ORDER:
+        return None
+    return WifEncoder.Encode(bytes(seed), net_ver=parameters["wif"])
+
+
+def derive_addresses_bitcoin_core_legacy(seed, network, gap_limit=GAP_LIMIT):
+    """Keypath fijo de las billeteras HD no descriptor de Bitcoin Core: m/0'/0'/k' y m/0'/1'/k'."""
+    if type(gap_limit) is not int or gap_limit <= 0:
+        raise ValueError("La cantidad de direcciones debe ser un entero positivo.")
+    parameters = bip32_network_parameters(network)
+    encoding = BITCOIN_CORE_ENCODING[network]
+    account = bip32_root_node(seed, network).DerivePath("m/0'")
+    chains = {}
+    for chain in (0, 1):
+        chain_node = account.DerivePath(f"{chain}'")
+        addresses = []
+        for index in range(gap_limit):
+            node = chain_node.DerivePath(f"{index}'")
+            public = node.PublicKey().RawCompressed().ToBytes()
+            addresses.append({
+                "index": index,
+                "path": f"m/0'/{chain}'/{index}'",
+                "address": P2PKHAddrEncoder.EncodeKey(public, net_ver=parameters["p2pkh"]),
+                "address_p2sh_p2wpkh": P2SHAddrEncoder.EncodeKey(public, net_ver=encoding["p2sh"]),
+                "address_p2wpkh": P2WPKHAddrEncoder.EncodeKey(public, hrp=encoding["hrp"]),
+                "private_key_wif": WifEncoder.Encode(
+                    node.PrivateKey().Raw().ToBytes(), net_ver=parameters["wif"]),
+                "public_key_hex": node.PublicKey().RawCompressed().ToHex(),
+            })
+        chains[chain] = addresses
+    return {
+        "description": "Billetera HD no descriptor de Bitcoin Core (perfil opcional)",
+        "path_template": "m/0'/0'/i'",
+        "change_path_template": "m/0'/1'/i'",
+        "address_type": "P2PKH",
+        "alternate_address_types": ["P2SH-P2WPKH", "P2WPKH"],
+        "addresses": chains[0],
+        "change_addresses": chains[1],
+        "hdseed_wif": bitcoin_core_hdseed_wif(seed, network),
+        "notes": [
+            "Keypath fijo de Bitcoin Core para billeteras no descriptor: todos los niveles endurecidos.",
+            "Core deriva este árbol de una semilla de 32 bytes (clave hdseed); con una seed BIP39 de 64 bytes el árbol no coincide con el de una billetera creada por Core.",
+            "Las tres codificaciones comparten la misma clave; el tipo que muestra Core depende de su opción de tipo de dirección.",
+            "El inspector no verifica este perfil opcional.",
+        ],
+    }
+
+
+def derive_optional_profiles(seed, network, profiles):
+    unknown = [profile for profile in profiles if profile not in OPTIONAL_PROFILES]
+    if unknown:
+        raise ValueError("Perfil opcional no admitido.")
+    result = {}
+    for profile in profiles:
+        if profile == BITCOIN_CORE_LEGACY_PROFILE:
+            result[profile] = derive_addresses_bitcoin_core_legacy(seed, network, GAP_LIMIT)
+    return result
+
+
+def _requested_profiles(args):
+    if getattr(args, "bitcoin_core_legacy", False) is True:
+        return (BITCOIN_CORE_LEGACY_PROFILE,)
+    return ()
+
+
+def optional_profile_summary_lines(data):
+    lines = []
+    for name, item in data.get("optional_profiles", {}).items():
+        lines.extend([
+            "",
+            f"[{name} · {item['address_type']}] (perfil opcional)",
+            f"  Ruta:      {item['path_template']}",
+            f"  Dirección: {item['addresses'][0]['address']}",
+        ])
+    return lines
+
+
+def optional_profile_report_lines(data, terminal_mode, hide_sensitive):
+    lines = []
+    for name, item in data.get("optional_profiles", {}).items():
+        lines.extend([
+            f"[{name}] ({item['address_type']}) — perfil opcional",
+            f"Path template    : {item['path_template']}",
+        ])
+        if terminal_mode:
+            first = item["addresses"][0]
+            lines.append(f"Address (0)      : {first['address']}")
+            if hide_sensitive:
+                lines.append("Private key WIF   : [OCULTO - ver archivo desencriptado]")
+                lines.append("Public key hex    : [OCULTO - ver archivo desencriptado]")
+            else:
+                lines.append(f"Private key WIF   : {first['private_key_wif']}")
+                lines.append(f"Public key hex    : {first['public_key_hex']}")
+        else:
+            lines.append(f"GAP — Direcciones derivadas por cadena: {data.get('gap_limit', GAP_LIMIT)}")
+            for label, addresses_key, template_key in (
+                ("Recepción", "addresses", "path_template"),
+                ("Cambio", "change_addresses", "change_path_template"),
+            ):
+                lines.extend([f"Cadena           : {label}", f"Ruta de cadena   : {item[template_key]}"])
+                for addr_info in item[addresses_key]:
+                    lines.extend([
+                        f"Index            : {addr_info['index']}",
+                        f"Path             : {addr_info['path']}",
+                        f"Address          : {addr_info['address']}",
+                        f"Address P2SH-P2WPKH : {addr_info['address_p2sh_p2wpkh']}",
+                        f"Address P2WPKH   : {addr_info['address_p2wpkh']}",
+                        f"Private key WIF   : {addr_info['private_key_wif']}",
+                        f"Public key hex    : {addr_info['public_key_hex']}",
+                    ])
+            if item.get("hdseed_wif"):
+                lines.append(f"Core sethdseed WIF : {item['hdseed_wif']}")
+            lines.extend("Nota             : " + note for note in item["notes"])
+        lines.append("----------------------------------------")
+    return lines
 
 
 def select_network(network):
@@ -2133,7 +2267,7 @@ def parse_bip32_seed_hex(value):
         raise ValueError("La seed BIP32 debe contener de 16 a 64 bytes en hexadecimal.")
     return bytes.fromhex(value)
 
-def build_bip32_direct_context(seed, network):
+def build_bip32_direct_context(seed, network, profiles=()):
     master, chain = bip32_master_key(seed)
     data = {
         "coin_type_label": "Bitcoin",
@@ -2147,13 +2281,15 @@ def build_bip32_direct_context(seed, network):
         "derivations": derive_report_sections(seed, network),
         "gap_limit": GAP_LIMIT,
     }
+    if profiles:
+        data["optional_profiles"] = derive_optional_profiles(seed, network, profiles)
     data["report_notices"] = build_report_notices(data)
     return data
 
 def build_context(args, interactive=False):
     entropy, mnemonic, recovered, input_mode = resolve_input(args, interactive)
     if input_mode == BIP32_DIRECT_MODE:
-        return build_bip32_direct_context(entropy, args.network)
+        return build_bip32_direct_context(entropy, args.network, _requested_profiles(args))
     seed = mnemonic_seed(mnemonic, args.passphrase)
 
     bip32_master, bip32_chain_code = bip32_master_key(seed)
@@ -2181,6 +2317,9 @@ def build_context(args, interactive=False):
         "derivations": derivations,
         "gap_limit": GAP_LIMIT,
     }
+    profiles = _requested_profiles(args)
+    if profiles:
+        context["optional_profiles"] = derive_optional_profiles(seed, args.network, profiles)
 
     metadata = getattr(
         args,
@@ -2305,6 +2444,7 @@ def format_terminal_summary(data):
                 if key in item:
                     lines.append(f"  Extendida: {item[key]}")
             lines.append(f"  Dirección: {item['addresses'][0]['address']}")
+        lines.extend(optional_profile_summary_lines(data))
         return "\n".join(lines)
     valid = bool(data["mnemonic_valid"] and data["checksum_valid"])
     valid = valid and data.get("indicadores_mnemonic", {}).get("valid", True)
@@ -2336,6 +2476,7 @@ def format_terminal_summary(data):
             if key in item:
                 lines.append(f"  Extendida: {item[key]}")
         lines.append(f"  Dirección: {item['addresses'][0]['address']}")
+    lines.extend(optional_profile_summary_lines(data))
     return "\n".join(lines)
 
 
@@ -2615,6 +2756,8 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
 
         lines.append("----------------------------------------")
 
+    lines.extend(optional_profile_report_lines(data, terminal_mode, hide_sensitive))
+
     if not terminal_mode:
         lines.extend([
             "ADVERTENCIA, este script:",
@@ -2853,6 +2996,14 @@ def main():
         help=(
             "Ruta del reporte cifrado "
             "(predeterminado: output/bip39_seed_report.json)."
+        ),
+    )
+    parser.add_argument(
+        "--bitcoin-core-legacy",
+        action="store_true",
+        help=(
+            "Añade al reporte el perfil opcional de billetera HD no descriptor de "
+            "Bitcoin Core (m/0'/0'/k' y m/0'/1'/k'); no sustituye las cinco secciones."
         ),
     )
     parser.add_argument("--show-all", action="store_true",
