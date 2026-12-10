@@ -91,6 +91,17 @@ agotarse, cancelan la operación sin exportar. Esos menús exigen una terminal
 real. La única lectura con `input()` sin plazo es la de entrada visible de
 texto, que el flujo principal no utiliza.
 
+## Perfil opcional de Bitcoin Core
+
+La bandera `--bitcoin-core-legacy` añade al reporte privado el perfil
+`BITCOIN_CORE_LEGACY` (`m/0'/0'/k'` y `m/0'/1'/k'`), con claves privadas WIF
+y, si la seed tiene 32 bytes, el WIF que `sethdseed` de Bitcoin Core
+necesita. Ese WIF equivale a la seed completa: se guarda solo en el reporte
+cifrado y la terminal compacta no lo muestra. El perfil no cambia las cinco
+secciones ni el contenedor; el inspector y el verificador de laboratorio no lo
+comprueban. Con una seed BIP39 de 64 bytes el árbol no coincide con el de una
+billetera creada por Core.
+
 ## Controles del contenedor
 
 El formato versión 1 comprueba estructura, tipos, claves JSON duplicadas,

@@ -1308,6 +1308,14 @@ producido un borrado seguro.
 Otros auxiliares locales no se consideran distribuidos salvo que
 estén versionados expresamente.
 
+## Perfil opcional de Bitcoin Core
+
+La bandera `--bitcoin-core-legacy` añade al reporte privado el perfil
+`BITCOIN_CORE_LEGACY` (`m/0'/0'/k'` y `m/0'/1'/k'`, billeteras HD no
+descriptor de Bitcoin Core), con P2PKH, P2SH-P2WPKH y P2WPKH. No cambia las
+cinco secciones; el inspector no lo comprueba. Detalle, límites y prueba
+cruzada: [Perfil opcional de Bitcoin Core](docs/PERFIL_BITCOIN_CORE_LEGACY.md).
+
 ## Estado y trabajo pendiente
 
 ### Estado local de la revisión de noviembre 19

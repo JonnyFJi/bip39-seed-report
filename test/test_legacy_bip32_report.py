@@ -212,5 +212,230 @@ class LegacyBip32Tests(unittest.TestCase):
                             self.assertIn(a["address"], plain)
 
 
+CORE_SEED_16 = bytes.fromhex("000102030405060708090a0b0c0d0e0f")
+CORE_PROFILE = "BITCOIN_CORE_LEGACY"
+CORE_VECTORS = {
+    # Calculados con una referencia independiente en Python puro (BIP32, hash160,
+    # Base58Check y Bech32), validada contra el vector 1 de BIP32 y el de BIP173.
+    # (cadena, índice, ruta, clave pública, P2PKH, P2SH-P2WPKH, P2WPKH, WIF)
+    "mainnet": (
+        (0, 0, "m/0'/0'/0'", "0379d9002f78e24c5d7569ab6e0b851ac42ff776e1236f0ce0f35050a656960a74",
+         "1Ba3vB7SfMobr6GTNKD1g6xvd2nhvMB78R", "3KF1QYhRhvKgSQ1ud6MBDB2ZohWUPQ9UJS",
+         "bc1qw0ckkhd8m82tl56ur00s32z2eymzacvhs3g6x9",
+         "L5k9dC9Dyn33pzBmH1GFMAFgVB61QjdF6JmFUm5HEizcRR8UohYW"),
+        (0, 9, "m/0'/0'/9'", "0305d951b948eab39bcbc7636499fd6e12c5928c07db996b1141e4810945b23927",
+         "1ZghAkh4qYYfyWHtVC9hf1yJQxaUsHn4m", "3AFFJdd9eHk6wp9NLzhZNUYp9PJ7p1h3eD",
+         "bc1qqch8r3awty5f3f7e67jfqcskat8v9c6snklx7k",
+         "L56s5SsSvg6rEZ3uPgM1MSMTfLDArnQRsW2XVndZ8hxZAQyceoJ5"),
+        (1, 0, "m/0'/1'/0'", "038aa269d366e852f4d84e789481df7a0f13ec0024366bc900a0ed60b43a76348b",
+         "17tRybJGzeZkDkrXfzTitoxrbv6JBUnhdz", "3ARgg9wcj28Uy9vCNDrgciZeDd3pb2zD5L",
+         "bc1qfw9dzsc8dkadkmcsx9hh2vhhtfa7f6v4354flj",
+         "KwJCLYvABKw5bLh3rp9ifeqhiDAtUwP341grfM63tDwUAuqPGAZK"),
+        (1, 9, "m/0'/1'/9'", "02535a51b7ec460198ac3642014965eee9393de54caa0dda0a971633479e821a0f",
+         "143dQghNUM9R88Sc4nPz2FHrpBv7wmxw9W", "3D9Twk1M1iUBkJzTANcN6gn76S4fhyMMQQ",
+         "bc1qy9nenaalcqv38lzxlcrex9u82p0lxlvesrqlrl",
+         "L42ks5ZzdX3go5i4Qjye7k1yTvc5RuFoEbkNpYSyBG9uibttPDx4"),
+    ),
+    "testnet": (
+        (0, 0, "m/0'/0'/0'", "0379d9002f78e24c5d7569ab6e0b851ac42ff776e1236f0ce0f35050a656960a74",
+         "mr61DECRUPErdCk55tBPW2BFV2PQqY1oNn", "2NAoDUHdTKNq2eBeTJDy3q81q23ieBgajDo",
+         "tb1qw0ckkhd8m82tl56ur00s32z2eymzacvh6hnfak",
+         "cW796795QqjJzRf2fR5NiUkk7QPR5BiwALuibBXnjqecgAFNCiq3"),
+        (0, 9, "m/0'/0'/9'", "0305d951b948eab39bcbc7636499fd6e12c5928c07db996b1141e4810945b23927",
+         "mg5dzDqfsryoT5yuc4AXXaEJAQZHQndST6", "2N1oTNNZBFkFT9bmv28KRzRY5MjWHcszwDP",
+         "tb1qqch8r3awty5f3f7e67jfqcskat8v9c6sesy499",
+         "cVTrYMsJMjo7PzXAn6A8ikrXHZWaXEW7wYAzcD64dpcZRA446tSC"),
+        (1, 0, "m/0'/1'/0'", "038aa269d366e852f4d84e789481df7a0f13ec0024366bc900a0ed60b43a76348b",
+         "mnQPGePFofzzzsL9PZS6ijBBTuh19mEsYQ", "2N1ytjtseLUdqAwYk3MUZEfYuRyFzMvGP9S",
+         "tb1qfw9dzsc8dkadkmcsx9hh2vhhtfa7f6v4mjw6yp",
+         "cMfBoTv1cPdLknAKFDxr2yLmLSUJ9PUj83qKmmYZPLbURevnxTQc"),
+        (1, 9, "m/0'/1'/9'", "02535a51b7ec460198ac3642014965eee9393de54caa0dda0a971633479e821a0f",
+         "miZahjnMHNafuEvDnMNMrAWBgBWpws7rSJ", "2N4hg1UwNdAyXx6czqWEEidmNJnGqQJWkx1",
+         "tb1qy9nenaalcqv38lzxlcrex9u82p0lxlve69mvcv",
+         "cUPkKzZr4ajwxXBKo9nmV4X369uV6MMVJdtqvxuUgNouyLusG4mA"),
+    ),
+}
+CORE_HDSEED_WIF = {
+    "mainnet": "KwDidQJHSE67VJ6MWRvbBKAxhD3F48DvqRT6JRqrjd7MHLBjGF7V",
+    "testnet": "cMai6KJ8sHnNejZctqjiYdg2KSLeiaKcuTbZQrJNEjmMY5JQw6eP",
+}
+BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+
+def hash160(data):
+    return RIPEMD160.new(hashlib.sha256(data).digest()).digest()
+
+
+def bech32_program(address, hrp):
+    prefix, _, data = address.rpartition("1")
+    if prefix != hrp:
+        raise ValueError("HRP inesperado")
+    values = [BECH32_CHARSET.index(ch) for ch in data]
+    generator = (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
+    check = 1
+    for value in [ord(ch) >> 5 for ch in hrp] + [0] + [ord(ch) & 31 for ch in hrp] + values:
+        top = check >> 25
+        check = (check & 0x1FFFFFF) << 5 ^ value
+        for bit in range(5):
+            check ^= generator[bit] if (top >> bit) & 1 else 0
+    if check != 1 or values[0] != 0:
+        raise ValueError("Checksum Bech32 o versión incorrectos")
+    accumulator = bits = 0
+    program = bytearray()
+    for value in values[1:-6]:
+        accumulator = (accumulator << 5) | value
+        bits += 5
+        while bits >= 8:
+            bits -= 8
+            program.append((accumulator >> bits) & 255)
+    return bytes(program)
+
+
+class BitcoinCoreLegacyTests(unittest.TestCase):
+    def verify(self, data, **options):
+        values = dict(format="json", network=data["network"], words=12, input_mode="mnemonic")
+        values.update(options)
+        with patch.object(inspector, "report", r):
+            return inspector.verify_plain(json.dumps(data), argparse.Namespace(**values))
+
+    def test_14_fixed_vectors_from_an_independent_reference(self):
+        for network, rows in CORE_VECTORS.items():
+            item = r.derive_addresses_bitcoin_core_legacy(CORE_SEED_16, network)
+            for chain, index, path, public, p2pkh, p2sh, p2wpkh, wif in rows:
+                with self.subTest(network=network, chain=chain, index=index):
+                    key = "addresses" if chain == 0 else "change_addresses"
+                    address = item[key][index]
+                    self.assertEqual(address["path"], path)
+                    self.assertEqual(address["public_key_hex"], public)
+                    self.assertEqual(address["address"], p2pkh)
+                    self.assertEqual(address["address_p2sh_p2wpkh"], p2sh)
+                    self.assertEqual(address["address_p2wpkh"], p2wpkh)
+                    self.assertEqual(address["private_key_wif"], wif)
+
+    def test_15_paths_templates_and_shape(self):
+        for network in ("mainnet", "testnet"):
+            item = r.derive_addresses_bitcoin_core_legacy(bytes(range(32)), network)
+            self.assertEqual(item["path_template"], "m/0'/0'/i'")
+            self.assertEqual(item["change_path_template"], "m/0'/1'/i'")
+            self.assertEqual(item["address_type"], "P2PKH")
+            self.assertEqual(item["alternate_address_types"], ["P2SH-P2WPKH", "P2WPKH"])
+            self.assertTrue(item["notes"])
+            for chain, key in ((0, "addresses"), (1, "change_addresses")):
+                self.assertEqual(len(item[key]), 10)
+                for i, address in enumerate(item[key]):
+                    self.assertEqual(address["index"], i)
+                    self.assertEqual(address["path"], f"m/0'/{chain}'/{i}'")
+            everything = [a["address"] for k in ("addresses", "change_addresses") for a in item[k]]
+            self.assertEqual(len(set(everything)), 20)
+            self.assertEqual(r.derive_addresses_bitcoin_core_legacy(bytes(range(32)), network, 3)["addresses"],
+                             item["addresses"][:3])
+
+    def test_16_encodings_match_independent_hashes(self):
+        seed = bytes(range(32))
+        for network, p2pkh, p2sh, hrp in (("mainnet", 0, 5, "bc"), ("testnet", 111, 196, "tb")):
+            item = r.derive_addresses_bitcoin_core_legacy(seed, network)
+            for key in ("addresses", "change_addresses"):
+                for address in item[key]:
+                    public = bytes.fromhex(address["public_key_hex"])
+                    digest = hash160(public)
+                    self.assertEqual(payload(address["address"]), bytes([p2pkh]) + digest)
+                    self.assertEqual(payload(address["address_p2sh_p2wpkh"]),
+                                     bytes([p2sh]) + hash160(b"\x00\x14" + digest))
+                    self.assertEqual(bech32_program(address["address_p2wpkh"], hrp), digest)
+
+    def test_17_hdseed_wif_only_for_a_valid_32_byte_seed(self):
+        for network, version in (("mainnet", 128), ("testnet", 239)):
+            seed = bytes(range(32))
+            wif = r.bitcoin_core_hdseed_wif(seed, network)
+            self.assertEqual(wif, CORE_HDSEED_WIF[network])
+            self.assertEqual(payload(wif), bytes([version]) + seed + b"\x01")
+            self.assertEqual(r.derive_addresses_bitcoin_core_legacy(seed, network)["hdseed_wif"], wif)
+            for invalid in (CORE_SEED_16, bytes(range(64)), bytes(32), b"\xff" * 32):
+                self.assertIsNone(r.bitcoin_core_hdseed_wif(invalid, network))
+        with self.assertRaises(ValueError):
+            r.bitcoin_core_hdseed_wif(bytes(range(32)), "red-invalida")
+
+    def test_18_invalid_inputs_and_profile_selection(self):
+        seed = bytes(range(32))
+        for count in (0, -1, True, 10.0, "10"):
+            with self.assertRaises(ValueError):
+                r.derive_addresses_bitcoin_core_legacy(seed, "testnet", count)
+        with self.assertRaises(ValueError):
+            r.derive_addresses_bitcoin_core_legacy(seed, "red-invalida")
+        with self.assertRaises(ValueError):
+            r.derive_optional_profiles(seed, "testnet", ("PERFIL_INEXISTENTE",))
+        self.assertEqual(r.derive_optional_profiles(seed, "testnet", ()), {})
+        self.assertEqual(set(r.derive_optional_profiles(seed, "testnet", (CORE_PROFILE,))), {CORE_PROFILE})
+        for value, expected in ((True, (CORE_PROFILE,)), (False, ()), (None, ()), ("1", ())):
+            args = argparse.Namespace(bitcoin_core_legacy=value)
+            self.assertEqual(r._requested_profiles(args), expected)
+        self.assertEqual(r._requested_profiles(argparse.Namespace()), ())
+
+    def test_19_context_adds_the_profile_without_changing_the_five_sections(self):
+        for network in ("mainnet", "testnet"):
+            args = argparse.Namespace(words=None, entropy_bin="", entropy_hex="", mnemonic=PHRASE,
+                                      mnemonic_incomplete="", network=network, passphrase="",
+                                      audit_passphrase=False, bitcoin_core_legacy=True)
+            data = r.build_context(args)
+            baseline = context(network)
+            self.assertNotIn("optional_profiles", baseline)
+            self.assertEqual(set(data["derivations"]),
+                             {"BIP44", "BIP49", "BIP84", "BIP86", "BIP32_LEGACY"})
+            self.assertEqual(data["derivations"], baseline["derivations"])
+            self.assertEqual(data["bip32_extended_keys"], baseline["bip32_extended_keys"])
+            profile = data["optional_profiles"][CORE_PROFILE]
+            self.assertIsNone(profile["hdseed_wif"])
+            self.assertEqual(len(profile["addresses"]) + len(profile["change_addresses"]), 20)
+            self.assertIn("JSON", self.verify(data))
+
+    def test_20_direct_mode_context_and_inspector(self):
+        seed = bytes(range(32))
+        data = r.build_bip32_direct_context(seed, "testnet", (CORE_PROFILE,))
+        self.assertEqual(data["optional_profiles"][CORE_PROFILE]["hdseed_wif"], CORE_HDSEED_WIF["testnet"])
+        scope = self.verify(data, words=None, input_mode="bip32_seed_hex")
+        self.assertIn("BIP32 directo", scope)
+        self.assertNotIn("optional_profiles", r.build_bip32_direct_context(seed, "testnet"))
+
+    def test_21_views_keep_secrets_where_they_belong(self):
+        seed = bytes(range(32))
+        data = r.build_bip32_direct_context(seed, "mainnet", (CORE_PROFILE,))
+        profile = data["optional_profiles"][CORE_PROFILE]
+        first = profile["addresses"][0]
+        compact = r.format_report(data)
+        self.assertIn(first["address"], compact)
+        self.assertIn(CORE_PROFILE, compact)
+        for secret in (first["private_key_wif"], profile["hdseed_wif"], first["public_key_hex"]):
+            self.assertNotIn(secret, compact)
+        for other in profile["addresses"][1:] + profile["change_addresses"]:
+            self.assertNotIn(other["address"], compact)
+        hidden = "\n".join(r.optional_profile_report_lines(data, True, True))
+        self.assertIn(first["address"], hidden)
+        self.assertNotIn(first["private_key_wif"], hidden)
+        revealed = "\n".join(r.optional_profile_report_lines(data, True, False))
+        self.assertIn(first["private_key_wif"], revealed)
+        self.assertNotIn(profile["hdseed_wif"], revealed)
+        full = r.format_report(data, terminal_mode=False, hide_sensitive=False)
+        for address in profile["addresses"] + profile["change_addresses"]:
+            for key in ("address", "address_p2sh_p2wpkh", "address_p2wpkh", "private_key_wif"):
+                self.assertIn(address[key], full)
+        self.assertIn(profile["hdseed_wif"], full)
+        self.assertEqual(r.optional_profile_summary_lines({}), [])
+        self.assertEqual(r.optional_profile_report_lines({}, False, False), [])
+        with tempfile.TemporaryDirectory(prefix="bip39-core-profile-") as directory:
+            path = r.export_seed_report(data, Path(directory) / "prueba.txt", "txt", "clave-ficticia-larga")
+            plain = r.decrypt_report_content(path.read_text(encoding="utf-8"), "clave-ficticia-larga")
+        self.assertIn(profile["hdseed_wif"], plain)
+
+    def test_22_cli_flag_is_listed_in_help(self):
+        import sys
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["bip39_seed_report.py", "--help"]), \
+             contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as stopped:
+                r.main()
+        self.assertEqual(stopped.exception.code, 0)
+        self.assertIn("--bitcoin-core-legacy", output.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
