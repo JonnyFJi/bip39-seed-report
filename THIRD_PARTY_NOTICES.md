@@ -63,6 +63,10 @@ de archivos; no se deduce únicamente de las reglas de .gitignore.
   v25.0.0 y v32.1 sin incorporar código de Core.
 - Pendiente: fijar una referencia inmutable de cada BIP y registrar su
   identificador Git.
+- Claves de cuenta de SLIP-0132 (https://github.com/satoshilabs/slips/blob/master/slip-0132.md)
+  para la mnemonic pública abandon ... about: solo claves de prueba, reproducidas con una
+  referencia independiente en Python puro. La licencia del documento no figura en su texto:
+  pendiente de confirmar.
 
 ## 2. Texto de licencia upstream de python-mnemonic
 

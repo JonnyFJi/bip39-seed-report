@@ -452,11 +452,13 @@ Los vectores BIP39 verifican los casos ejecutados de conversión
 entropy-mnemonic, derivación de seed y round-trip. No constituyen una
 auditoría ni verifican todas las derivaciones o claves extendidas.
 
-Desde la etapa 5A-v, `test/test_legacy_bip32_report.py` (28 métodos) fija además
+Desde la etapa 5A-v, `test/test_legacy_bip32_report.py` (37 métodos) fija además
 direcciones, claves de cuenta, WIF y claves públicas publicados en BIP49, BIP84
 y BIP86, valores de una referencia independiente para BIP44 y una seed ficticia
 de 32 bytes cruzada con Bitcoin Core v25.0.0 y v32.1 mediante descriptores.
 No cubre todas las semillas, rutas o versiones.
+La etapa 5B-1 añade además pruebas de validación y derivación de claves extendidas
+importadas; todavía no hay entrada de menú ni de CLI para usarlas.
 
 La suite de regresión del runner y última palabra comprueba rechazo
 de suites vacías y entradas mal formadas, errores previstos, casos
