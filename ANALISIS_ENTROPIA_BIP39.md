@@ -398,6 +398,13 @@ Continúa pendiente añadir vectores independientes de clave maestra
 y derivaciones. El cuarto campo de los vectores no se verifica como
 clave extendida BIP32.
 
+Actualización del 11 de diciembre de 2026: el repositorio fija ahora
+direcciones de BIP44, BIP49, BIP84 y BIP86 (incluidas tres direcciones Taproot
+oficiales) y claves de cuenta publicadas, cruzadas con Bitcoin Core v25.0.0 y
+v32.1. Siguen pendientes los vectores independientes de clave maestra y de
+casos excepcionales, y el cuarto campo de los vectores BIP39 sigue sin
+verificarse como clave extendida.
+
 El modo --run-tests no solicita secretos ni genera un export.
 Las opciones sensibles por CLI no pueden combinarse con ese modo.
 

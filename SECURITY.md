@@ -102,6 +102,30 @@ secciones ni el contenedor; el inspector y el verificador de laboratorio no lo
 comprueban. Con una seed BIP39 de 64 bytes el árbol no coincide con el de una
 billetera creada por Core.
 
+## Vectores de derivación y reutilización de direcciones
+
+Desde el 11 de diciembre de 2026 las pruebas fijan direcciones, claves de
+cuenta, WIF y claves públicas publicados en BIP49, BIP84 y BIP86, y valores de
+una referencia independiente para BIP44. Una semilla ficticia de 32 bytes se
+cruzó además con Bitcoin Core v25.0.0 y v32.1 mediante descriptores. Esto
+reduce el riesgo de una regresión silenciosa de las dependencias, incluido
+Taproot; no cubre todas las semillas, rutas o versiones y no sustituye una
+auditoría.
+
+El programa no firma transacciones. Los incidentes públicos de 2026 en
+dispositivos de terceros (semillas generadas con un PRNG de software y nonces
+de firma Taproot defectuosos) no se reproducen en este código, pero conviene
+recordar que no se certifica la salud del generador del sistema, que reutilizar
+direcciones, sobre todo Taproot, aumenta la exposición si el dispositivo que
+firma tiene un fallo, y que una clave pública extendida de cuenta junto con una
+sola clave privada hija filtrada permite recuperar las claves de toda esa
+cadena en las rutas no endurecidas. El perfil de Bitcoin Core legacy es
+totalmente endurecido y no tiene esa propiedad.
+
+El WIF de una dirección Taproot corresponde a la clave interna sin ajustar;
+otras carteras pueden esperar la clave ya ajustada (BIP341). Antes de importar
+un WIF Taproot, confirmar cuál de las dos espera la cartera de destino.
+
 ## Controles del contenedor
 
 El formato versión 1 comprueba estructura, tipos, claves JSON duplicadas,

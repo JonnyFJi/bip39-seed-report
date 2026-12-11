@@ -47,6 +47,22 @@ de archivos; no se deduce únicamente de las reglas de .gitignore.
 - No son secretos de usuario. No deben utilizarse para fondos reales.
 - Pendiente: fijar una referencia upstream inmutable y comparar sus bytes con la copia distribuida; comprobar si el artefacto exacto contiene otros avisos aplicables.
 
+### Vectores de derivación BIP44, BIP49, BIP84 y BIP86
+
+- Ubicación: test/test_legacy_bip32_report.py.
+- Origen: valores publicados en los propios BIP (https://github.com/bitcoin/bips):
+  BIP49 (licencia indicada en el BIP: dominio público), BIP84 (CC0-1.0) y
+  BIP86 (BSD-2-Clause). Solo se incluyen direcciones, claves de cuenta y claves
+  de prueba de la mnemonic pública abandon ... about; no se copia texto de las
+  especificaciones. Conservar el aviso de copyright de BIP86 si se redistribuyen
+  sus textos.
+- BIP44 no publica vectores propios: sus direcciones proceden de una referencia
+  independiente en Python puro, validada contra los vectores anteriores.
+- Los valores de la semilla ficticia de 32 bytes se cruzaron con Bitcoin Core
+  v25.0.0 y v32.1 sin incorporar código de Core.
+- Pendiente: fijar una referencia inmutable de cada BIP y registrar su
+  identificador Git.
+
 ## 2. Texto de licencia upstream de python-mnemonic
 
 El aviso siguiente reproduce el LICENSE consultado del proyecto upstream de referencia. Complementa, no reemplaza, el LICENSE del código original de este repositorio.
