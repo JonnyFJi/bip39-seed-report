@@ -6,7 +6,7 @@ el núcleo vigente tiene SHA-256
 (anterior: `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`; en la etapa 4A-b: `c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`; el 1 de diciembre: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`; el 30 de noviembre: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
 La batería planifica ahora 29 etapas: se añaden `27_lectura_temporizada`,
 `28_preparar_runtimes` y `29_passphrase_generada`. Las suites actuales son:
-inspector, 66 métodos; UX, 22; ejecutor, 33; passphrase generada, 46; legacy BIP32, 22.
+inspector, 66 métodos; UX, 22; ejecutor, 33; passphrase generada, 46; legacy BIP32, 28.
 Las cifras de 26 etapas o de 65 métodos que aparecen
 más adelante pertenecen a corridas históricas de noviembre y no se reescriben.
 Registro de esta verificación, con su alcance y sus límites:

@@ -437,5 +437,121 @@ class BitcoinCoreLegacyTests(unittest.TestCase):
         self.assertIn("--bitcoin-core-legacy", output.getvalue())
 
 
+# Vectores publicados en bitcoin/bips: BIP49 (dominio publico), BIP84 (CC0-1.0) y BIP86
+# (BSD-2-Clause). Solo direcciones, claves de cuenta y claves de prueba de la mnemonic publica
+# "abandon ... about"; no se copia texto de las especificaciones.
+BIP_MNEMONIC = PHRASE
+BIP49_TESTNET = {
+    "ypub": "upub5EFU65HtV5TeiSHmZZm7FUffBGy8UKeqp7vw43jYbvZPpoVsgU93oac7Wk3u6moKegAEWtGNF8DehrnHtv21XXEMYRUocHqguyjknFHYfgY",
+    "wif": "cULrpoZGXiuC19Uhvykx7NugygA3k86b3hmdCeyvHYQZSxojGyXJ",
+    "public_key": "03a1af804ac108a8a51782198c2d034b28bf90c8803f5a53f76276fa69a4eae77f",
+    "address": "2Mww8dCYPUpKHofjgcXcBCEGmniw9CoaiD2",
+}
+BIP84_MAINNET = {
+    "zpub": "zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs",
+    "wif": "KyZpNDKnfs94vbrwhJneDi77V6jF64PWPF8x5cdJb8ifgg2DUc9d",
+    "public_key": "0330d54fd0dd420a6e5f8d3624f5f3482cae350f79d5f0753bf5beef9c2d91af3c",
+    "address": "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+}
+BIP86_MAINNET = {
+    "xpub": "xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ",
+    "internal_key": "cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115",
+    "receive": (
+        "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr",
+        "bc1p4qhjn9zdvkux4e44uhx8tc55attvtyu358kutcqkudyccelu0was9fqzwh",
+    ),
+    "change": ("bc1p3qkhfews2uk44qtvauqyr2ttdsw7svhkl9nkm9s9c3x4ax5h60wqwruhk7",),
+}
+# Referencia independiente en Python puro (BIP32, hash160, Base58Check, Bech32/Bech32m, ajuste BIP341),
+# validada contra los vectores publicados anteriores. BIP44 no publica vectores propios.
+REFERENCE_MAINNET = {
+    "BIP44": {"receive": ("1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA", "1Ak8PffB2meyfYnbXZR9EGfLfFZVpzJvQP"),
+              "change": ("1J3J6EvPrv8q6AC3VCjWV45Uf3nssNMRtH",)},
+    "BIP49": {"receive": ("37VucYSaXLCAsxYyAPfbSi9eh4iEcbShgf",), "change": ()},
+    "BIP84": {"receive": ("bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu",
+                          "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g"),
+              "change": ("bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el",)},
+}
+# Semilla ficticia de 32 bytes 00..1f en testnet: claves de cuenta y direcciones 0 a 2 de recepcion
+# y 0 de cambio, cruzadas con Bitcoin Core v32.1 (descriptores) y con el reporte de la herramienta.
+DIRECT_TESTNET = {
+    "BIP44": ("xpub", 'tpubDDUuZ3arf8dCyLXzw7nxXHrHnaCkFv592cwpA7GMisXha632J6UEmamSmHoe2sbbmwWE9tmGEmq5cURUKnjJcca23MdMpZxP6JF6T2v1wCs', ('mveLdutHE7fWMP9J4JmAWSeUzcvV5YMAvG', 'mnXSnPVpkfzjHFd7JQFKaSC5bZYsGz2PxX', 'mkZ4CyfFNR1PSaNy84ZHzV3dwTJVuSECfV', 'mfgNKSNq8375GLZ7uhBJPvzpZxKtL9HUb9')),
+    "BIP49": ("ypub", 'upub5DmxAMZ1yibRLdSQ4JV6Pfn676kQNCcmwNV8uEy4jJTBkpdHwkXut8NCEXUCCiDQCFYtUtkfEmnmgGfYQrwy8JDMHcbh2h1mf76iYfp5CDw', ('2NFMzbqAvBsr5nLddg1gmZ2yqyAc5Q6BS3M', '2NCTGKqNEkgfCtkLXywcsQaHdjjUMVGSA8y', '2MwuXkKdqQ9ovwqpyMBNAxVCfNMXxLpcEa5', '2NDDbQGDPgbU1SrmQJHfCfuheDJ2pm4yN1G')),
+    "BIP84": ("zpub", 'vpub5ZErf4eUByrrZLvVQscikBx8vGGoavBtuCKAYfRLpH2EP5GgHpMszPCXQBah4vhbbyjCW63GusgKgBmvbDqEsfzRHTNv93H1gT7wZx6cwsA', ('tb1q05fktjrqrr5ze7ntzukj0g0wrj5he0xmdk7a5j', 'tb1q6wpjspym9ylsz27k003v2wmegsuachtk7ksx5f', 'tb1qxgm56a9xkszedlmer5kvtksfx72y6vnl7e8jjz', 'tb1q93lra47zh7z03584th0tl2lm3m52n4hxx2kt9h')),
+    "BIP86": ("xpub", 'tpubDDG8vJgmngBej3WYjjomDbJkb5kmpiFbQbGeb5m4pnKrT4pv7U7kzwmMfSCPaiJ8ZuJdxFTgPungFZ9gjkLU98ruqahEYmUu68WPizuo9s1', ('tb1p65uk8hxtucvfkjnj5z8ue0rwhn9tm4qky5s34dt89gakst2xd2ls5yup3q', 'tb1p3px9cmpd5uwphe0zt43x9w0y8zf43swjxprwqmqr6rhxdjycncfq96gd46', 'tb1pxkf5n7fnfsxp4qqtzlnyf23pz44dd23xjkz6hea0v2f5j56wquasuy599t', 'tb1pt7tzdagtg4hjxhvn8l3qczmw26w5s8sw45nr56gs6amgfrx57w6sx747v3')),
+}
+
+
+class OfficialDerivationVectorTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        seed = r.mnemonic_seed(BIP_MNEMONIC)
+        cls.main = r.derive_report_sections(seed, "mainnet")
+        cls.test = r.derive_report_sections(seed, "testnet")
+        cls.direct = r.derive_report_sections(bytes(range(32)), "testnet")
+
+    @staticmethod
+    def addresses(section, key="addresses", count=None):
+        values = [item["address"] for item in section[key]]
+        return values if count is None else values[:count]
+
+    def test_23_reference_addresses_for_bip44_bip49_and_bip84(self):
+        for family, expected in REFERENCE_MAINNET.items():
+            with self.subTest(family=family):
+                section = self.main[family]
+                self.assertEqual(tuple(self.addresses(section, count=len(expected["receive"]))),
+                                 expected["receive"])
+                self.assertEqual(tuple(self.addresses(section, "change_addresses", len(expected["change"]))),
+                                 expected["change"])
+
+    def test_24_bip49_published_testnet_vector(self):
+        section = self.test["BIP49"]
+        first = section["addresses"][0]
+        self.assertEqual(section["ypub"], BIP49_TESTNET["ypub"])
+        self.assertEqual(first["address"], BIP49_TESTNET["address"])
+        self.assertEqual(first["private_key_wif"], BIP49_TESTNET["wif"])
+        self.assertEqual(first["public_key_hex"], BIP49_TESTNET["public_key"])
+        self.assertEqual(first["path"], "m/49'/1'/0'/0/0")
+
+    def test_25_bip84_published_mainnet_vector(self):
+        section = self.main["BIP84"]
+        first = section["addresses"][0]
+        self.assertEqual(section["zpub"], BIP84_MAINNET["zpub"])
+        self.assertEqual(first["address"], BIP84_MAINNET["address"])
+        self.assertEqual(first["private_key_wif"], BIP84_MAINNET["wif"])
+        self.assertEqual(first["public_key_hex"], BIP84_MAINNET["public_key"])
+        self.assertEqual(first["path"], "m/84'/0'/0'/0/0")
+
+    def test_26_bip86_published_taproot_vectors(self):
+        section = self.main["BIP86"]
+        self.assertEqual(section["xpub"], BIP86_MAINNET["xpub"])
+        self.assertEqual(tuple(self.addresses(section, count=2)), BIP86_MAINNET["receive"])
+        self.assertEqual(tuple(self.addresses(section, "change_addresses", 1)), BIP86_MAINNET["change"])
+        first = section["addresses"][0]
+        self.assertEqual(first["path"], "m/86'/0'/0'/0/0")
+        # La clave publica del reporte es la clave interna sin ajustar; la direccion codifica la ajustada.
+        self.assertEqual(first["public_key_hex"][2:], BIP86_MAINNET["internal_key"])
+        self.assertEqual(section["address_type"], "P2TR")
+        for address in self.addresses(section):
+            self.assertTrue(address.startswith("bc1p") and len(address) == 62)
+
+    def test_27_direct_seed_testnet_vectors_crossed_with_core(self):
+        for family, (key, extended, expected) in DIRECT_TESTNET.items():
+            with self.subTest(family=family):
+                section = self.direct[family]
+                self.assertEqual(section[key], extended)
+                self.assertEqual(tuple(self.addresses(section, count=3)), expected[:3])
+                self.assertEqual(tuple(self.addresses(section, "change_addresses", 1)), expected[3:])
+
+    def test_28_section_families_do_not_share_addresses(self):
+        seen = {}
+        for family in ("BIP44", "BIP49", "BIP84", "BIP86", "BIP32_LEGACY"):
+            for key in ("addresses", "change_addresses"):
+                for item in self.main[family][key]:
+                    self.assertNotIn(item["address"], seen)
+                    seen[item["address"]] = family
+        self.assertEqual(len(seen), 100)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

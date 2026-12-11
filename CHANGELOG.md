@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Etapa 5A-v: vectores oficiales de derivación — 11 de diciembre de 2026
+
+Cambio solo de pruebas y documentación: el núcleo no cambia (SHA-256
+`2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`). No constituye una release formal ni una auditoría
+independiente.
+
+#### Cambios
+
+- Seis métodos nuevos en `test/test_legacy_bip32_report.py` (28 en total) con
+  vectores fijos:
+  - BIP49 en testnet, BIP84 y BIP86 en mainnet: claves de cuenta, direcciones,
+    WIF y claves públicas publicados en los propios BIP, incluidas tres
+    direcciones Taproot y su clave interna.
+  - BIP44, que no publica vectores propios, y direcciones adicionales de BIP49 y
+    BIP84: valores de una referencia independiente en Python puro, validada
+    contra los vectores anteriores.
+  - Semilla ficticia de 32 bytes en testnet: claves de cuenta y direcciones de
+    las cuatro familias (recepción 0 a 2 y cambio 0), cruzadas con Bitcoin Core
+    v32.1 mediante `deriveaddresses` y con el reporte de la herramienta.
+  - Las 100 direcciones de una derivación completa son distintas entre
+    familias.
+- Documentación: `SECURITY.md`, `ANALISIS_ENTROPIA_BIP39.md`,
+  `THIRD_PARTY_NOTICES.md`, `test/README.md` y la guía Linux.
+
+#### Evidencia local
+
+- Suite legacy BIP32: 28 métodos.
+- Batería completa: 29 etapas, 502 métodos unittest, inventario del núcleo
+  98/98, 54 archivos protegidos conservados y código `0`.
+- Corrida `output/bateria_local_8ownnkdj`, en el clon de trabajo y con el entorno virtual
+  existente.
+- Cruce con Bitcoin Core v25.0.0 y v32.1.0 en regtest (10 y 11 de diciembre de
+  2026): checksums y direcciones de BIP44, BIP49, BIP84 y BIP86 coinciden;
+  v25.0.0 cubrió BIP84 y el perfil legacy.
+
 ### Etapa 5A: perfil opcional de Bitcoin Core (billetera HD no descriptor) — 5 de diciembre de 2026
 
 Cambio funcional del núcleo, opcional: sin la bandera, el reporte no cambia. No

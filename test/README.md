@@ -105,6 +105,9 @@ Desde el 1 de diciembre de 2026 se añade la etapa 29
 interactivo): 29 etapas.
 La etapa `26_legacy_bip32` ejecuta `test/test_legacy_bip32_report.py`.
 La lista efectiva se revisa en `test/ejecutar_bateria_local.py`.
+Desde el 11 de diciembre de 2026 (etapa 5A-v) esa suite contiene 28 métodos: añade
+vectores publicados de BIP49, BIP84 y BIP86 y valores cruzados con Bitcoin Core
+v32.1; el núcleo no cambia.
 
 ### Preparación y nueva ejecución
 
