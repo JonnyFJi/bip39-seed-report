@@ -2,6 +2,7 @@
 
 Fecha de revisión inicial: 12 de octubre de 2026.
 Actualización documental: 11 de noviembre de 2026.
+Actualización posterior: 11 de diciembre de 2026 (vectores de derivación BIP44, BIP49, BIP84 y BIP86).
 Repositorio revisado: JonnyFJi/bip39-seed-report.
 Commit base de la revisión inicial:
 `c2300751fb56f8a9873612798347c15a47a6ac9a`.

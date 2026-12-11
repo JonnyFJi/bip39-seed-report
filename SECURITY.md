@@ -112,14 +112,12 @@ reduce el riesgo de una regresión silenciosa de las dependencias, incluido
 Taproot; no cubre todas las semillas, rutas o versiones y no sustituye una
 auditoría.
 
-El programa no firma transacciones. Los incidentes públicos de 2026 en
-dispositivos de terceros (semillas generadas con un PRNG de software y nonces
-de firma Taproot defectuosos) no se reproducen en este código, pero conviene
-recordar que no se certifica la salud del generador del sistema, que reutilizar
-direcciones, sobre todo Taproot, aumenta la exposición si el dispositivo que
-firma tiene un fallo, y que una clave pública extendida de cuenta junto con una
-sola clave privada hija filtrada permite recuperar las claves de toda esa
-cadena en las rutas no endurecidas. El perfil de Bitcoin Core legacy es
+El programa no firma transacciones. Conviene recordar que no se certifica la
+salud del generador del sistema, que reutilizar direcciones, sobre todo
+Taproot, aumenta la exposición si el dispositivo que firma tiene un fallo en la
+generación de claves o de nonces, y que una clave pública extendida de cuenta
+junto con una sola clave privada hija filtrada permite recuperar las claves de
+toda esa cadena en las rutas no endurecidas. El perfil de Bitcoin Core legacy es
 totalmente endurecido y no tiene esa propiedad.
 
 El WIF de una dirección Taproot corresponde a la clave interna sin ajustar;

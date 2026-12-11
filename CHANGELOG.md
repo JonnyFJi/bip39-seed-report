@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Documentación posterior a la 5A-v — 11 de diciembre de 2026
+
+Cambio exclusivamente documental, sin nueva ejecución de la batería ni cambios
+de código, pruebas, dependencias o proveedores. El núcleo conserva el SHA-256
+`2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`.
+
+- `docs/PERFIL_BITCOIN_CORE_LEGACY.md`: registra la comprobación con descriptores
+  en Core v25.0.0 (BIP84) y v32.1.0 (BIP44, BIP49, BIP84 y BIP86), con sus
+  checksums y límites, y retira la frase que decía que no se había ejecutado.
+- Entrada de la etapa 5A: aclara que la parte opcional con Core v32 se ejecutó
+  después. No se reescribe el resto de la entrada.
+- `README.md`: 29 etapas, comandos de las suites 27, 29 y legacy BIP32, párrafo
+  sobre los vectores fijos y la pendiente de vectores independientes.
+- `SECURITY.md`: elimina la referencia a incidentes de terceros sin fuente y
+  conserva las advertencias sobre reutilización de direcciones y claves
+  públicas extendidas.
+- `THIRD_PARTY_NOTICES.md` y la guía Linux: fechas de la actualización.
+
 ### Etapa 5A-v: vectores oficiales de derivación — 11 de diciembre de 2026
 
 Cambio solo de pruebas y documentación: el núcleo no cambia (SHA-256
@@ -87,7 +105,7 @@ constituye una release formal ni una auditoría independiente.
   10 de diciembre de 2026): con la seed ficticia `000102…1f` coinciden
   `hdkeypath`, `pubkey` y direcciones de recepción 0 a 2 (P2PKH, P2SH-P2WPKH
   y P2WPKH, esta última salvo el prefijo `bcrt`), la dirección de cambio 0 y
-  el WIF de la clave 0. No se ejecutó la parte opcional con Core v32.
+  el WIF de la clave 0. La parte opcional con Core v32 no se ejecutó entonces; se ejecutó el 11 de diciembre de 2026 (etapa 5A-v).
   Procedimiento en `docs/PERFIL_BITCOIN_CORE_LEGACY.md`.
 
 ### Dependencias y comprobaciones automáticas — 5 de diciembre de 2026

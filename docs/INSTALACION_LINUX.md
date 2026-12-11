@@ -1,5 +1,11 @@
 # Instalación y ejecución en Linux
 
+Nota de actualización documental — 11 de diciembre de 2026:
+la etapa 5A-v no cambia el núcleo (SHA-256 `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`).
+La suite legacy BIP32 pasa a 28 métodos y la batería
+`output/bateria_local_8ownnkdj` registró 29 etapas, 502 métodos, inventario 98/98
+y 54 archivos protegidos conservados, con código `0`.
+
 Nota de actualización documental — 5 de diciembre de 2026:
 el núcleo vigente tiene SHA-256
 `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`
