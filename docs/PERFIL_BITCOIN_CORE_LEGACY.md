@@ -61,5 +61,41 @@ v25.0.0 en regtest, con la seed ficticia de 32 bytes `000102…1f`. Coincidieron
 dirección de cambio 0 y el WIF de la clave 0. En Bech32 solo difiere el prefijo
 (`bcrt` frente a `tb`). Core v25.0.0 avisó de que las billeteras legacy están en
 desuso y que se dejará de poder crearlas, por lo que este perfil sirve sobre todo
-para recuperar billeteras antiguas. No se ejecutó la comprobación opcional con v32
-y el resultado no sustituye una auditoría independiente.
+para recuperar billeteras antiguas. El resultado no sustituye una auditoría independiente.
+
+## Comprobación con descriptores en Core v25.0.0 y v32.1.0
+
+El 11 de diciembre de 2026 se ejecutó la comprobación opcional del procedimiento
+con nodos en regtest, sin red (`-listen=0 -connect=0 -dnsseed=0`), con la seed
+ficticia de 32 bytes `000102…1f` en testnet (huella maestra `5a3469b6`) y las
+claves de cuenta que muestra el reporte, convertidas a `tpub` cuando el reporte
+usa `upub` o `vpub`.
+
+- Core v25.0.0, BIP84: `getdescriptorinfo` devolvió el checksum `m3vgx4e3` para
+  `wpkh([5a3469b6/84h/1h/0h]tpub…/0/*)` y `a9qjhsmm` para la cadena de cambio sin
+  origen. `deriveaddresses` con rango `[0,2]` devolvió tres direcciones
+  `bcrt1q…` que coinciden con las del reporte salvo el prefijo, y un checksum
+  alterado fue rechazado.
+- Core v32.1.0 (el paquete se comprobó contra el `SHA256SUMS` publicado), cuatro
+  familias:
+
+| Familia | Descriptor | Checksum recepción | Checksum cambio |
+|---|---|---|---|
+| BIP44 | `pkh` | `9lk2lgrl` | `5tntzan8` |
+| BIP49 | `sh(wpkh)` | `9zln3t6f` | `sr39f50k` |
+| BIP84 | `wpkh` | `m3vgx4e3` | `29ffmqff` |
+| BIP86 | `tr` | `q2r9fcur` | `37xy5dvm` |
+
+Las tres direcciones de recepción y la de cambio 0 de cada familia coincidieron
+con una referencia independiente en Python puro y con la primera dirección del
+reporte (en BIP84 y BIP86 solo difiere el prefijo `bcrt` frente a `tb`).
+
+`getdescriptorinfo` devuelve en `checksum` el de la forma recibida y en
+`descriptor` la forma normalizada con `'`, con su propio checksum (para BIP84,
+`gqnhu0wj`). Ambos son válidos.
+
+Límites: Core recibe la clave de cuenta ya derivada y no deriva la parte
+endurecida desde la seed; esa parte se contrasta con la referencia y con los
+vectores publicados de las pruebas. La comprobación no cubre el perfil
+`BITCOIN_CORE_LEGACY` con v32 (Core v32 ya no crea billeteras legacy) ni
+sustituye una auditoría independiente.

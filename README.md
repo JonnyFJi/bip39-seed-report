@@ -441,6 +441,9 @@ PYTHONPATH="$PWD" "$PY" test/test_revision_integral_report.py
 PYTHONPATH="$PWD" "$PY" test/test_inspeccionar_reporte_cifrado.py
 PYTHONPATH="$PWD" "$PY" test/test_ejecutar_bateria_local.py
 PYTHONPATH="$PWD" "$PY" test/test_preparar_runtimes_entropy.py
+PYTHONPATH="$PWD" "$PY" test/test_lectura_temporizada.py
+PYTHONPATH="$PWD" "$PY" test/test_passphrase_generada.py
+PYTHONPATH="$PWD" "$PY" test/test_legacy_bip32_report.py
 ```
 
 Ejecuta esos comandos desde la raíz y compruébalos en una descarga limpia.
@@ -448,6 +451,12 @@ Ejecuta esos comandos desde la raíz y compruébalos en una descarga limpia.
 Los vectores BIP39 verifican los casos ejecutados de conversión
 entropy-mnemonic, derivación de seed y round-trip. No constituyen una
 auditoría ni verifican todas las derivaciones o claves extendidas.
+
+Desde la etapa 5A-v, `test/test_legacy_bip32_report.py` (28 métodos) fija además
+direcciones, claves de cuenta, WIF y claves públicas publicados en BIP49, BIP84
+y BIP86, valores de una referencia independiente para BIP44 y una seed ficticia
+de 32 bytes cruzada con Bitcoin Core v25.0.0 y v32.1 mediante descriptores.
+No cubre todas las semillas, rutas o versiones.
 
 La suite de regresión del runner y última palabra comprueba rechazo
 de suites vacías y entradas mal formadas, errores previstos, casos
@@ -495,7 +504,8 @@ Para ejecutar la batería secuencial y registrar entorno, hashes e inventario:
 ```
 
 La configuración publicada de la batería integrada planificaba 26 etapas antes
-del cambio del 30 de noviembre de 2026 y desde entonces planifica 28: se añaden
+del cambio del 30 de noviembre de 2026 y desde entonces planifica 29 (la 29, `29_passphrase_generada`, desde el 1 de
+diciembre de 2026): se añaden
 `27_lectura_temporizada` y `28_preparar_runtimes` (véase
 [Verificación del 30 de noviembre de 2026](test/RESULTADOS_VERIFICACION_2026-11-30.md)).
 Las 26 etapas anteriores son:
@@ -1440,7 +1450,8 @@ Implementado y probado en los ensayos registrados:
   y sistema de archivos.
 - Perfiles de recuperación, auditoría y laboratorio.
 - Revelación granular de secrets.
-- Vectores independientes de BIP32 y todas las derivaciones.
+- Vectores independientes de BIP32 y todas las derivaciones (cubiertos en parte desde la
+  etapa 5A-v: direcciones fijas de BIP44, BIP49, BIP84 y BIP86).
 - Bloqueo transitivo, hashes de artefactos y ampliación de la matriz de entornos y flujos probados.
 
 La lectura acotada de los auxiliares distribuidos no garantiza el
