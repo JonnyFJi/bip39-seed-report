@@ -67,6 +67,7 @@ from bip_utils import (
     P2PKHAddrEncoder,
     P2SHAddrEncoder,
     P2WPKHAddrEncoder,
+    P2TRAddrEncoder,
     WifEncoder,
     Bip44,
     Bip44Coins,
@@ -2250,6 +2251,395 @@ def derive_report_sections(seed, network_name):
         "BIP86": derive_addresses_bip86(seed, network["bip86"], network["coin_type"], GAP_LIMIT),
         "BIP32_LEGACY": derive_addresses_bip32_legacy(seed, network_name, GAP_LIMIT),
     }
+
+# ---------------------------------------------------------------------------
+# Claves extendidas importadas (etapa 5B-1): validacion, clasificacion y derivacion.
+# Funciones sin entrada ni salida de usuario: el menu, el reporte y el inspector
+# llegan en la etapa 5B-2. Los mensajes de error nunca incluyen la clave.
+# ---------------------------------------------------------------------------
+class ExtendedKeyError(ValueError):
+    """Clave extendida no valida o no admitida; el mensaje es apto para mostrarse."""
+
+
+BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+EXTENDED_KEY_MAX_CHARS = 120
+EXTENDED_KEY_BYTES = 78
+HARDENED_OFFSET = 0x80000000
+
+# SLIP-0132: (version publica, version privada, prefijo publico, prefijo privado,
+# red, tipo de direccion, multifirma).
+EXTENDED_KEY_FAMILIES = (
+    ("0488b21e", "0488ade4", "xpub", "xprv", "mainnet", None, False),
+    ("049d7cb2", "049d7878", "ypub", "yprv", "mainnet", "p2sh-p2wpkh", False),
+    ("04b24746", "04b2430c", "zpub", "zprv", "mainnet", "p2wpkh", False),
+    ("0295b43f", "0295b005", "Ypub", "Yprv", "mainnet", "p2sh-p2wsh", True),
+    ("02aa7ed3", "02aa7a99", "Zpub", "Zprv", "mainnet", "p2wsh", True),
+    ("043587cf", "04358394", "tpub", "tprv", "testnet", None, False),
+    ("044a5262", "044a4e28", "upub", "uprv", "testnet", "p2sh-p2wpkh", False),
+    ("045f1cf6", "045f18bc", "vpub", "vprv", "testnet", "p2wpkh", False),
+    ("024289ef", "024285b5", "Upub", "Uprv", "testnet", "p2sh-p2wsh", True),
+    ("02575483", "02575048", "Vpub", "Vprv", "testnet", "p2wsh", True),
+)
+_EXTENDED_KEY_VERSIONS = {}
+for _pub, _prv, _pub_prefix, _prv_prefix, _net, _script, _multisig in EXTENDED_KEY_FAMILIES:
+    for _version, _prefix, _private in ((_pub, _pub_prefix, False), (_prv, _prv_prefix, True)):
+        _EXTENDED_KEY_VERSIONS[bytes.fromhex(_version)] = {
+            "prefix": _prefix, "private": _private, "network": _net, "script": _script,
+            "multisig": _multisig, "public_version": _pub, "private_version": _prv,
+        }
+del _pub, _prv, _pub_prefix, _prv_prefix, _net, _script, _multisig, _version, _prefix, _private
+EXTENDED_ADDRESS_FORMATS = ("p2pkh", "p2sh-p2wpkh", "p2wpkh", "p2tr")
+EXTENDED_FORMAT_LABELS = {
+    "p2pkh": "P2PKH", "p2sh-p2wpkh": "P2WPKH-P2SH", "p2wpkh": "P2WPKH", "p2tr": "P2TR",
+}
+# Familias de una clave maestra: proposito -> (seccion, campo de la clave publica,
+# tipo de direccion, version publica mainnet, version publica testnet).
+EXTENDED_MASTER_FAMILIES = (
+    (44, "BIP44", "xpub", "p2pkh", "0488b21e", "043587cf"),
+    (49, "BIP49", "ypub", "p2sh-p2wpkh", "049d7cb2", "044a5262"),
+    (84, "BIP84", "zpub", "p2wpkh", "04b24746", "045f1cf6"),
+    (86, "BIP86", "xpub", "p2tr", "0488b21e", "043587cf"),
+)
+
+
+def _base58check_decode(text):
+    if not isinstance(text, str):
+        raise ExtendedKeyError("La clave extendida debe ser texto.")
+    text = text.strip()
+    if not text:
+        raise ExtendedKeyError("La clave extendida está vacía.")
+    if len(text) > EXTENDED_KEY_MAX_CHARS:
+        raise ExtendedKeyError("La clave extendida es demasiado larga.")
+    number = 0
+    for char in text:
+        digit = BASE58_ALPHABET.find(char)
+        if digit < 0:
+            raise ExtendedKeyError("La clave extendida contiene caracteres que no son Base58.")
+        number = number * 58 + digit
+    zeros = len(text) - len(text.lstrip("1"))
+    raw = b"\x00" * zeros + number.to_bytes((number.bit_length() + 7) // 8, "big")
+    if len(raw) <= 4:
+        raise ExtendedKeyError("La clave extendida es demasiado corta.")
+    body, check = raw[:-4], raw[-4:]
+    if hashlib.sha256(hashlib.sha256(body).digest()).digest()[:4] != check:
+        raise ExtendedKeyError("El checksum Base58Check de la clave extendida no coincide.")
+    return body
+
+
+def _base58check_encode(payload):
+    data = payload + hashlib.sha256(hashlib.sha256(payload).digest()).digest()[:4]
+    number = int.from_bytes(data, "big")
+    digits = ""
+    while number:
+        number, remainder = divmod(number, 58)
+        digits = BASE58_ALPHABET[remainder] + digits
+    return "1" * (len(data) - len(data.lstrip(b"\x00"))) + digits
+
+
+def _extended_with_version(text, version_hex):
+    body = _base58check_decode(text)
+    return _base58check_encode(bytes.fromhex(version_hex) + body[4:])
+
+
+def parse_extended_key(text, expected_network=None):
+    """Valida la serializacion de una clave extendida y devuelve sus metadatos publicos."""
+    if expected_network not in (None, "mainnet", "testnet"):
+        raise ValueError("La red debe ser mainnet o testnet.")
+    body = _base58check_decode(text)
+    if len(body) != EXTENDED_KEY_BYTES:
+        raise ExtendedKeyError(
+            "Longitud incorrecta: una clave extendida BIP32 serializada ocupa 78 bytes."
+        )
+    entry = _EXTENDED_KEY_VERSIONS.get(body[:4])
+    if entry is None:
+        raise ExtendedKeyError(
+            "Versión de clave extendida no reconocida (0x" + body[:4].hex() + "). "
+            "Se admiten las versiones de Bitcoin registradas en SLIP-0132 para clave única."
+        )
+    if entry["multisig"]:
+        raise ExtendedKeyError(
+            "La clave usa el prefijo de multifirma " + entry["prefix"] + ": este programa solo "
+            "deriva direcciones de clave única y no admite las variantes Ypub/Zpub/Upub/Vpub "
+            "ni sus equivalentes privadas."
+        )
+    if expected_network is not None and entry["network"] != expected_network:
+        raise ExtendedKeyError(
+            "La clave " + entry["prefix"] + " pertenece a " + entry["network"]
+            + ", pero se solicitó " + expected_network + "."
+        )
+    depth = body[4]
+    fingerprint = body[5:9]
+    child_number = int.from_bytes(body[9:13], "big")
+    key = body[45:]
+    if entry["private"]:
+        if key[0] != 0:
+            raise ExtendedKeyError("Clave privada mal formada: falta el byte 0x00 inicial.")
+        value = int.from_bytes(key[1:], "big")
+        if not 0 < value < SECP256K1_ORDER:
+            raise ExtendedKeyError("La clave privada está fuera del rango válido de secp256k1.")
+    elif key[0] not in (2, 3):
+        raise ExtendedKeyError("La clave pública debe estar comprimida (prefijo 02 o 03).")
+    if depth == 0 and (fingerprint != bytes(4) or child_number != 0):
+        raise ExtendedKeyError(
+            "Una clave de profundidad 0 debe tener huella del padre y número de hijo iguales a cero."
+        )
+    return {
+        "prefix": entry["prefix"],
+        "network": entry["network"],
+        "is_private": entry["private"],
+        "script": entry["script"],
+        "depth": depth,
+        "parent_fingerprint": fingerprint.hex(),
+        "child_number": child_number,
+        "hardened": child_number >= HARDENED_OFFSET,
+        "version": body[:4].hex(),
+        "public_version": entry["public_version"],
+        "private_version": entry["private_version"],
+        "is_master": depth == 0 and entry["private"],
+    }
+
+
+def _extended_key_node(text, info):
+    versions = Bip32KeyNetVersions(
+        bytes.fromhex(info["public_version"]), bytes.fromhex(info["private_version"])
+    )
+    try:
+        node = Bip32Slip10Secp256k1.FromExtendedKey(text.strip(), key_net_ver=versions)
+    except Exception:
+        raise ExtendedKeyError(
+            "La clave extendida no es válida: no corresponde a un punto de la curva secp256k1."
+        ) from None
+    if node.IsPublicOnly() == info["is_private"]:
+        raise ExtendedKeyError("La clave extendida no coincide con su versión declarada.")
+    return node
+
+
+def _encode_extended_address(public, script, network):
+    parameters = bip32_network_parameters(network)
+    encoding = BITCOIN_CORE_ENCODING[network]
+    if script == "p2pkh":
+        return P2PKHAddrEncoder.EncodeKey(public, net_ver=parameters["p2pkh"])
+    if script == "p2sh-p2wpkh":
+        return P2SHAddrEncoder.EncodeKey(public, net_ver=encoding["p2sh"])
+    if script == "p2wpkh":
+        return P2WPKHAddrEncoder.EncodeKey(public, hrp=encoding["hrp"])
+    if script == "p2tr":
+        return P2TRAddrEncoder.EncodeKey(public, hrp=encoding["hrp"])
+    raise ValueError("Tipo de dirección no admitido.")
+
+
+def _wif_for_node(node, network):
+    return WifEncoder.Encode(
+        node.PrivateKey().Raw().ToBytes(), net_ver=bip32_network_parameters(network)["wif"]
+    )
+
+
+def _master_family_section(root, purpose, field, script, version, network, gap_limit):
+    coin = 0 if network == "mainnet" else 1
+    account = root.DerivePath(f"{purpose}'/{coin}'/0'")
+    chains = {}
+    for chain in (0, 1):
+        chain_node = account.DerivePath(str(chain))
+        items = []
+        for index in range(gap_limit):
+            node = chain_node.DerivePath(str(index))
+            public = node.PublicKey().RawCompressed().ToBytes()
+            items.append({
+                "index": index,
+                "path": f"m/{purpose}'/{coin}'/0'/{chain}/{index}",
+                "address": _encode_extended_address(public, script, network),
+                "private_key_wif": _wif_for_node(node, network),
+                "public_key_hex": node.PublicKey().RawCompressed().ToHex(),
+            })
+        chains[chain] = items
+    return {
+        "path_template": f"m/{purpose}'/{coin}'/0'/0/i",
+        "change_path_template": f"m/{purpose}'/{coin}'/0'/1/i",
+        field: _extended_with_version(account.PublicKey().ToExtended(), version),
+        "addresses": chains[0],
+        "change_addresses": chains[1],
+        "address_type": EXTENDED_FORMAT_LABELS[script],
+    }
+
+
+def _master_legacy_section(root, network, gap_limit):
+    parameters = bip32_network_parameters(network)
+    account = root.DerivePath("0'")
+    chains = {}
+    for chain in (0, 1):
+        chain_node = account.DerivePath(str(chain))
+        items = []
+        for index in range(gap_limit):
+            node = chain_node.DerivePath(str(index))
+            items.append({
+                "index": index,
+                "path": f"m/0'/{chain}/{index}",
+                "address": P2PKHAddrEncoder.EncodeKey(
+                    node.PublicKey().RawCompressed().ToBytes(), net_ver=parameters["p2pkh"]),
+                "private_key_wif": _wif_for_node(node, network),
+                "public_key_hex": node.PublicKey().RawCompressed().ToHex(),
+            })
+        chains[chain] = items
+    standard = "0488b21e" if network == "mainnet" else "043587cf"
+    return {
+        "path_template": "m/0'/0/i",
+        "change_path_template": "m/0'/1/i",
+        "xpub": _extended_with_version(account.PublicKey().ToExtended(), standard),
+        "addresses": chains[0],
+        "change_addresses": chains[1],
+        "address_type": "P2PKH",
+    }
+
+
+def _master_core_legacy_profile(root, network, gap_limit):
+    parameters = bip32_network_parameters(network)
+    encoding = BITCOIN_CORE_ENCODING[network]
+    account = root.DerivePath("0'")
+    chains = {}
+    for chain in (0, 1):
+        chain_node = account.DerivePath(f"{chain}'")
+        items = []
+        for index in range(gap_limit):
+            node = chain_node.DerivePath(f"{index}'")
+            public = node.PublicKey().RawCompressed().ToBytes()
+            items.append({
+                "index": index,
+                "path": f"m/0'/{chain}'/{index}'",
+                "address": P2PKHAddrEncoder.EncodeKey(public, net_ver=parameters["p2pkh"]),
+                "address_p2sh_p2wpkh": P2SHAddrEncoder.EncodeKey(public, net_ver=encoding["p2sh"]),
+                "address_p2wpkh": P2WPKHAddrEncoder.EncodeKey(public, hrp=encoding["hrp"]),
+                "private_key_wif": _wif_for_node(node, network),
+                "public_key_hex": node.PublicKey().RawCompressed().ToHex(),
+            })
+        chains[chain] = items
+    return {
+        "description": "Billetera HD no descriptor de Bitcoin Core (perfil opcional)",
+        "path_template": "m/0'/0'/i'",
+        "change_path_template": "m/0'/1'/i'",
+        "address_type": "P2PKH",
+        "alternate_address_types": ["P2SH-P2WPKH", "P2WPKH"],
+        "addresses": chains[0],
+        "change_addresses": chains[1],
+        "hdseed_wif": None,
+        "notes": [
+            "Keypath fijo de Bitcoin Core para billeteras no descriptor: todos los niveles endurecidos.",
+            "Core deriva este árbol de una semilla de 32 bytes (clave hdseed); con una seed BIP39 de 64 bytes el árbol no coincide con el de una billetera creada por Core.",
+            "Las tres codificaciones comparten la misma clave; el tipo que muestra Core depende de su opción de tipo de dirección.",
+            "El inspector no verifica este perfil opcional.",
+        ],
+    }
+
+
+def _relative_sections(node, info, network, gap_limit):
+    private = info["is_private"]
+    declared = info["script"]
+    formats = (declared,) if declared else EXTENDED_ADDRESS_FORMATS
+    chains = {}
+    for chain in (0, 1):
+        chain_node = node.DerivePath(str(chain))
+        children = []
+        for index in range(gap_limit):
+            child = chain_node.DerivePath(str(index))
+            children.append((index, child, child.PublicKey().RawCompressed().ToBytes()))
+        chains[chain] = children
+    extended_public = node.PublicKey().ToExtended()
+    sections = {}
+    for script in formats:
+        section = {
+            "path_template": "0/i",
+            "change_path_template": "1/i",
+            "extended_public_key": extended_public,
+            "address_type": EXTENDED_FORMAT_LABELS[script],
+            "type_certainty": "declarado por la versión" if declared else "indeterminado",
+        }
+        for chain, name in ((0, "addresses"), (1, "change_addresses")):
+            items = []
+            for index, child, public in chains[chain]:
+                item = {
+                    "index": index,
+                    "path": f"{chain}/{index}",
+                    "address": _encode_extended_address(public, script, network),
+                }
+                if private:
+                    item["private_key_wif"] = _wif_for_node(child, network)
+                item["public_key_hex"] = public.hex()
+                items.append(item)
+            section[name] = items
+        sections[EXTENDED_FORMAT_LABELS[script]] = section
+    return sections
+
+
+def derive_from_extended_key(text, network=None, gap_limit=GAP_LIMIT, profiles=()):
+    """Deriva direcciones desde una clave extendida importada.
+
+    Clave privada de profundidad 0: las cinco secciones del reporte (y los perfiles
+    opcionales). Cualquier otra clave: cadenas 0/i y 1/i relativas a la clave, en el
+    tipo declarado por su prefijo o, si el prefijo no lo declara, en los cuatro tipos.
+    """
+    if type(gap_limit) is not int or gap_limit <= 0:
+        raise ValueError("La cantidad de direcciones debe ser un entero positivo.")
+    if network not in (None, "mainnet", "testnet"):
+        raise ValueError("La red debe ser mainnet o testnet.")
+    unknown = [profile for profile in profiles if profile not in OPTIONAL_PROFILES]
+    if unknown:
+        raise ValueError("Perfil opcional no admitido.")
+    info = parse_extended_key(text, network)
+    network = info["network"]
+    node = _extended_key_node(text, info)
+    if profiles and not info["is_master"]:
+        raise ExtendedKeyError("Los perfiles opcionales requieren una clave privada maestra.")
+    result = {"network": network, "key_info": info}
+    notes = []
+    if info["is_master"]:
+        result["mode"] = "master"
+        result["extended_public_key"] = _extended_with_version(
+            node.PublicKey().ToExtended(), "0488b21e" if network == "mainnet" else "043587cf"
+        )
+        sections = {}
+        for purpose, label, field, script, main_version, test_version in EXTENDED_MASTER_FAMILIES:
+            version = main_version if network == "mainnet" else test_version
+            sections[label] = _master_family_section(
+                node, purpose, field, script, version, network, gap_limit
+            )
+        sections["BIP32_LEGACY"] = _master_legacy_section(node, network, gap_limit)
+        result["sections"] = sections
+        if profiles:
+            result["optional_profiles"] = {
+                profile: _master_core_legacy_profile(node, network, gap_limit)
+                for profile in profiles
+            }
+        notes.append("Clave maestra: se derivan las cinco secciones del reporte desde la raíz importada.")
+        if info["script"]:
+            notes.append(
+                "El prefijo " + info["prefix"] + " indica un tipo de dirección, pero una clave de "
+                "profundidad 0 genera todas las secciones."
+            )
+        notes.append("No hay seed: el WIF para sethdseed de Bitcoin Core no puede calcularse.")
+    else:
+        result["mode"] = "private" if info["is_private"] else "public"
+        result["extended_public_key"] = node.PublicKey().ToExtended()
+        result["sections"] = _relative_sections(node, info, network, gap_limit)
+        if info["script"] is None:
+            notes.append(
+                "El prefijo " + info["prefix"] + " no declara el tipo de dirección: se muestran "
+                "cuatro formatos para la misma clave y solo uno corresponde a la billetera original."
+            )
+        else:
+            notes.append(
+                "El prefijo " + info["prefix"] + " declara el tipo " + EXTENDED_FORMAT_LABELS[info["script"]]
+                + "; no se muestran otros formatos."
+            )
+        notes.append(
+            f"Profundidad {info['depth']}: se derivan 0/i y 1/i como si fuera una clave de cuenta; "
+            "las rutas son relativas a la clave importada."
+        )
+        if not info["is_private"]:
+            notes.append(
+                "Clave pública: no hay claves privadas ni WIF, y no se pueden derivar hijos endurecidos."
+            )
+    result["notes"] = notes
+    return result
+
 
 BIP32_DIRECT_MODE = "bip32_seed_hex"
 

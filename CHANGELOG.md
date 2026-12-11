@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+### Etapa 5B-1: claves extendidas importadas, validación y derivación — 11 de diciembre de 2026
+
+Cambio funcional del núcleo sin efecto visible: las funciones nuevas todavía no
+están conectadas al menú, a la CLI, al reporte ni al inspector (etapa 5B-2). No
+constituye una release formal ni una auditoría independiente.
+
+#### Cambios
+
+- Doce funciones nuevas y una excepción (`ExtendedKeyError`) en
+  `bip39_seed_report.py`, encabezadas por `parse_extended_key` y
+  `derive_from_extended_key`. No se retira ni se modifica ninguna función
+  existente; solo se añade el import `P2TRAddrEncoder` de bip_utils.
+- Versiones SLIP-0132 de Bitcoin para clave única: xpub/xprv, ypub/yprv,
+  zpub/zprv y sus equivalentes de testnet. Las variantes de multifirma (Ypub,
+  Zpub, Upub, Vpub y sus claves privadas) se rechazan con un mensaje claro.
+- Validación: Base58Check, 78 bytes, versión conocida, red solicitada, rango de
+  la clave privada, clave pública comprimida, coherencia de la profundidad 0 y
+  punto de la curva. Los mensajes de error no incluyen la clave.
+- Clave privada de profundidad 0: las cinco secciones del reporte, idénticas a
+  las derivadas de la seed, y los perfiles opcionales sin `hdseed_wif`.
+- Resto de claves: cadenas 0/i y 1/i relativas a la clave, con el tipo que
+  declara el prefijo. Con `xpub` o `tpub` se muestran cuatro formatos (P2PKH,
+  P2WPKH-P2SH, P2WPKH y P2TR) etiquetados como tipo indeterminado. Una clave
+  pública no produce WIF.
+- Pruebas: nueve métodos nuevos en la suite legacy BIP32 (37 en total) con
+  vectores de SLIP-0132, BIP49 y BIP86, claves malformadas, multifirma, claves
+  maestras contrastadas con la derivación desde la seed y valores cruzados con
+  Bitcoin Core v32.1.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en
+  `EXPECTED_SHA256` de la batería y en su suite:
+  `d33bb10fc10aadd7dc93c027b5af05b876edd901b8871d2226578eb9047a4551`
+  Hash anterior: `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`
+- Documentación: README, README de pruebas, `THIRD_PARTY_NOTICES.md` y guía
+  Linux. La documentación de uso (menú, CLI y reporte) llega con la 5B-2.
+
+#### Evidencia local
+
+- Suite legacy BIP32: 37 métodos.
+- Batería completa: 29 etapas, 511 métodos unittest, inventario del núcleo
+  110/110, 54 archivos protegidos conservados y código `0`.
+- Corrida `output/bateria_local_2mn_50xp`, en el clon de trabajo y con el entorno virtual
+  existente.
+
 ### Documentación posterior a la 5A-v — 11 de diciembre de 2026
 
 Cambio exclusivamente documental, sin nueva ejecución de la batería ni cambios
