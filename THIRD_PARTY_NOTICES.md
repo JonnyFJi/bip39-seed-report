@@ -123,11 +123,13 @@ Se importan desde el entorno; no se observó una copia vendorizada de sus paquet
 
 | Paquete fijado | Proyecto | Licencia de referencia | Estado |
 |---|---|---|---|
-| mnemonic==0.21 | https://github.com/trezor/python-mnemonic | MIT | Metadatos públicos identifican MIT; verificar avisos del artefacto 0.21 exacto |
-| bip-utils==2.9.3 | https://github.com/ebellocchia/bip_utils | MIT | Proyecto identifica MIT; verificar aviso/copyright del artefacto 2.9.3 exacto |
-| cryptography==44.0.3 | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Documentación 44.0.3 describe licencia alternativa; conservar archivos originales al redistribuir |
+| mnemonic==0.21 | https://github.com/trezor/python-mnemonic | MIT | Etiqueta v0.21 comprobada el 12 de diciembre de 2026: LICENSE idéntico al registrado en la sección 2 (b1357446…). Falta cotejar el artefacto instalado |
+| bip-utils==2.9.3 | https://github.com/ebellocchia/bip_utils | MIT | Etiqueta v2.9.3 comprobada el 12 de diciembre de 2026: «Copyright (c) 2024 Emanuele Bellocchia» (LICENSE aafa2fda…). Falta cotejar el artefacto instalado |
+| cryptography==44.0.3 | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Etiqueta 44.0.3 comprobada el 12 de diciembre de 2026: LICENSE (b11f379e…) remite a LICENSE.APACHE (62589edd…) o LICENSE.BSD (ec1a29d3…); BSD de tres cláusulas, «Copyright (c) Individual contributors». Falta cotejar el wheel instalado, que puede incluir componentes nativos con avisos propios; conservar los archivos originales al redistribuir |
 
 No copiar como aviso histórico de bip-utils 2.9.3 el copyright del branch upstream actual sin cotejar el artefacto de esa versión. No interpretar OR como obligación de relicenciar esas dependencias bajo MIT.
+
+La comprobación de etiquetas del 12 de diciembre de 2026 confirma el texto del repositorio fuente, no el contenido de los paquetes distribuidos en PyPI.
 
 ## 4. Dependencias transitivas observadas
 
@@ -214,7 +216,8 @@ No se incluyen como sustituto de las fuentes o de sus avisos.
 ## 6. Verificación pendiente y mantenimiento
 
 - Fijar origen exacto de wordlist y vectores, conservando avisos aplicables.
-- Inspeccionar los LICENSE/NOTICE de las versiones directas exactas y sus distribuciones.
+- Inspeccionar los LICENSE/NOTICE de las versiones directas exactas y sus distribuciones: el texto de las etiquetas
+  está comprobado (12 de diciembre de 2026); falta el artefacto instalado (wheel o sdist).
 - Inventariar dependencias transitivas y componentes nativos si se redistribuyen.
 - Revisar código incorporado de otras fuentes y añadir avisos adicionales cuando correspondan.
 - Registrar versión, hash de artefacto y origen sin incluir rutas privadas innecesarias.
