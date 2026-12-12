@@ -3,6 +3,7 @@
 Fecha de revisión inicial: 12 de octubre de 2026.
 Actualización documental: 11 de noviembre de 2026.
 Actualización posterior: 11 de diciembre de 2026 (vectores de derivación BIP44, BIP49, BIP84 y BIP86).
+Actualización posterior: 12 de diciembre de 2026 (licencia de SLIP-0132 y referencias upstream).
 Repositorio revisado: JonnyFJi/bip39-seed-report.
 Commit base de la revisión inicial:
 `c2300751fb56f8a9873612798347c15a47a6ac9a`.
@@ -36,6 +37,9 @@ de archivos; no se deduce únicamente de las reglas de .gitignore.
 - Aviso upstream consultado: Copyright (c) 2013-2016 Pavol Rusnak.
 - LICENSE upstream, identificador Git consultado: b1357446497a09f87bc5e956d5c45b77e28f8545.
 - SHA-256 utilizado para la representación local (palabras unidas por LF, sin LF adicional al final): 187db04a869dd9bc7be80d21a86497d692c0db6abd3aa8cb6be5d618ff757fae.
+- Comprobado el 12 de diciembre de 2026: la lista local, con LF final, coincide byte a byte con
+  src/mnemonic/wordlist/english.txt del upstream actual (identificador Git del blob
+  942040ed50f7205cafc465496229128ba4f78e75).
 - Pendiente: documentar el commit/artefacto histórico exacto del que se incorporó la lista. No atribuir otros fragmentos de código automáticamente a este origen.
 
 ### Vectores BIP39
@@ -46,7 +50,10 @@ de archivos; no se deduce únicamente de las reglas de .gitignore.
 - SHA-256 de los bytes locales registrados: fa3b937b7cff9c9b8ecd3aa011faeb8d6dd67993174b72326e83f4de8fdb30f8.
 - Identificador Git del contenido publicado: d362a5d4eb1ba800a52aec30116915cd4576e1fd.
 - No son secretos de usuario. No deben utilizarse para fondos reales.
-- Pendiente: fijar una referencia upstream inmutable y comparar sus bytes con la copia distribuida; comprobar si el artefacto exacto contiene otros avisos aplicables.
+- Comprobado el 12 de diciembre de 2026: el identificador Git del contenido local coincide con el de
+  vectors.json en el upstream actual (d362a5d4eb1ba800a52aec30116915cd4576e1fd, 152400 bytes); el último
+  commit upstream que modificó el archivo es b57a5ad77a981e743f4167ab2f7927a55c1e82a8.
+- Pendiente: comprobar si el artefacto exacto de la versión fijada de python-mnemonic contiene otros avisos aplicables.
 
 ### Vectores de derivación BIP44, BIP49, BIP84 y BIP86
 
@@ -61,12 +68,26 @@ de archivos; no se deduce únicamente de las reglas de .gitignore.
   independiente en Python puro, validada contra los vectores anteriores.
 - Los valores de la semilla ficticia de 32 bytes se cruzaron con Bitcoin Core
   v25.0.0 y v32.1 sin incorporar código de Core.
-- Pendiente: fijar una referencia inmutable de cada BIP y registrar su
-  identificador Git.
+- Referencia fijada el 12 de diciembre de 2026: último commit de bitcoin/bips que modificó
+  bip-0049, bip-0084 y bip-0086 (.mediawiki): 24e96e870fffaa257b465ce1f0370c14aac588e8 (su mensaje
+  indica un cambio de cabecera de proceso, «Created» a «Assigned»).
+- Pendiente: registrar el identificador Git de cada archivo BIP y confirmar que los vectores usados
+  coinciden con los de esa referencia.
 - Claves de cuenta de SLIP-0132 (https://github.com/satoshilabs/slips/blob/master/slip-0132.md)
   para la mnemonic pública abandon ... about: solo claves de prueba, reproducidas con una
-  referencia independiente en Python puro. La licencia del documento no figura en su texto:
-  pendiente de confirmar.
+  referencia independiente en Python puro. Licencia confirmada el 12 de diciembre de 2026: el documento
+  no declara licencia en su texto, pero el repositorio satoshilabs/slips la declara para todo su
+  contenido: Creative Commons Attribution-ShareAlike 4.0 International (archivo LICENSE, identificador
+  Git fd662a7e6c628e351ccd072bf4a30710d36f4556; nota final del README, 3631ec0109fbb3daab74908787bb52f8cd9a3809).
+  Autor del SLIP: Clark Moody. Documento consultado: slip-0132.md, identificador Git
+  8ce148414e70ee31abd7a28a7c248ca4132ec71a; último commit que lo modificó:
+  cfec03b1b1b109e55f827ddd774fa0c032bd1198.
+- Uso de SLIP-0132 en el proyecto: los números de versión de las filas de Bitcoin y Bitcoin Testnet,
+  en la tabla `_EXTENDED_KEY_VERSIONS` de bip39_seed_report.py, y las claves de cuenta de prueba citadas.
+  No se copia texto ni código del documento. Esos números y claves son datos factuales, pero se atribuye
+  la fuente por prudencia. Si el proyecto reprodujera texto o tablas del SLIP, esa parte sería material
+  adaptado: debería atribuirse al autor, indicar los cambios y distribuirse bajo CC BY-SA 4.0 o una
+  licencia compatible. Esto no es asesoramiento legal.
 
 ## 2. Texto de licencia upstream de python-mnemonic
 
