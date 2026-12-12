@@ -962,5 +962,91 @@ class InspectorTests(unittest.TestCase):
                             directory.cleanup()
 
 
+EXT_ZPRV = 'zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE'
+EXT_XPUB86 = 'xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ'
+
+
+class ExtendedKeyInspectorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="bip39-inspector-extended-")
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_67_extended_key_reports_round_trip_and_verify(self):
+        import bip39_seed_report as real
+
+        password = "clave-ficticia-de-laboratorio"
+        root = real.build_bip32_extended_keys(bytes(range(16)), "testnet")["root"]["extended_private_key"]
+        cases = (
+            ("master", root, "testnet", (real.BITCOIN_CORE_LEGACY_PROFILE,)),
+            ("private", EXT_ZPRV, "mainnet", ()),
+            ("public", EXT_XPUB86, "mainnet", ()),
+        )
+        for name, key, network, profiles in cases:
+            data = real.build_extended_key_context(key, network, profiles)
+            for fmt in ("json", "txt"):
+                with self.subTest(case=name, format=fmt):
+                    options = argparse.Namespace(
+                        format=fmt, words=None, network=network, input_mode="extended_key",
+                    )
+                    path = real.export_seed_report(
+                        data, Path(self.tmp.name) / f"{name}.{fmt}", fmt, password,
+                    )
+                    with (
+                        patch.object(v, "report", real),
+                        patch.object(real, "read_hidden_secret", return_value=password),
+                    ):
+                        plain = v.read_plain(path)
+                        scope = v.verify_plain(plain, options)
+                    if fmt == "json":
+                        self.assertIn("clave extendida", scope)
+                        self.assertEqual(json.loads(plain), data)
+                    else:
+                        self.assertIn("TXT:", scope)
+                        self.assertIn("Input mode      : extended_key", plain)
+                        wrong = plain.replace(
+                            "Input mode      : extended_key", "Input mode      : words", 1,
+                        )
+                        with patch.object(v, "report", real):
+                            with self.assertRaisesRegex(v.InspectionError, "modo de entrada TXT"):
+                                v.verify_plain(wrong, options)
+
+    def test_68_extended_key_reports_reject_incoherent_content(self):
+        import copy
+        import bip39_seed_report as real
+
+        data = real.build_extended_key_context(EXT_ZPRV, "mainnet")
+        options = argparse.Namespace(
+            format="json", words=None, network="mainnet", input_mode="extended_key",
+        )
+        broken_address = copy.deepcopy(data)
+        broken_address["derivations"]["P2WPKH"]["addresses"][3]["address"] = "DATO_FICTICIO"
+        missing_notes = copy.deepcopy(data)
+        del missing_notes["extended_key_notes"]
+        variants = (
+            {**data, "mnemonic": PHRASE},
+            {**data, "bip32_seed_hex": "00" * 16},
+            {**data, "extended_public_key": EXT_XPUB86},
+            {**data, "extended_key_input": EXT_XPUB86},
+            {**data, "extended_key_input": "xprv-invalida"},
+            {**data, "extended_key_mode": "public"},
+            broken_address,
+            missing_notes,
+        )
+        with patch.object(v, "report", real):
+            self.assertIn("clave extendida", v.verify_plain(json.dumps(data), options))
+            for index, candidate in enumerate(variants):
+                with self.subTest(variant=index):
+                    with self.assertRaisesRegex(v.InspectionError, "comprobaciones internas") as error:
+                        v.verify_plain(json.dumps(candidate), options)
+                    self.assertNotIn(EXT_ZPRV, str(error.exception))
+            options.words = 12
+            with self.assertRaisesRegex(v.InspectionError, "--words no aplica"):
+                v.verify_plain(json.dumps(data), options)
+            options.words = None
+            options.network = "testnet"
+            with self.assertRaisesRegex(v.InspectionError, "red no coincide"):
+                v.verify_plain(json.dumps(data), options)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

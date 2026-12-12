@@ -134,6 +134,8 @@ de privacidad.
 - Derivación de seed con passphrase BIP39 y normalización Unicode NFKD.
 - Importación directa de una seed BIP32 hexadecimal de 16 a 64 bytes,
   sin mnemonic ni passphrase BIP39.
+- Importación de una clave extendida (xprv, xpub y variantes SLIP-132 de clave única)
+  por el menú interactivo, con derivación de direcciones y reporte cifrado.
 - Derivación de direcciones BIP44, BIP49, BIP84 y BIP86, más una sección
   legacy BIP32 P2PKH basada en `m/0'`.
 - Diez direcciones por cadena de recepción y cambio, con índices del 0
@@ -244,7 +246,7 @@ Flujo:
 1. Verifica localmente la wordlist.
 2. Solicita y confirma la contraseña del reporte cifrado.
 3. Permite elegir generación o importación del material de entrada,
-   incluida una seed BIP32 hexadecimal directa.
+   incluida una seed BIP32 hexadecimal directa o una clave extendida.
 4. En generación interactiva de mnemonic, permite elegir 12 o 24 palabras.
 5. Solicita la red cuando no se proporcionó `-n`/`--network`.
 6. En el recorrido BIP39, ofrece un menú de passphrase: ingresar una propia
@@ -452,13 +454,13 @@ Los vectores BIP39 verifican los casos ejecutados de conversión
 entropy-mnemonic, derivación de seed y round-trip. No constituyen una
 auditoría ni verifican todas las derivaciones o claves extendidas.
 
-Desde la etapa 5A-v, `test/test_legacy_bip32_report.py` (37 métodos) fija además
+Desde la etapa 5A-v, `test/test_legacy_bip32_report.py` (41 métodos) fija además
 direcciones, claves de cuenta, WIF y claves públicas publicados en BIP49, BIP84
 y BIP86, valores de una referencia independiente para BIP44 y una seed ficticia
 de 32 bytes cruzada con Bitcoin Core v25.0.0 y v32.1 mediante descriptores.
 No cubre todas las semillas, rutas o versiones.
-La etapa 5B-1 añade además pruebas de validación y derivación de claves extendidas
-importadas; todavía no hay entrada de menú ni de CLI para usarlas.
+La etapa 5B-2 conecta la importación de claves extendidas al menú interactivo; sus
+pruebas están en esta suite y en la del inspector (68 métodos).
 
 La suite de regresión del runner y última palabra comprueba rechazo
 de suites vacías y entradas mal formadas, errores previstos, casos
@@ -1055,6 +1057,28 @@ muestran con --show-all; en compacto se indica su inclusión:
 - Caracteres distintos
 - Presencia de mayúsculas, minúsculas, dígitos, símbolos, espacios
 - Nota informativa; no calcula entropía real
+
+#### 11. Importar una clave extendida
+
+```bash
+"$PY" bip39_seed_report.py -i
+```
+
+En el menú ENTRADA, elige la opción 7 e introduce la clave sin eco. Se aceptan
+xpub/xprv, tpub/tprv y las variantes SLIP-132 de clave única (ypub, zpub, upub,
+vpub y sus equivalentes privadas). Las variantes de multifirma (Ypub, Zpub,
+Upub, Vpub) se rechazan.
+
+- La red se toma de la clave; si indicas `-n` y no coincide, el programa se detiene.
+- Una clave privada de profundidad 0 genera las cinco secciones del reporte y,
+  con `--bitcoin-core-legacy`, el perfil de Bitcoin Core sin `hdseed_wif`.
+- Cualquier otra clave deriva las cadenas 0/i y 1/i relativas a ella. Con `xpub`
+  o `tpub`, que no declaran el tipo de dirección, se muestran cuatro formatos
+  etiquetados como «indeterminado».
+- Una clave pública no produce claves privadas ni WIF.
+- No existe opción de CLI: la clave no queda en el historial ni en los argumentos.
+
+Reglas, límites y pruebas: [Importación de claves extendidas](docs/CLAVES_EXTENDIDAS.md).
 
 ## Flujo de trabajo de prueba recomendado
 

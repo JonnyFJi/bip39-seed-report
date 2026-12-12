@@ -111,6 +111,7 @@ v32.1; el núcleo no cambia.
 Desde el 11 de diciembre de 2026 (etapa 5B-1) contiene 37: añade pruebas de claves
 extendidas importadas (SLIP-0132, multifirma rechazada, claves maestras y de cuenta,
 privadas y públicas). El núcleo cambia en esa etapa y su hash se actualiza.
+Desde la etapa 5B-2 contiene 41 métodos y la suite del inspector 68.
 
 ### Preparación y nueva ejecución
 

@@ -124,6 +124,25 @@ El WIF de una dirección Taproot corresponde a la clave interna sin ajustar;
 otras carteras pueden esperar la clave ya ajustada (BIP341). Antes de importar
 un WIF Taproot, confirmar cuál de las dos espera la cartera de destino.
 
+## Claves extendidas importadas
+
+La opción 7 del menú interactivo lee la clave sin eco, con comprobación de TTY y
+el plazo de 360 segundos. No existe opción de CLI para estas claves, de modo que
+no quedan en el historial del shell ni en los argumentos del proceso.
+
+La clave importada se guarda en el reporte cifrado. Si es privada, equivale a
+controlar los fondos de sus descendientes: el reporte debe tratarse como secreto.
+La vista de terminal no muestra la clave, los WIF ni las claves públicas por
+dirección, y los mensajes de error nunca incluyen la clave.
+
+Cuando el prefijo no declara el tipo de dirección (`xpub`, `tpub` y sus privadas),
+el programa muestra cuatro formatos para la misma clave y solo uno corresponde a
+la billetera original; no hay forma de determinarlo sin su origen. Las variantes
+de multifirma se rechazan. El inspector comprueba que el reporte sea coherente con
+la clave guardada, pero no certifica su origen. Una clave pública extendida junto
+con una sola clave privada hija filtrada compromete la cadena no endurecida
+correspondiente.
+
 ## Controles del contenedor
 
 El formato versión 1 comprueba estructura, tipos, claves JSON duplicadas,

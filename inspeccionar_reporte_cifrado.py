@@ -109,6 +109,41 @@ def verify_bip32_extended_keys(data):
         raise ValueError
 
 
+def verify_extended_key_report(data, options):
+    # Contraste de coherencia con la clave importada; no es una implementación independiente.
+    import bip39_seed_report as backend
+    if options.words is not None:
+        raise InspectionError("--words no aplica a una entrada sin mnemonic (BIP32 directa o clave extendida).")
+    foreign = {
+        "mnemonic", "mnemonic_valid", "entropy_bits", "entropy_bin", "entropy_hex",
+        "entropy_checksum", "checksum_valid", "passphrase_used", "bip39_seed_hex",
+        "bip32_seed_hex", "indicadores_mnemonic", "passphrase_audit", "entropy_generation",
+        "bip32_extended_keys", "bip32_master_key", "bip32_chain_code", "bip32_root_key",
+    }
+    if foreign.intersection(data):
+        raise ValueError
+    key = data["extended_key_input"]
+    profiles = data.get("optional_profiles", {})
+    if type(key) is not str or type(profiles) is not dict:
+        raise ValueError
+    expected = backend.derive_from_extended_key(
+        key, data["network"], backend.GAP_LIMIT, tuple(profiles)
+    )
+    if (
+        data["extended_key_info"] != expected["key_info"]
+        or data["extended_key_mode"] != expected["mode"]
+        or data["extended_key_notes"] != expected["notes"]
+        or data["extended_public_key"] != expected["extended_public_key"]
+        or data["derivations"] != expected["sections"]
+        or profiles != expected.get("optional_profiles", {})
+    ):
+        raise ValueError
+    return (
+        "JSON clave extendida: derivaciones coherentes con la clave importada; no hay seed ni "
+        "mnemonic que contrastar y no se verifican independientemente todas las direcciones."
+    )
+
+
 def verify_plain(plain, options):
     actual, data = parse_plain(plain, options.format)
     if actual == "txt":
@@ -118,16 +153,16 @@ def verify_plain(plain, options):
             raise InspectionError("Red de reporte TXT no admitida.")
         if options.network is not None and networks[0] != options.network:
             raise InspectionError("La red no coincide con la esperada.")
-        if options.input_mode == "bip32_seed_hex":
+        if options.input_mode in ("bip32_seed_hex", "extended_key"):
             if options.words is not None:
-                raise InspectionError("--words no aplica a una entrada BIP32 directa.")
+                raise InspectionError("--words no aplica a una entrada sin mnemonic (BIP32 directa o clave extendida).")
             modes = [
                 value.strip()
                 for line in plain.splitlines()
                 for field, separator, value in [line.partition(":")]
                 if separator and field.strip() == "Input mode"
             ]
-            if modes != ["bip32_seed_hex"]:
+            if modes != [options.input_mode]:
                 raise InspectionError("El modo de entrada TXT no coincide con el esperado.")
         return "TXT: autenticación, cabecera y red; no se comprueban BIP39, seed ni todas las derivaciones."
     try:
@@ -145,12 +180,15 @@ def verify_plain(plain, options):
                 "(para cinco direcciones por familia: pre-release baseline-5-2026-11-14)."
             )
         if (type(data["input_mode"]) is not str or
-                data["input_mode"] not in {"words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete", "bip32_seed_hex"}):
+                data["input_mode"] not in {"words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete", "bip32_seed_hex", "extended_key"}):
             raise ValueError
         if options.network is not None and data["network"] != options.network:
             raise InspectionError("La red no coincide con la esperada.")
         if options.input_mode is not None and data["input_mode"] != options.input_mode:
             raise InspectionError("El modo de entrada no coincide con el esperado.")
+
+        if data["input_mode"] == "extended_key":
+            return verify_extended_key_report(data, options)
 
         direct = data["input_mode"] == "bip32_seed_hex"
         if direct:
@@ -612,7 +650,7 @@ def main():
     parser.add_argument("--format", choices=("auto", "json", "txt"), default="auto")
     parser.add_argument("--words", type=int, choices=(12, 15, 18, 21, 24))
     parser.add_argument("--network", choices=("mainnet", "testnet"))
-    parser.add_argument("--input-mode", choices=("words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete", "bip32_seed_hex"))
+    parser.add_argument("--input-mode", choices=("words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete", "bip32_seed_hex", "extended_key"))
     parser.add_argument("--visor-interno", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args()
     if not sys.platform.startswith("linux"):

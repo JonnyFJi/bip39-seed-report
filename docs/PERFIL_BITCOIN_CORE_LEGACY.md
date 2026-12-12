@@ -30,6 +30,8 @@ compacta solo muestra su primera dirección.
 - Las tres codificaciones (P2PKH, P2SH-P2WPKH, P2WPKH) usan la misma clave;
   Core muestra una u otra según su opción de tipo de dirección.
 - El inspector y el verificador no comprueban este perfil.
+- Con una clave maestra importada (opción 7 del menú) el perfil se genera sin
+  `hdseed_wif`, porque no hay seed.
 - Regtest usa los mismos prefijos que testnet salvo el HRP Bech32 (`bcrt`
   frente a `tb`): comparar P2PKH o la clave pública, no la dirección Bech32.
 
