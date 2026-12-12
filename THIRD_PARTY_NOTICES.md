@@ -165,7 +165,8 @@ listados históricos en un único inventario común a todos los entornos.
 Detalle:
 [Resultados de preparación de otra copia](test/RESULTADOS_COPIA_ENTROPY_2026-11-10.md).
 
-Desde el 12 de diciembre de 2026, `requirements.txt` fija con hashes SHA-256 las tres dependencias directas y sus 12 dependencias transitivas (15 paquetes), generado con `pip-compile --generate-hashes` desde `requirements.in` para CPython 3.10 en Linux x86_64. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni sus componentes nativos. `crcmod` y `ed25519-blake2b` se distribuyen como código fuente y `pip` los construye al instalar.
+Desde el 12 de diciembre de 2026, `requirements.txt` fija con hashes SHA-256 las tres dependencias directas y sus 12 dependencias transitivas (15 paquetes), generado con `pip-compile --generate-hashes` desde `requirements.in` para CPython 3.10 en Linux x86_64. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni sus componentes nativos. `crcmod` y `ed25519-blake2b` se distribuyen como código fuente y `pip` los construye al instalar; esa construcción usa
+dependencias de compilación sin verificación de hashes.
 
 Consulta de avisos (12 de diciembre de 2026): `pip-audit --no-deps --disable-pip -r requirements.txt` solo marcó
 `ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342 y GHSA-wj6h-64fc-37mp), un ataque de temporización de tipo Minerva
