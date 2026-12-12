@@ -126,9 +126,10 @@ un WIF Taproot, confirmar cuál de las dos espera la cartera de destino.
 
 ## Claves extendidas importadas
 
-La opción 7 del menú interactivo lee la clave sin eco, con comprobación de TTY y
-el plazo de 360 segundos. No existe opción de CLI para estas claves, de modo que
-no quedan en el historial del shell ni en los argumentos del proceso.
+La opción 7 del menú interactivo lee la clave sin eco y con comprobación de TTY.
+El plazo de 360 segundos cubre la elección de la opción del menú, no la escritura
+de la clave. No existe opción de CLI para estas claves, de modo que no quedan en
+el historial del shell ni en los argumentos del proceso.
 
 La clave importada se guarda en el reporte cifrado. Si es privada, equivale a
 controlar los fondos de sus descendientes: el reporte debe tratarse como secreto.

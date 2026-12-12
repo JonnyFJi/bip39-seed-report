@@ -11,8 +11,9 @@ Funciones de las etapas 5B-1 (validación y derivación, sin interfaz) y 5B-2
 
 En el menú ENTRADA, elegir **[7] Importar clave extendida** e introducir la clave
 sin eco. El programa no ofrece una opción de línea de comandos para estas claves:
-no quedan en el historial del shell ni en los argumentos del proceso. La entrada
-usa la comprobación de TTY y el plazo de 360 segundos de los demás menús.
+no quedan en el historial del shell ni en los argumentos del proceso. La lectura
+exige una TTY; el plazo de 360 segundos cubre la elección del menú, no la
+escritura de la clave.
 
 ## Claves admitidas
 
@@ -62,7 +63,8 @@ El reporte usa el modo `extended_key` y guarda la clave importada
 (`extended_key_input`), sus metadatos, la clave pública extendida, las notas y las
 derivaciones. Si la clave es privada, el reporte la conserva: tratarlo como
 secreto. La vista de terminal no muestra la clave privada, los WIF ni las claves
-públicas de cada dirección.
+públicas de cada dirección, ni siquiera con `--show-all`: en este modo la clave
+solo está en el reporte cifrado.
 
 La opción 1 del inspector vuelve a derivar desde la clave guardada y comprueba que
 el reporte coincide con el resultado (modo, metadatos, claves públicas,
