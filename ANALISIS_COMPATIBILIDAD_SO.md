@@ -233,7 +233,8 @@ operativos, arquitecturas, terminales o dependencias.
 El desarrollo y la verificación activa de esta etapa se realizan en Linux.
 La referencia comprobada es Linux Mint 21.3 Virginia, x86_64, kernel
 5.15.0-202-generic y CPython 3.10.12, con mnemonic 0.21,
-bip-utils 2.9.3 y cryptography 44.0.3.
+bip-utils 2.9.3 y cryptography 44.0.3 (registro de octubre y noviembre de 2026;
+desde el 5 de diciembre de 2026 `requirements.txt` fija cryptography 50.0.0).
 
 Windows y macOS quedan fuera del alcance activo y no bloquean este hito.
 Su revisión queda diferida a quien ejecute el programa en esos sistemas.
