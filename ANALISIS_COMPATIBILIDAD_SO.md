@@ -234,7 +234,7 @@ El desarrollo y la verificación activa de esta etapa se realizan en Linux.
 La referencia comprobada es Linux Mint 21.3 Virginia, x86_64, kernel
 5.15.0-202-generic y CPython 3.10.12, con mnemonic 0.21,
 bip-utils 2.9.3 y cryptography 44.0.3 (registro de octubre y noviembre de 2026;
-desde el 5 de diciembre de 2026 `requirements.txt` fija cryptography 50.0.0).
+`requirements.txt` fijó cryptography 50.0.0 el 5 de diciembre de 2026 y 51.0.1 el 12 de diciembre de 2026).
 
 Windows y macOS quedan fuera del alcance activo y no bloquean este hito.
 Su revisión queda diferida a quien ejecute el programa en esos sistemas.
@@ -760,9 +760,8 @@ faltantes del entorno deben conservarse en el registro.
 Ejecutar desde la raíz de una copia local de confianza.
 
 La instalación de dependencias debe prepararse antes de las pruebas
-offline. Los comandos usan las versiones directas de requirements.txt.
-Faltan bloqueo transitivo y hashes de artefactos para una preparación
-reproducible. Hay evidencia de instalaciones Linux y Windows concretas,
+offline. Desde el 12 de diciembre de 2026 requirements.txt fija con hashes las dependencias directas y transitivas
+(CPython 3.10, Linux x86_64); los ensayos anteriores usaron solo las versiones directas. Hay evidencia de instalaciones Linux y Windows concretas,
 no de cualquier combinación de sistema o herramientas.
 
 ### Linux: ejemplo con entorno virtual

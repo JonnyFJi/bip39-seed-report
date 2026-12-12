@@ -4,6 +4,7 @@ Fecha de revisión inicial: 12 de octubre de 2026.
 Actualización documental: 11 de noviembre de 2026.
 Actualización posterior: 11 de diciembre de 2026 (vectores de derivación BIP44, BIP49, BIP84 y BIP86).
 Actualización posterior: 12 de diciembre de 2026 (licencia de SLIP-0132 y referencias upstream).
+Actualización posterior: 12 de diciembre de 2026 (cryptography 51.0.1, dependencias fijadas con hashes e inventario del entorno de trabajo).
 Repositorio revisado: JonnyFJi/bip39-seed-report.
 Commit base de la revisión inicial:
 `c2300751fb56f8a9873612798347c15a47a6ac9a`.
@@ -125,7 +126,7 @@ Se importan desde el entorno; no se observó una copia vendorizada de sus paquet
 |---|---|---|---|
 | mnemonic==0.21 | https://github.com/trezor/python-mnemonic | MIT | Etiqueta v0.21 comprobada el 12 de diciembre de 2026: LICENSE idéntico al registrado en la sección 2 (b1357446…). Paquete instalado: mnemonic-0.21.dist-info/LICENSE, 1084 B, SHA-256 d5e3c7c62a84e80073201e2f6e5130e9e6804fa05f8ac4f8b26a13c7d3969697, idéntico byte a byte al texto de la etiqueta |
 | bip-utils==2.9.3 | https://github.com/ebellocchia/bip_utils | MIT | Etiqueta v2.9.3 comprobada el 12 de diciembre de 2026: «Copyright (c) 2024 Emanuele Bellocchia» (LICENSE aafa2fda…). Paquete instalado: bip_utils-2.9.3.dist-info/LICENSE, 1085 B, SHA-256 ecf2d233de0b0f55e3af60abebcd34a6143af6bd0bc434564ca44c4e032e4a3a: el mismo texto que la etiqueta con finales de línea CRLF |
-| cryptography==50.0.0 | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Versión fijada por Dependabot el 5 de diciembre de 2026 (PR #49, desde 44.0.3). Etiqueta 50.0.0 comprobada el 12 de diciembre de 2026: LICENSE (b11f379e…) remite a LICENSE.APACHE (62589edd…) o LICENSE.BSD (ec1a29d3…), con los mismos identificadores Git que en 44.0.3; BSD de tres cláusulas, «Copyright (c) Individual contributors». Wheel instalado 50.0.0: LICENSE (197 B, SHA-256 3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb) y LICENSE.BSD (1532 B, SHA-256 602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb) idénticos al texto de la etiqueta; LICENSE.APACHE (11360 B, SHA-256 aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe) tiene el mismo tamaño que el de la etiqueta, sin cotejo de hash. El wheel puede incluir componentes nativos con avisos propios que no se han inspeccionado; conservar los archivos originales al redistribuir |
+| cryptography==51.0.1 | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Versión fijada el 12 de diciembre de 2026 con pip-compile y hashes (antes 50.0.0, fijada por Dependabot el 5 de diciembre de 2026 en el PR #49 desde 44.0.3). No se cotejó la etiqueta 51.0.1; en 44.0.3 y 50.0.0 los archivos de licencia de la etiqueta tenían los mismos identificadores Git (LICENSE b11f379e…, LICENSE.APACHE 62589edd…, LICENSE.BSD ec1a29d3…). Wheel instalado 51.0.1 (cp39-abi3, manylinux_2_34, x86_64): LICENSE (197 B, SHA-256 3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb), LICENSE.APACHE (11360 B, SHA-256 aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe) y LICENSE.BSD (1532 B, SHA-256 602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb), con los mismos tamaños y hashes que en el wheel 50.0.0. El wheel puede incluir componentes nativos con avisos propios que no se han inspeccionado; conservar los archivos originales al redistribuir |
 
 No copiar como aviso histórico de bip-utils 2.9.3 el copyright del branch upstream actual sin cotejar el artefacto de esa versión. No interpretar OR como obligación de relicenciar esas dependencias bajo MIT.
 
@@ -164,12 +165,17 @@ listados históricos en un único inventario común a todos los entornos.
 Detalle:
 [Resultados de preparación de otra copia](test/RESULTADOS_COPIA_ENTROPY_2026-11-10.md).
 
+Desde el 12 de diciembre de 2026, `requirements.txt` fija con hashes SHA-256 las tres dependencias directas y sus 12 dependencias transitivas (15 paquetes), generado con `pip-compile --generate-hashes` desde `requirements.in` para CPython 3.10 en Linux x86_64. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni sus componentes nativos. `crcmod` y `ed25519-blake2b` se distribuyen como código fuente y `pip` los construye al instalar.
+
+Consulta de avisos (12 de diciembre de 2026): `pip-audit --no-deps --disable-pip -r requirements.txt` solo marcó
+`ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342 y GHSA-wj6h-64fc-37mp), un ataque de temporización de tipo Minerva
+sobre P-256 sin versión corregida; véase SECURITY.md. Es una consulta puntual, no una auditoría.
+
 ### Inventario del entorno de trabajo (12 de diciembre de 2026)
 
 Generado con importlib.metadata en el entorno virtual usado por la batería. Los SHA-256 están abreviados a
 sus 16 primeros caracteres; pueden reproducirse completos leyendo cada archivo con importlib.metadata y
-calculando su SHA-256. Describe
-paquetes instalados, no un bloqueo de dependencias ni una certificación de licencias.
+calculando su SHA-256. Describe paquetes instalados en un entorno creado con `pip install --require-hashes -r requirements.txt` y con pip y setuptools actualizados; no es una certificación de licencias.
 
 | Paquete | Licencia declarada en los metadatos | Archivos de licencia o aviso (tamaño, SHA-256 abreviado) |
 |---|---|---|
@@ -178,7 +184,7 @@ paquetes instalados, no un bloqueo de dependencias ni una certificación de lice
 | cffi 2.1.1 | MIT-0 | LICENSE (1123 B, 5ba24ddc57067f92) |
 | coincurve 21.0.0 | MIT OR Apache-2.0; clasificadores: Apache Software License, MIT License | LICENSE-APACHE (9748 B, cebfb5eab4eff50d); LICENSE-MIT (1065 B, d502748a33db7ade); LICENSE-cffi (1294 B, 04b80f5b077bbed6); NOTICE (455 B, 837aeffd05b5fa46) |
 | crcmod 1.7 | MIT; clasificadores: MIT License | LICENSE (1249 B, 89480768826f408d) |
-| cryptography 50.0.0 | Apache-2.0 OR BSD-3-Clause | LICENSE (197 B, 3e0c7c091a948b82); LICENSE.APACHE (11360 B, aac73b3148f6d1d7); LICENSE.BSD (1532 B, 602c4c7482de6479) |
+| cryptography 51.0.1 | Apache-2.0 OR BSD-3-Clause | LICENSE (197 B, 3e0c7c091a948b82); LICENSE.APACHE (11360 B, aac73b3148f6d1d7); LICENSE.BSD (1532 B, 602c4c7482de6479) |
 | ecdsa 0.19.2 | MIT | LICENSE (1147 B, 3eca9845773d2e5b) |
 | ed25519-blake2b 1.4.1 | MIT; clasificadores: MIT License | LICENSE (1152 B, 13afcd5c69b47ca8) |
 | mnemonic 0.21 | MIT; clasificadores: MIT License | LICENSE (1084 B, d5e3c7c62a84e800) |
@@ -193,8 +199,10 @@ Herramientas de instalación presentes en el entorno (no son dependencias del pr
 
 | Paquete | Licencia declarada en los metadatos | Archivos de licencia o aviso (tamaño, SHA-256 abreviado) |
 |---|---|---|
-| pip 22.0.2 | MIT; clasificadores: MIT License | LICENSE.txt (1093 B, 634300a669d49aea) |
-| setuptools 59.6.0 | sin campo de licencia; clasificadores: MIT License | LICENSE (1050 B, db3f0246b1f9278f) |
+| pip 26.3.1 | MIT | incluye avisos de componentes vendorizados, no inventariados |
+| setuptools 84.2.1 | MIT | incluye avisos de componentes vendorizados, no inventariados |
+| wheel 0.48.0 | MIT | LICENSE.txt (1107 B, 30c23618679108f3) |
+| packaging 26.4 | Apache-2.0 OR BSD-2-Clause | LICENSE (197 B, cad1ef5bd340d73e); LICENSE.APACHE (10174 B, 0d542e0c8804e39a); LICENSE.BSD (1344 B, b70e7e9b742f1cc6) |
 
 Observaciones: coincurve incluye LICENSE-cffi y NOTICE; PyNaCl incluye la licencia de libsodium;
 pycryptodome declara «BSD, Public Domain»; py-sr25519-bindings solo declara el clasificador Apache.

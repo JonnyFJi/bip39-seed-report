@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Dependencias con hashes y cryptography 51.0.1 (12 de diciembre de 2026)
+
+- Cambio de dependencias y documentación; no modifica el núcleo ni el inspector.
+- `requirements.in` declara las tres dependencias directas y `requirements.txt` se genera con `pip-compile --generate-hashes`:
+  15 paquetes con hashes SHA-256. cryptography pasa de 50.0.0 a 51.0.1.
+- El CI instala con `--require-hashes`.
+- Entorno nuevo con pip 26.3.1 y setuptools 84.2.1; `pip check` sin problemas.
+- Vectores BIP39 (24 casos) ejecutados sin interfaz de red con `unshare -rn`.
+- Directorio de wheels de 15 archivos con `SHA256SUMS` verificado; instalación sin red probada en el mismo equipo.
+- Pendiente: probar la instalación en otro equipo aislado, por ejemplo mediante USB.
+- `pip-audit` (12 de diciembre de 2026) solo marcó `ecdsa` 0.19.2: PYSEC-2026-1325 (CVE-2024-23342), ataque de
+  temporización Minerva sobre P-256 sin versión corregida; se documenta en SECURITY.md y THIRD_PARTY_NOTICES.md.
+- La batería `output/bateria_local_aidgdxhb` terminó con 29 etapas, 517 métodos unittest, inventario del núcleo 111/111 y 54 archivos protegidos conservados, con código 0.
+- `THIRD_PARTY_NOTICES.md`: fila de cryptography 51.0.1, inventario del entorno y línea de actualización.
+- README y SECURITY.md aclaran que la instalación requiere conexión y que el uso previsto no la necesita.
+
 ### Etapa 5B-2: importación de claves extendidas en el menú, el reporte y el inspector — 12 de diciembre de 2026
 
 Cambio funcional del núcleo y del inspector. No constituye una release formal ni
