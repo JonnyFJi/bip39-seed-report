@@ -68,3 +68,7 @@ node_modules/
 # Paquetes locales de actualización; no son releases del proyecto
 /actualizacion_*.zip
 /actualizacion_*.zip.sha256
+
+# Directorio local de wheels para instalar sin red; no se versiona
+/wheelhouse/
+*.whl

@@ -16,10 +16,11 @@ En el uso previsto no abre conexiones de red. El 12 de diciembre de 2026 los 24 
 `test/`) ni en los auxiliares Node y Java. Es una observación, no una garantía. La instalación sí requiere red: `pip` descarga las
 dependencias, fijadas con hashes en `requirements.txt`, y Java y Node los instala el sistema operativo. La preparación de un equipo
 aislado con un directorio local de wheels verificados con SHA-256 se probó en el mismo equipo sin red; la prueba en otro equipo
-aislado sigue pendiente. Los hashes no certifican la procedencia ni los componentes nativos de los paquetes.
+aislado sigue pendiente. Los hashes no certifican la procedencia ni los componentes nativos de los paquetes, ni cubren las dependencias de
+compilación de los dos paquetes que `pip` construye al instalar (`crcmod` y `ed25519-blake2b`).
 
 Aviso conocido de una dependencia: el 12 de diciembre de 2026 `pip-audit --no-deps --disable-pip -r requirements.txt`
-informó una sola vulnerabilidad, en `ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342). Es un ataque de temporización
+informó un solo aviso, listado dos veces, en `ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342). Es un ataque de temporización
 de tipo Minerva sobre la curva P-256 que afecta a la firma, la generación de claves y ECDH de esa biblioteca, no a la
 verificación de firmas. El proyecto `ecdsa` lo considera fuera de su alcance y no hay versión corregida. Este proyecto no
 firma transacciones, pero no se ha analizado qué rutas de `bip-utils` llaman a `ecdsa`, así que no se afirma que la

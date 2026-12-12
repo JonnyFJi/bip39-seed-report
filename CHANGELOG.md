@@ -14,6 +14,8 @@
 - Pendiente: probar la instalación en otro equipo aislado, por ejemplo mediante USB.
 - `pip-audit` (12 de diciembre de 2026) solo marcó `ecdsa` 0.19.2: PYSEC-2026-1325 (CVE-2024-23342), ataque de
   temporización Minerva sobre P-256 sin versión corregida; se documenta en SECURITY.md y THIRD_PARTY_NOTICES.md.
+- Se documenta que `--require-hashes` no cubre las dependencias de compilación de `crcmod` y `ed25519-blake2b`, y que
+  `wheelhouse/` y `*.whl` quedan ignorados por Git.
 - La batería `output/bateria_local_aidgdxhb` terminó con 29 etapas, 517 métodos unittest, inventario del núcleo 111/111 y 54 archivos protegidos conservados, con código 0.
 - `THIRD_PARTY_NOTICES.md`: fila de cryptography 51.0.1, inventario del entorno y línea de actualización.
 - README y SECURITY.md aclaran que la instalación requiere conexión y que el uso previsto no la necesita.

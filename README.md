@@ -668,6 +668,8 @@ requirements.in` para CPython 3.10 en Linux x86_64; para actualizarlo se edita `
 `pip install -r requirements.txt` activa por sí mismo la verificación de hashes. Los hashes fijan los artefactos descargados;
 no certifican su procedencia, sus licencias ni los componentes nativos de los wheels. `crcmod` y `ed25519-blake2b` solo se
 distribuyen como código fuente: `pip` los construye al instalar y necesita un compilador y las cabeceras de Python.
+Esa construcción instala el sistema de compilación de cada paquete (por ejemplo `setuptools`) sin comprobar hashes, porque
+`pip` no aplica `--require-hashes` a las dependencias de compilación; los hashes de `requirements.txt` no cubren ese paso.
 
 **Conexión a internet: instalación y uso.** En el uso previsto el programa no abre conexiones de red. El 12 de diciembre de 2026
 los 24 vectores BIP39 se ejecutaron sin interfaz de red (`unshare -rn`) y una búsqueda sin coincidencias en los módulos Python
@@ -675,7 +677,7 @@ los 24 vectores BIP39 se ejecutaron sin interfaz de red (`unshare -rn`) y una b�
 `smtplib`, `requests` ni `xmlrpc`. Es una observación, no una garantía. La instalación sí requiere red: `pip` descarga los
 paquetes, y Java y Node los instala el sistema operativo, no el proyecto.
 
-Para un equipo aislado se puede preparar un directorio de wheels (fuera del repositorio) en un equipo con red, de la misma
+Para un equipo aislado se puede preparar un directorio de wheels (`wheelhouse/` está excluido por `.gitignore`; no se añade al repositorio) en un equipo con red, de la misma
 arquitectura, con Python 3.10 y glibc 2.34 o superior (los wheels de cryptography 51.0.1 y PyNaCl 1.6.2 son manylinux_2_34):
 
 ```bash
