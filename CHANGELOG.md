@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-### Etapa 5B-2: importación de claves extendidas en el menú, el reporte y el inspector — 11 de diciembre de 2026
+### Etapa 5B-2: importación de claves extendidas en el menú, el reporte y el inspector — 12 de diciembre de 2026
 
 Cambio funcional del núcleo y del inspector. No constituye una release formal ni
 una auditoría independiente.
@@ -10,7 +10,8 @@ una auditoría independiente.
 #### Cambios
 
 - Opción **[7] Importar clave extendida** en el menú ENTRADA, solo interactivo: lectura sin
-  eco con comprobación de TTY y plazo de 360 segundos. No hay opción de CLI. La red se toma
+  eco con comprobación de TTY; el plazo de 360 segundos aplica a la elección del menú, no a
+  la lectura de la clave. No hay opción de CLI. La red se toma
   de la clave y un `-n` contradictorio es un error. Las opciones de passphrase BIP39 no son
   compatibles con esta entrada. El mensaje de selección pasa de `[1-6]` a `[1-7]`.
 - Modo de entrada `extended_key`: función nueva `build_extended_key_context` y reporte
