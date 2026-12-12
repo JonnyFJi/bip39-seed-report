@@ -496,7 +496,7 @@ class MenusConPlazoTests(unittest.TestCase):
         avisos = [llamada.args[0] for llamada in menu.call_args_list]
         self.assertEqual(
             avisos,
-            ["Opción [1-6]: ", "Opción [1-2]: ", "Opción [1-2]: ", "Opción [1-3]: "],
+            ["Opción [1-7]: ", "Opción [1-2]: ", "Opción [1-2]: ", "Opción [1-3]: "],
         )
         self.assertEqual(args.words, 24)
         self.assertEqual(args.network, "testnet")

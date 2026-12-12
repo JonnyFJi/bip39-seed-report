@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Etapa 5B-2: importación de claves extendidas en el menú, el reporte y el inspector — 11 de diciembre de 2026
+
+Cambio funcional del núcleo y del inspector. No constituye una release formal ni
+una auditoría independiente.
+
+#### Cambios
+
+- Opción **[7] Importar clave extendida** en el menú ENTRADA, solo interactivo: lectura sin
+  eco con comprobación de TTY y plazo de 360 segundos. No hay opción de CLI. La red se toma
+  de la clave y un `-n` contradictorio es un error. Las opciones de passphrase BIP39 no son
+  compatibles con esta entrada. El mensaje de selección pasa de `[1-6]` a `[1-7]`.
+- Modo de entrada `extended_key`: función nueva `build_extended_key_context` y reporte
+  JSON y TXT con la clave importada, sus metadatos, la clave pública extendida, las notas y
+  las derivaciones. La vista compacta oculta la clave privada, los WIF y las claves públicas
+  por dirección, y etiqueta como «indeterminado» el tipo cuando el prefijo no lo declara.
+  El comando de inspección usa `--input-mode extended_key` y omite `--words`.
+- Inspector: acepta `--input-mode extended_key` y la opción 1 vuelve a derivar desde la clave
+  guardada para comprobar modo, metadatos, claves públicas, derivaciones, notas y perfiles.
+  Rechaza campos de mnemonic o de seed en este modo. En TXT comprueba el modo de entrada.
+- Pruebas: cuatro métodos nuevos en la suite legacy BIP32 (41 en total), dos en la suite
+  del inspector (68 en total) y un ajuste del texto del menú en la suite de passphrase generada.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en
+  `EXPECTED_SHA256` de la batería y en su suite:
+  `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`
+  Hash anterior: `d33bb10fc10aadd7dc93c027b5af05b876edd901b8871d2226578eb9047a4551`
+- Documentación: guía nueva `docs/CLAVES_EXTENDIDAS.md`, `README.md`, `SECURITY.md`,
+  `docs/PERFIL_BITCOIN_CORE_LEGACY.md`, `test/README.md` y la guía Linux.
+
+#### Evidencia local
+
+- Suite legacy BIP32: 41 métodos. Suite del inspector: 68 métodos.
+- Batería completa: 29 etapas, 517 métodos unittest, inventario del núcleo 111/111,
+  54 archivos protegidos conservados y código `0`.
+- Corrida `output/bateria_local_wda8m24z`, en el clon de trabajo y con el entorno virtual
+  existente.
+- Pruebas manuales de terminal de la opción 7 (12 de diciembre de 2026), con claves
+  ficticias de vectores públicos: A (`zprv` de cuenta), B (`xpub` de cuenta), C (`Zpub`,
+  rechazada), D (`zprv` con `-n testnet`, rechazada) y E (`xprv` maestra con
+  `--bitcoin-core-legacy`) coincidieron con lo esperado; la opción 1 del inspector
+  verificó los reportes A, B y E.
+
 ### Etapa 5B-1: claves extendidas importadas, validación y derivación — 11 de diciembre de 2026
 
 Cambio funcional del núcleo sin efecto visible: las funciones nuevas todavía no

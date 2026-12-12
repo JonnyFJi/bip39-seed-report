@@ -2043,6 +2043,7 @@ def resolve_input(args, interactive=False):
     args._entropy_generation_metadata = None
     args._passphrase_generation = None
     direct_seed = None
+    direct_key = None
 
     if interactive:
         has_words = args.words is not None
@@ -2063,10 +2064,11 @@ def resolve_input(args, interactive=False):
             print("  [4] Importar mnemonic existente")
             print("  [5] Completar última palabra: 11 → 12 o 23 → 24")
             print("  [6] Importar seed BIP32 hexadecimal (sin mnemonic)")
+            print("  [7] Importar clave extendida (xprv, xpub y variantes SLIP-132)")
             print()
 
             while True:
-                choice = timed_input("Opción [1-6]: ").strip()
+                choice = timed_input("Opción [1-7]: ").strip()
                 if choice == '1':
                     print("\nLongitud:")
                     print("  [1] 12 palabras")
@@ -2109,8 +2111,25 @@ def resolve_input(args, interactive=False):
                         read_hidden_secret("Seed BIP32 hexadecimal: ")
                     )
                     break
+                elif choice == "7":
+                    supplied = getattr(args, "_sensitive_cli_options", ())
+                    if (
+                        args.passphrase
+                        or "passphrase" in supplied
+                        or getattr(args, "audit_passphrase", False)
+                    ):
+                        raise ValueError(
+                            "La entrada de clave extendida no admite opciones de passphrase BIP39."
+                        )
+                    direct_key = read_hidden_secret(
+                        "Clave extendida (xprv, xpub o variante SLIP-132): "
+                    ).strip()
+                    detected = parse_extended_key(direct_key, args.network)
+                    if args.network is None:
+                        args.network = detected["network"]
+                    break
                 else:
-                    print("❌ Opción inválida. Ingresa un número entre 1 y 6.")
+                    print("❌ Opción inválida. Ingresa un número entre 1 y 7.")
 
         if args.network is None:
             print("\nRed:")
@@ -2131,6 +2150,9 @@ def resolve_input(args, interactive=False):
 
         if direct_seed is not None:
             return direct_seed, None, None, BIP32_DIRECT_MODE
+
+        if direct_key is not None:
+            return direct_key, None, None, EXTENDED_KEY_MODE
 
         if not args.passphrase:
             args.passphrase, args._passphrase_generation = select_passphrase_source()
@@ -2676,10 +2698,35 @@ def build_bip32_direct_context(seed, network, profiles=()):
     data["report_notices"] = build_report_notices(data)
     return data
 
+EXTENDED_KEY_MODE = "extended_key"
+
+
+def build_extended_key_context(key_text, network=None, profiles=()):
+    result = derive_from_extended_key(key_text, network, GAP_LIMIT, profiles)
+    data = {
+        "coin_type_label": "Bitcoin",
+        "network": result["network"],
+        "input_mode": EXTENDED_KEY_MODE,
+        "extended_key_input": key_text.strip(),
+        "extended_key_info": result["key_info"],
+        "extended_key_mode": result["mode"],
+        "extended_key_notes": result["notes"],
+        "extended_public_key": result["extended_public_key"],
+        "derivations": result["sections"],
+        "gap_limit": GAP_LIMIT,
+    }
+    if "optional_profiles" in result:
+        data["optional_profiles"] = result["optional_profiles"]
+    data["report_notices"] = build_report_notices(data)
+    return data
+
+
 def build_context(args, interactive=False):
     entropy, mnemonic, recovered, input_mode = resolve_input(args, interactive)
     if input_mode == BIP32_DIRECT_MODE:
         return build_bip32_direct_context(entropy, args.network, _requested_profiles(args))
+    if input_mode == EXTENDED_KEY_MODE:
+        return build_extended_key_context(entropy, args.network, _requested_profiles(args))
     seed = mnemonic_seed(mnemonic, args.passphrase)
 
     bip32_master, bip32_chain_code = bip32_master_key(seed)
@@ -2756,6 +2803,11 @@ def build_report_notices(data):
         input_notices = [
             "Entrada directa BIP32: no se utilizó mnemonic ni passphrase BIP39.",
             "No se certifica el origen ni la imprevisibilidad de la seed importada.",
+        ]
+    if input_mode == EXTENDED_KEY_MODE:
+        input_notices = [
+            "Entrada de clave extendida: no se utilizó mnemonic ni seed; las derivaciones parten de la clave importada.",
+            "No se certifica el origen de la clave importada ni que el tipo de dirección mostrado corresponda a la billetera original.",
         ]
     if input_mode == "words":
         info = data.get("entropy_generation")
@@ -2836,6 +2888,41 @@ def format_terminal_summary(data):
             lines.append(f"  Dirección: {item['addresses'][0]['address']}")
         lines.extend(optional_profile_summary_lines(data))
         return "\n".join(lines)
+    if data["input_mode"] == EXTENDED_KEY_MODE:
+        info = data["extended_key_info"]
+        kinds = {
+            "master": "clave privada maestra",
+            "private": "clave privada",
+            "public": "clave pública",
+        }
+        lines = [
+            "=" * 60,
+            "RESUMEN",
+            "=" * 60,
+            "Entrada: clave extendida importada",
+            f"Red: {data['network']} · Moneda: {data['coin_type_label']}",
+            f"Clave: {info['prefix']} · {kinds[data['extended_key_mode']]} · profundidad {info['depth']}",
+            "Clave extendida importada: oculta" if info["is_private"] else "Clave extendida importada: pública",
+        ]
+        if data["extended_key_mode"] != "master":
+            lines.append(f"Clave pública extendida: {data['extended_public_key']}")
+        lines.append("")
+        lines.extend("Nota: " + note for note in data["extended_key_notes"])
+        lines.extend(["", "Vista de terminal: primera dirección de cada formato, índice 0"])
+        for name, item in data["derivations"].items():
+            lines.extend([
+                "",
+                f"[{name} · {item['address_type']}]",
+                f"  Ruta:      {item['path_template']}",
+            ])
+            if "type_certainty" in item:
+                lines.append(f"  Tipo:      {item['type_certainty']}")
+            for key in ("xpub", "ypub", "zpub"):
+                if key in item:
+                    lines.append(f"  Extendida: {item[key]}")
+            lines.append(f"  Dirección: {item['addresses'][0]['address']}")
+        lines.extend(optional_profile_summary_lines(data))
+        return "\n".join(lines)
     valid = bool(data["mnemonic_valid"] and data["checksum_valid"])
     valid = valid and data.get("indicadores_mnemonic", {}).get("valid", True)
     status = "válido" if valid else "NO válido"
@@ -2887,7 +2974,7 @@ def format_export_help(final_path, data, output_format, *, windows=None):
         "--network", data["network"],
         "--input-mode", data["input_mode"],
     ]
-    if data["input_mode"] != BIP32_DIRECT_MODE:
+    if data["input_mode"] not in (BIP32_DIRECT_MODE, EXTENDED_KEY_MODE):
         pos = command.index("--network")
         command[pos:pos] = ["--words", str(len(data["mnemonic"].split()))]
     return "\n".join([
@@ -2915,7 +3002,7 @@ def format_export_help(final_path, data, output_format, *, windows=None):
 
 def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False):
 
-    if terminal_mode and data["input_mode"] == BIP32_DIRECT_MODE:
+    if terminal_mode and data["input_mode"] in (BIP32_DIRECT_MODE, EXTENDED_KEY_MODE):
         return format_terminal_summary(data)
 
     if terminal_mode and hide_sensitive and not show_all:
@@ -2943,6 +3030,19 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
             f"BIP32 seed hex   : {data['bip32_seed_hex']}",
             f"BIP32 root key   : {data['bip32_root_key']}",
         ])
+    elif data["input_mode"] == EXTENDED_KEY_MODE:
+        info = data["extended_key_info"]
+        lines.extend([
+            "----------------------------------------",
+            "ENTRADA DE CLAVE EXTENDIDA",
+            "----------------------------------------",
+            "BIP39: no aplica",
+            f"Extended key mode  : {data['extended_key_mode']}",
+            f"Extended key prefix: {info['prefix']} · profundidad {info['depth']}",
+            f"Extended key input : {data['extended_key_input']}",
+            f"Extended public key: {data['extended_public_key']}",
+        ])
+        lines.extend("Nota               : " + note for note in data["extended_key_notes"])
     else:
         lines.extend(
             entropy_generation_lines(data)
@@ -3082,7 +3182,7 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
 
     lines.append("----------------------------------------")
 
-    if not terminal_mode:
+    if not terminal_mode and "bip32_extended_keys" in data:
         lines.extend(["", "CLAVES EXTENDIDAS BIP32 — REPORTE PRIVADO"])
         for label, key in (("Raíz", "root"), ("Cuenta legacy endurecida", "legacy_account")):
             node = data["bip32_extended_keys"][key]
@@ -3107,6 +3207,10 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
         if not terminal_mode:
             lines.append(f"GAP — Direcciones derivadas por cadena: {gap}")
 
+        if "type_certainty" in item:
+            lines.append(f"Tipo de dirección   : {item['type_certainty']}")
+        if "extended_public_key" in item:
+            lines.append(f"Extended public key : {item['extended_public_key']}")
         if "xpub" in item:
             lines.append(f"Extended public key : {item['xpub']}")
         if "ypub" in item:
@@ -3140,9 +3244,10 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
                         f"Index            : {addr_info['index']}",
                         f"Path             : {addr_info['path']}",
                         f"Address          : {addr_info['address']}",
-                        f"Private key WIF   : {addr_info['private_key_wif']}",
-                        f"Public key hex    : {addr_info['public_key_hex']}",
                     ])
+                    if "private_key_wif" in addr_info:
+                        lines.append(f"Private key WIF   : {addr_info['private_key_wif']}")
+                    lines.append(f"Public key hex    : {addr_info['public_key_hex']}")
 
         lines.append("----------------------------------------")
 

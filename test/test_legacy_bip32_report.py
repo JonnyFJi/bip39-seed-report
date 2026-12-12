@@ -832,6 +832,131 @@ class ExtendedKeyImportTests(unittest.TestCase):
         self.assertEqual(len(result["sections"]), 4)
 
 
+EXT_ZPRV = 'zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE'
+EXT_ZPUB = 'zpub6rFR7y4Q2AijBEqTUquhVz398htDFrtymD9xYYfG1m4wAcvPhXNfE3EfH1r1ADqtfSdVCToUG868RvUUkgDKf31mGDtKsAYz2oz2AGutZYs'
+EXT_XPUB86 = 'xpub6BgBgsespWvERF3LHQu6CnqdvfEvtMcQjYrcRzx53QJjSxarj2afYWcLteoGVky7D3UKDP9QyrLprQ3VCECoY49yfdDEHGCtMMj92pReUsQ'
+
+
+def interactive_args(**changes):
+    values = dict(words=None, entropy_bin="", entropy_hex="", mnemonic="", mnemonic_incomplete="",
+                  network=None, passphrase="", audit_passphrase=False, bitcoin_core_legacy=False)
+    values.update(changes)
+    return argparse.Namespace(**values)
+
+
+class ExtendedKeyReportTests(unittest.TestCase):
+    def choose_seven(self, key, **changes):
+        args = interactive_args(**changes)
+        output = io.StringIO()
+        with patch.object(r, "timed_input", return_value="7") as menu, \
+                patch.object(r, "read_hidden_secret", return_value=key) as hidden, \
+                patch.object(r, "select_passphrase_source", side_effect=AssertionError("sin passphrase")), \
+                contextlib.redirect_stdout(output):
+            result = r.resolve_input(args, True)
+        return args, result, menu, hidden, output.getvalue()
+
+    def test_38_menu_option_seven_reads_the_key_and_skips_other_prompts(self):
+        args, result, menu, hidden, text = self.choose_seven(" " + EXT_ZPRV + "\n")
+        self.assertEqual(result, (EXT_ZPRV, None, None, "extended_key"))
+        self.assertEqual(args.network, "mainnet")
+        menu.assert_called_once_with("Opción [1-7]: ")
+        self.assertIn("[7] Importar clave extendida", text)
+        self.assertIn("Clave extendida", hidden.call_args.args[0])
+        self.assertEqual(self.choose_seven(EXT_ZPRV, network="mainnet")[1][3], "extended_key")
+        for key, network in ((EXT_ZPRV, "testnet"), ("xprv-invalida", None)):
+            with self.assertRaises(r.ExtendedKeyError) as error:
+                self.choose_seven(key, network=network)
+            self.assertNotIn(key, str(error.exception))
+        for changes in ({"passphrase": "x"}, {"audit_passphrase": True}):
+            with self.assertRaises(ValueError):
+                args = interactive_args(**changes)
+                with patch.object(r, "timed_input", return_value="7"), \
+                        patch.object(r, "read_hidden_secret") as hidden, \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    r.resolve_input(args, True)
+        hidden.assert_not_called()
+        supplied = interactive_args()
+        supplied._sensitive_cli_options = ("passphrase",)
+        with patch.object(r, "timed_input", return_value="7"), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(ValueError):
+                r.resolve_input(supplied, True)
+        invalid = io.StringIO()
+        with patch.object(r, "timed_input", side_effect=["9", "7"]), \
+                patch.object(r, "read_hidden_secret", return_value=EXT_ZPUB), \
+                patch.object(r, "select_passphrase_source", side_effect=AssertionError("sin passphrase")), \
+                contextlib.redirect_stdout(invalid):
+            r.resolve_input(interactive_args(), True)
+        self.assertIn("entre 1 y 7", invalid.getvalue())
+
+    def test_39_context_views_and_exports_for_a_private_account_key(self):
+        data = r.build_extended_key_context(EXT_ZPRV, "mainnet")
+        self.assertEqual((data["input_mode"], data["extended_key_mode"], data["extended_key_input"]),
+                         ("extended_key", "private", EXT_ZPRV))
+        self.assertEqual(list(data["derivations"]), ["P2WPKH"])
+        self.assertNotIn("bip32_extended_keys", data)
+        self.assertTrue(any("clave extendida" in note for note in data["report_notices"]["input"]))
+        section = data["derivations"]["P2WPKH"]
+        first = section["addresses"][0]
+        for kwargs in ({}, {"show_all": True}):
+            text = r.format_report(data, **kwargs)
+            self.assertIn(first["address"], text)
+            self.assertIn("oculta", text)
+            for secret in (EXT_ZPRV, first["private_key_wif"], first["public_key_hex"]):
+                self.assertNotIn(secret, text)
+            for item in section["addresses"][1:] + section["change_addresses"]:
+                self.assertNotIn(item["address"], text)
+        full = r.format_report(data, terminal_mode=False, hide_sensitive=False)
+        self.assertIn("ENTRADA DE CLAVE EXTENDIDA", full)
+        self.assertIn("Input mode      : extended_key", full)
+        self.assertIn(EXT_ZPRV, full)
+        self.assertNotIn("CLAVES EXTENDIDAS BIP32 — REPORTE PRIVADO", full)
+        for item in section["addresses"] + section["change_addresses"]:
+            self.assertIn(item["private_key_wif"], full)
+        help_text = r.format_export_help("reporte.json", data, "json", windows=False)
+        self.assertIn("--input-mode extended_key", help_text)
+        self.assertNotIn("--words", help_text)
+        with tempfile.TemporaryDirectory(prefix="bip39-extended-export-") as directory:
+            for fmt in ("json", "txt"):
+                path = r.export_seed_report(data, Path(directory) / ("clave." + fmt), fmt, "clave-ficticia-larga")
+                plain = r.decrypt_report_content(path.read_text(encoding="utf-8"), "clave-ficticia-larga")
+                if fmt == "json":
+                    self.assertEqual(json.loads(plain), data)
+                else:
+                    self.assertIn(EXT_ZPRV, plain)
+
+    def test_40_master_key_through_build_context_with_the_optional_profile(self):
+        seed = CORE_SEED_16
+        root = r.build_bip32_extended_keys(seed, "testnet")["root"]
+        args = interactive_args(network="testnet", bitcoin_core_legacy=True)
+        with patch.object(r, "timed_input", return_value="7"), \
+                patch.object(r, "read_hidden_secret", return_value=root["extended_private_key"]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            data = r.build_context(args, interactive=True)
+        self.assertEqual(data["extended_key_mode"], "master")
+        self.assertEqual(data["derivations"], r.derive_report_sections(seed, "testnet"))
+        self.assertEqual(data["optional_profiles"][CORE_PROFILE],
+                         r.derive_addresses_bitcoin_core_legacy(seed, "testnet"))
+        summary = r.format_report(data)
+        self.assertIn(CORE_PROFILE, summary)
+        self.assertIn("clave privada maestra", summary)
+        for secret in (root["extended_private_key"], root["extended_public_key"]):
+            self.assertNotIn(secret, summary)
+        self.assertEqual(data["extended_public_key"], root["extended_public_key"])
+
+    def test_41_public_key_report_has_no_secrets_and_rejects_profiles(self):
+        data = r.build_extended_key_context(EXT_XPUB86)
+        self.assertEqual(list(data["derivations"]), ["P2PKH", "P2WPKH-P2SH", "P2WPKH", "P2TR"])
+        self.assertNotIn("private_key_wif", json.dumps(data))
+        summary = r.format_report(data)
+        self.assertIn("Clave extendida importada: pública", summary)
+        self.assertEqual(summary.count("indeterminado"), 4)
+        self.assertIn(EXT_XPUB86, summary)
+        full = r.format_report(data, terminal_mode=False, hide_sensitive=False)
+        self.assertNotIn("Private key WIF", full)
+        with self.assertRaises(r.ExtendedKeyError):
+            r.build_extended_key_context(EXT_XPUB86, None, (CORE_PROFILE,))
+
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
