@@ -38,6 +38,9 @@ una auditoría independiente.
   54 archivos protegidos conservados y código `0`.
 - Corrida `output/bateria_local_wda8m24z`, en el clon de trabajo y con el entorno virtual
   existente.
+- Entorno observado el 12 de diciembre de 2026 con importlib.metadata: mnemonic 0.21,
+  bip-utils 2.9.3 y cryptography 50.0.0, esta última fijada por Dependabot el 5 de
+  diciembre (PR #49).
 - Pruebas manuales de terminal de la opción 7 (12 de diciembre de 2026), con claves
   ficticias de vectores públicos: A (`zprv` de cuenta), B (`xpub` de cuenta), C (`Zpub`,
   rechazada), D (`zprv` con `-n testnet`, rechazada) y E (`xprv` maestra con

@@ -211,6 +211,11 @@ Java; los runtimes base existentes del mismo equipo se reutilizaron.
 No se igualan retrospectivamente ambos entornos ni se presenta este ensayo
 como instalación completa desde cero en otro equipo.
 
+Desde el 5 de diciembre de 2026, `requirements.txt` fija cryptography 50.0.0 (actualización
+automática de Dependabot, PR #49). El entorno de trabajo observado el 12 de diciembre de 2026
+tiene mnemonic 0.21, bip-utils 2.9.3 y cryptography 50.0.0; los registros anteriores conservan
+las versiones con que se ejecutaron.
+
 Las versiones son referencias observadas, no recomendaciones universales
 ni certificados de seguridad del host. Las consultas posteriores de Java
 11.0.33, javac 11.0.33 y Node v24.22.2 se registran por separado;

@@ -123,13 +123,13 @@ Se importan desde el entorno; no se observó una copia vendorizada de sus paquet
 
 | Paquete fijado | Proyecto | Licencia de referencia | Estado |
 |---|---|---|---|
-| mnemonic==0.21 | https://github.com/trezor/python-mnemonic | MIT | Etiqueta v0.21 comprobada el 12 de diciembre de 2026: LICENSE idéntico al registrado en la sección 2 (b1357446…). Falta cotejar el artefacto instalado |
-| bip-utils==2.9.3 | https://github.com/ebellocchia/bip_utils | MIT | Etiqueta v2.9.3 comprobada el 12 de diciembre de 2026: «Copyright (c) 2024 Emanuele Bellocchia» (LICENSE aafa2fda…). Falta cotejar el artefacto instalado |
-| cryptography==44.0.3 | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Etiqueta 44.0.3 comprobada el 12 de diciembre de 2026: LICENSE (b11f379e…) remite a LICENSE.APACHE (62589edd…) o LICENSE.BSD (ec1a29d3…); BSD de tres cláusulas, «Copyright (c) Individual contributors». Falta cotejar el wheel instalado, que puede incluir componentes nativos con avisos propios; conservar los archivos originales al redistribuir |
+| mnemonic==0.21 | https://github.com/trezor/python-mnemonic | MIT | Etiqueta v0.21 comprobada el 12 de diciembre de 2026: LICENSE idéntico al registrado en la sección 2 (b1357446…). Paquete instalado: mnemonic-0.21.dist-info/LICENSE, 1084 B, SHA-256 d5e3c7c62a84e80073201e2f6e5130e9e6804fa05f8ac4f8b26a13c7d3969697, idéntico byte a byte al texto de la etiqueta |
+| bip-utils==2.9.3 | https://github.com/ebellocchia/bip_utils | MIT | Etiqueta v2.9.3 comprobada el 12 de diciembre de 2026: «Copyright (c) 2024 Emanuele Bellocchia» (LICENSE aafa2fda…). Paquete instalado: bip_utils-2.9.3.dist-info/LICENSE, 1085 B, SHA-256 ecf2d233de0b0f55e3af60abebcd34a6143af6bd0bc434564ca44c4e032e4a3a: el mismo texto que la etiqueta con finales de línea CRLF |
+| cryptography==50.0.0 | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Versión fijada por Dependabot el 5 de diciembre de 2026 (PR #49, desde 44.0.3). Etiqueta 50.0.0 comprobada el 12 de diciembre de 2026: LICENSE (b11f379e…) remite a LICENSE.APACHE (62589edd…) o LICENSE.BSD (ec1a29d3…), con los mismos identificadores Git que en 44.0.3; BSD de tres cláusulas, «Copyright (c) Individual contributors». Wheel instalado 50.0.0: LICENSE (197 B, SHA-256 3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb) y LICENSE.BSD (1532 B, SHA-256 602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb) idénticos al texto de la etiqueta; LICENSE.APACHE (11360 B, SHA-256 aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe) tiene el mismo tamaño que el de la etiqueta, sin cotejo de hash. El wheel puede incluir componentes nativos con avisos propios que no se han inspeccionado; conservar los archivos originales al redistribuir |
 
 No copiar como aviso histórico de bip-utils 2.9.3 el copyright del branch upstream actual sin cotejar el artefacto de esa versión. No interpretar OR como obligación de relicenciar esas dependencias bajo MIT.
 
-La comprobación de etiquetas del 12 de diciembre de 2026 confirma el texto del repositorio fuente, no el contenido de los paquetes distribuidos en PyPI.
+La comprobación de etiquetas del 12 de diciembre de 2026 confirma el texto del repositorio fuente. La del paquete instalado confirma los archivos de licencia tal como quedaron en el entorno de trabajo, no los de otros artefactos (sdist o wheels de otras plataformas).
 
 ## 4. Dependencias transitivas observadas
 
@@ -163,6 +163,42 @@ listados históricos en un único inventario común a todos los entornos.
 
 Detalle:
 [Resultados de preparación de otra copia](test/RESULTADOS_COPIA_ENTROPY_2026-11-10.md).
+
+### Inventario del entorno de trabajo (12 de diciembre de 2026)
+
+Generado con importlib.metadata en el entorno virtual usado por la batería. Los SHA-256 están abreviados a
+sus 16 primeros caracteres; pueden reproducirse completos leyendo cada archivo con importlib.metadata y
+calculando su SHA-256. Describe
+paquetes instalados, no un bloqueo de dependencias ni una certificación de licencias.
+
+| Paquete | Licencia declarada en los metadatos | Archivos de licencia o aviso (tamaño, SHA-256 abreviado) |
+|---|---|---|
+| bip-utils 2.9.3 | MIT; clasificadores: MIT License | LICENSE (1085 B, ecf2d233de0b0f55) |
+| cbor2 5.9.0 | MIT | LICENSE.txt (1081 B, a6afd126d8f545a1) |
+| cffi 2.1.1 | MIT-0 | LICENSE (1123 B, 5ba24ddc57067f92) |
+| coincurve 21.0.0 | MIT OR Apache-2.0; clasificadores: Apache Software License, MIT License | LICENSE-APACHE (9748 B, cebfb5eab4eff50d); LICENSE-MIT (1065 B, d502748a33db7ade); LICENSE-cffi (1294 B, 04b80f5b077bbed6); NOTICE (455 B, 837aeffd05b5fa46) |
+| crcmod 1.7 | MIT; clasificadores: MIT License | LICENSE (1249 B, 89480768826f408d) |
+| cryptography 50.0.0 | Apache-2.0 OR BSD-3-Clause | LICENSE (197 B, 3e0c7c091a948b82); LICENSE.APACHE (11360 B, aac73b3148f6d1d7); LICENSE.BSD (1532 B, 602c4c7482de6479) |
+| ecdsa 0.19.2 | MIT | LICENSE (1147 B, 3eca9845773d2e5b) |
+| ed25519-blake2b 1.4.1 | MIT; clasificadores: MIT License | LICENSE (1152 B, 13afcd5c69b47ca8) |
+| mnemonic 0.21 | MIT; clasificadores: MIT License | LICENSE (1084 B, d5e3c7c62a84e800) |
+| py-sr25519-bindings 0.2.4 | sin campo de licencia; clasificadores: Apache Software License | LICENSE (11357 B, c71d239df91726fc) |
+| pycparser 3.11 | BSD-3-Clause | LICENSE (1543 B, 0a9e78156ae8b96c) |
+| pycryptodome 3.24.1 | BSD, Public Domain; clasificadores: BSD License, Public Domain | AUTHORS.rst (764 B, 1cb670b6cc5bc3a1); LICENSE.rst (2926 B, 4e04660d77c1c64e) |
+| PyNaCl 1.6.2 | Apache-2.0; clasificadores: Apache Software License | LICENSE (9694 B, d3174ad63e721d4c); LICENSE.libsodium.txt (823 B, 508a76d186356c0d) |
+| six 1.17.0 | MIT; clasificadores: MIT License | LICENSE (1066 B, 4375ba20e2b9c6c4) |
+| typing_extensions 4.16.0 | PSF-2.0 | LICENSE (13936 B, 3b2f81fe21d181c4) |
+
+Herramientas de instalación presentes en el entorno (no son dependencias del proyecto):
+
+| Paquete | Licencia declarada en los metadatos | Archivos de licencia o aviso (tamaño, SHA-256 abreviado) |
+|---|---|---|
+| pip 22.0.2 | MIT; clasificadores: MIT License | LICENSE.txt (1093 B, 634300a669d49aea) |
+| setuptools 59.6.0 | sin campo de licencia; clasificadores: MIT License | LICENSE (1050 B, db3f0246b1f9278f) |
+
+Observaciones: coincurve incluye LICENSE-cffi y NOTICE; PyNaCl incluye la licencia de libsodium;
+pycryptodome declara «BSD, Public Domain»; py-sr25519-bindings solo declara el clasificador Apache.
+Los wheels pueden contener otros componentes nativos cuyos avisos no se han inspeccionado.
 
 ## 5. Runtimes y auxiliares de la integración entropy
 
@@ -216,9 +252,10 @@ No se incluyen como sustituto de las fuentes o de sus avisos.
 ## 6. Verificación pendiente y mantenimiento
 
 - Fijar origen exacto de wordlist y vectores, conservando avisos aplicables.
-- Inspeccionar los LICENSE/NOTICE de las versiones directas exactas y sus distribuciones: el texto de las etiquetas
-  está comprobado (12 de diciembre de 2026); falta el artefacto instalado (wheel o sdist).
-- Inventariar dependencias transitivas y componentes nativos si se redistribuyen.
+- Inspeccionar los LICENSE/NOTICE de las versiones directas exactas: etiquetas y paquete instalado comprobados el
+  12 de diciembre de 2026; faltan los componentes nativos de los wheels y los artefactos de otras plataformas.
+- Inventariar dependencias transitivas y componentes nativos si se redistribuyen: el inventario del entorno de trabajo
+  se registró el 12 de diciembre de 2026; los componentes nativos de los wheels siguen pendientes.
 - Revisar código incorporado de otras fuentes y añadir avisos adicionales cuando correspondan.
 - Registrar versión, hash de artefacto y origen sin incluir rutas privadas innecesarias.
 - Revisar este documento al cambiar datos, dependencias o formato de distribución.
