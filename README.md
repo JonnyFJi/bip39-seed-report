@@ -677,25 +677,7 @@ los 24 vectores BIP39 se ejecutaron sin interfaz de red (`unshare -rn`) y una b�
 `smtplib`, `requests` ni `xmlrpc`. Es una observación, no una garantía. La instalación sí requiere red: `pip` descarga los
 paquetes, y Java y Node los instala el sistema operativo, no el proyecto.
 
-Para un equipo aislado se puede preparar un directorio de wheels (`wheelhouse/` está excluido por `.gitignore`; no se añade al repositorio) en un equipo con red, de la misma
-arquitectura, con Python 3.10 y glibc 2.34 o superior (los wheels de cryptography 51.0.1 y PyNaCl 1.6.2 son manylinux_2_34):
-
-```bash
-# Equipo con red
-PY -m pip wheel --require-hashes -r requirements.txt -w wheelhouse
-grep -E '^[A-Za-z0-9_.-]+==[^ ]+' requirements.txt | sed 's/ *\\$//' > wheelhouse/requirements-offline.txt
-(cd wheelhouse && sha256sum *.whl > SHA256SUMS)
-
-# Equipo sin red
-(cd wheelhouse && sha256sum -c SHA256SUMS)
-PY -m pip install --no-cache-dir --no-index --find-links wheelhouse -r wheelhouse/requirements-offline.txt
-PY -m pip check
-```
-
-`requirements-offline.txt` lleva solo `nombre==versión`: los dos wheels construidos localmente no pueden cumplir los hashes del
-archivo original, que corresponden al código fuente, y la integridad la comprueba `SHA256SUMS`. Este procedimiento se preparó
-el 12 de diciembre de 2026 (15 wheels, `SHA256SUMS` verificado) y se probó en el mismo equipo sin red; la prueba en otro equipo
-aislado, por ejemplo mediante USB, sigue pendiente. Estar sin red no certifica el equipo, el intérprete ni la cadena de suministro.
+Para un equipo sin conexión, consulta [Uso sin conexión](docs/USO_SIN_CONEXION.md): describe tres perfiles (preparar y desconectar el mismo equipo, equipo que nunca tendrá red y solo el modo `current`), cómo construir el `wheelhouse` y qué quedó probado y qué no.
 
 ## Instalación
 
@@ -705,6 +687,7 @@ Guías detalladas por sistema:
 - [Windows PowerShell](docs/INSTALACION_WINDOWS.md)
 - [macOS](docs/INSTALACION_MACOS.md)
 - [Conservación y recuperación de reportes](docs/RECUPERACION_REPORTES.md)
+- [USO SIN CONEXION](docs/USO_SIN_CONEXION.md)
 
 Consultar el alcance de cada guía: las instrucciones propuestas no
 equivalen a una ejecución registrada en esa plataforma.
@@ -1516,7 +1499,7 @@ Implementado y probado en los ensayos registrados:
 - Vectores independientes de BIP32 y todas las derivaciones (cubiertos en parte desde la
   etapa 5A-v: direcciones fijas de BIP44, BIP49, BIP84 y BIP86).
 - Ampliación de la matriz de entornos y flujos probados. El bloqueo de dependencias transitivas con hashes quedó resuelto
-  el 12 de diciembre de 2026 para CPython 3.10 en Linux x86_64 (`requirements.txt`); la instalación en otro equipo aislado sigue pendiente.
+  el 12 de diciembre de 2026 para CPython 3.10 en Linux x86_64 (`requirements.txt`); la instalación desde el `wheelhouse` se probó el 13 de diciembre de 2026 en otro equipo aislado (solo la parte Python; Java y Node sin red siguen sin probar).
 
 La lectura acotada de los auxiliares distribuidos no garantiza el
 comportamiento de consumidores externos que carguen el archivo por
