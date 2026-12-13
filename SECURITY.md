@@ -15,8 +15,7 @@ En el uso previsto no abre conexiones de red. El 12 de diciembre de 2026 los 24 
 (`unshare -rn`) y una búsqueda sin coincidencias no encontró importaciones de módulos de red en los módulos Python (fuera de
 `test/`) ni en los auxiliares Node y Java. Es una observación, no una garantía. La instalación sí requiere red: `pip` descarga las
 dependencias, fijadas con hashes en `requirements.txt`, y Java y Node los instala el sistema operativo. La preparación de un equipo
-aislado con un directorio local de wheels verificados con SHA-256 se probó en el mismo equipo sin red; la prueba en otro equipo
-aislado sigue pendiente. Los hashes no certifican la procedencia ni los componentes nativos de los paquetes, ni cubren las dependencias de
+aislado con un directorio local de wheels verificados con SHA-256 se probó en el mismo equipo sin red; la instalación desde el `wheelhouse` se probó el 13 de diciembre de 2026 en otro equipo aislado (solo la parte Python; Java y Node sin red siguen sin probar). Los hashes no certifican la procedencia ni los componentes nativos de los paquetes, ni cubren las dependencias de
 compilación de los dos paquetes que `pip` construye al instalar (`crcmod` y `ed25519-blake2b`).
 
 Aviso conocido de una dependencia: el 12 de diciembre de 2026 `pip-audit --no-deps --disable-pip -r requirements.txt`

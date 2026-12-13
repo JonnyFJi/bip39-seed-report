@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Documentación: uso sin conexión con tres perfiles — 13 de diciembre de 2026
+
+Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`. No constituye una release formal ni una
+auditoría independiente.
+
+- Guía nueva `docs/USO_SIN_CONEXION.md` con tres perfiles: preparar y desconectar el mismo equipo, equipo que nunca
+  tendrá red y solo el modo `current`. Incluye el procedimiento del `wheelhouse` y la comprobación de Java y Node con
+  `preparar_runtimes_entropy.py`.
+- README: el párrafo sobre el directorio de wheels se sustituye por un enlace a la guía.
+- Se documenta que instalar `wheel` antes de construir evita el error `invalid command 'bdist_wheel'` con `crcmod` y
+  `ed25519-blake2b`.
+- Instalación desde el `wheelhouse` probada el 13 de diciembre de 2026 en otro equipo Linux Mint x86_64 sin red
+  (CPython 3.10.12, glibc 2.35): sumas de verificación, `pip check`, 24 vectores BIP39 y tres suites (33, 46 y 39
+  pruebas) sin fallos. Resuelve el pendiente anotado el 12 de diciembre.
+- Sin probar: la instalación de Java y Node sin red, que depende de la arquitectura y del sistema operativo, y otras
+  plataformas.
+
 ### Dependencias con hashes y cryptography 51.0.1 (12 de diciembre de 2026)
 
 - Cambio de dependencias y documentación; no modifica el núcleo ni el inspector.
