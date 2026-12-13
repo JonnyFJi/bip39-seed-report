@@ -23,8 +23,14 @@ Aviso conocido de una dependencia: el 12 de diciembre de 2026 `pip-audit --no-de
 informó un solo aviso, listado dos veces, en `ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342). Es un ataque de temporización
 de tipo Minerva sobre la curva P-256 que afecta a la firma, la generación de claves y ECDH de esa biblioteca, no a la
 verificación de firmas. El proyecto `ecdsa` lo considera fuera de su alcance y no hay versión corregida. Este proyecto no
-firma transacciones, pero no se ha analizado qué rutas de `bip-utils` llaman a `ecdsa`, así que no se afirma que la
-exposición sea nula. Es una consulta puntual; la base de avisos cambia con el tiempo.
+firma transacciones, y sus dos módulos principales (`bip39_seed_report.py` e `inspeccionar_reporte_cifrado.py`) solo
+mencionan secp256k1, no P-256. El 12 de diciembre de 2026 se comprobó que, con `bip-utils` 2.9.3 y `coincurve` 21.0.0
+instalados desde `requirements.txt`, `bip-utils` usa su clase de claves secp256k1 basada en `coincurve`
+(`secp256k1_keys_coincurve`) y que derivar la primera dirección BIP44, BIP84 y BIP86 del vector público «abandon … about»
+no ejecutó ninguna función de `ecdsa`. Esa comprobación no cubre todas las rutas del programa (generación del reporte,
+importación de claves extendidas, inspector) y `bip-utils` conserva implementaciones basadas en `ecdsa`; por eso el aviso
+sigue vigente para el paquete instalado y no se afirma que la exposición sea nula. Es una consulta puntual; la base de
+avisos cambia con el tiempo.
 
 La verificación activa de esta etapa se realiza en Linux. Windows y macOS
 quedan fuera del alcance activo; requieren revisión por quien los utilice.
