@@ -170,7 +170,8 @@ dependencias de compilación sin verificación de hashes.
 
 Consulta de avisos (12 de diciembre de 2026): `pip-audit --no-deps --disable-pip -r requirements.txt` solo marcó
 `ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342 y GHSA-wj6h-64fc-37mp), un ataque de temporización de tipo Minerva
-sobre P-256 sin versión corregida; véase SECURITY.md. Es una consulta puntual, no una auditoría.
+sobre P-256 sin versión corregida; véase SECURITY.md, donde se describe qué se comprobó sobre su uso en la derivación de direcciones.
+Es una consulta puntual, no una auditoría.
 
 ### Inventario del entorno de trabajo (12 de diciembre de 2026)
 
