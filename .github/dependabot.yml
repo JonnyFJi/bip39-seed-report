@@ -1,0 +1,27 @@
+# Actualizaciones de versión. Las alertas y actualizaciones de seguridad
+# se gestionan aparte, en los ajustes del repositorio.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      acciones:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: "CI"
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "Dependencias"
+
