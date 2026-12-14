@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### Dependencias: bip-utils 2.14.1 y bloqueo de 21 paquetes — 14 de diciembre de 2026
+
+Cambio de dependencias y documentación; no modifica el núcleo, el inspector ni las pruebas. El núcleo conserva el
+SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`. No constituye una release formal ni una
+auditoría independiente.
+
+- PR #69 (propuesta de Dependabot, fusionada el 14 de diciembre de 2026): `bip-utils` pasa de 2.9.3 a 2.14.1 y
+  `requirements.txt` pasa de 15 a 21 paquetes con hashes. Salen `ecdsa`, `crcmod`, `ed25519-blake2b` y `six`; entran
+  `bitarray`, `certifi`, `charset-normalizer`, `ed25519-blake2b-fork`, `idna`, `pycryptodomex`, `pytoniq-core-fork`,
+  `requests`, `urllib3` y `x25519`. En CPython 3.10 sobre Linux x86_64 todos se instalan como wheels: `pip` ya no
+  construye ningún paquete.
+- Según las notas de versión de `bip-utils`: 2.14.0 sustituye `ecdsa` por `cryptography` para P-256 y elimina su
+  implementación de secp256k1; 2.12.3 elimina `crcmod` y evita incluir palabras del mnemonic en los mensajes de excepción;
+  2.13.0 corrige la derivación SLIP-0010 cuando la clave hija es inválida. No se encontraron referencias a `ecdsa`,
+  `coincurve` ni `crcmod` en los módulos Python del proyecto.
+
+#### Evidencia local
+
+- Rama de prueba con el bloqueo del #69: `pip install --require-hashes -r requirements.txt` y `pip check` sin problemas;
+  24 vectores BIP39; batería `output/bateria_local_g7qak1_m`: 29 etapas con código 0, inventario del núcleo 111/111 y
+  archivos protegidos sin cambios.
+- `pip-audit --no-deps --disable-pip -r requirements.txt`: «No known vulnerabilities found». La alerta n.º 6 de Dependabot
+  (`ecdsa`) figura como «fixed».
+- Casos manuales A (`zprv` de cuenta) y E (`xprv` maestra con `--bitcoin-core-legacy`) de la opción 7: salida idéntica con
+  2.9.3 y 2.14.1, salvo fechas, número de reporte y ruta del intérprete; B (`xpub`) coincide con la salida de 2.9.3; la
+  opción 1 del inspector verificó los reportes A, B y E. C (`Zpub`) y D (`zprv` con `-n testnet`) se ejecutaron con 2.14.1
+  (rechazos esperados) y no se repitieron con 2.9.3.
+- Clon limpio de `main` (`fcae63f`), entorno de proceso vacío, sin terminal y con `PATH` sin `java`, `javac` ni `node`: las
+  seis suites que entraron al CI en el #70 terminaron con código 0.
+- Con `unshare -rn`: 24 vectores BIP39 y una instalación desde un directorio local de 21 wheels (`--no-index
+  --require-hashes -r requirements.txt`) con `pip check` sin problemas, en el equipo de trabajo (CPython 3.10.12). No se
+  repitió en otro equipo aislado.
+- Al importar `bip_utils` se carga `pytoniq_core`, pero no `requests`, `urllib3` ni `certifi`.
+- Licencias (metadatos y archivos del entorno): `x25519` 0.0.2 no incluye archivo de licencia y su `setup.cfg` declara
+  `License :: Public Domain`; `certifi` declara MPL-2.0; `ed25519-blake2b-fork` y `pytoniq-core-fork` figuran con Emanuele
+  Bellocchia, autor de `bip-utils`, entre sus autores.
+- Documentación actualizada: `README.md`, `SECURITY.md`, `THIRD_PARTY_NOTICES.md` y `docs/USO_SIN_CONEXION.md`. Las
+  entradas históricas y los análisis fechados no se reescriben.
+
 ### CI: seis suites adicionales y `py_compile` ampliado — 14 de diciembre de 2026
 
 Cambio exclusivamente de CI, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el

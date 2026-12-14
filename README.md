@@ -217,6 +217,11 @@ dependencias transitivas con hashes. El entorno de trabajo observado ese día ti
 bip-utils 2.9.3 y cryptography 51.0.1, con pip 26.3.1 y setuptools 84.2.1.
 La batería `output/bateria_local_aidgdxhb` terminó con 29 etapas, 517 métodos unittest, inventario del núcleo 111/111 y 54 archivos protegidos conservados, con código 0. Los registros anteriores conservan las versiones con que se ejecutaron.
 
+El 14 de diciembre de 2026 (PR #69) `requirements.txt` pasó a `bip-utils` 2.14.1 con 21 paquetes. La batería
+`output/bateria_local_g7qak1_m`, con ese bloqueo, terminó con 29 etapas, inventario del núcleo 111/111 y archivos protegidos
+sin cambios, con código 0. Los casos manuales A, B y E de la opción 7 dieron los mismos resultados que con 2.9.3 (A y E con
+la misma clave en ambos entornos; B por comparación con la salida anterior).
+
 Las versiones son referencias observadas, no recomendaciones universales
 ni certificados de seguridad del host. Las consultas posteriores de Java
 11.0.33, javac 11.0.33 y Node v24.22.2 se registran por separado;
@@ -662,14 +667,15 @@ Para preparar un entorno virtual y comprobar sus dependencias,
 seguir la sección Instalación. Los ejemplos de ejecución posteriores
 utilizan "$PY" para conservar el intérprete elegido.
 
-`requirements.in` declara las tres dependencias directas y `requirements.txt` fija, con hashes SHA-256, esas tres y sus 12
-dependencias transitivas (15 paquetes). Se generó con `pip-compile --generate-hashes --strip-extras --output-file=requirements.txt
-requirements.in` para CPython 3.10 en Linux x86_64; para actualizarlo se edita `requirements.in` y se repite ese comando.
-`pip install -r requirements.txt` activa por sí mismo la verificación de hashes. Los hashes fijan los artefactos descargados;
-no certifican su procedencia, sus licencias ni los componentes nativos de los wheels. `crcmod` y `ed25519-blake2b` solo se
-distribuyen como código fuente: `pip` los construye al instalar y necesita un compilador y las cabeceras de Python.
-Esa construcción instala el sistema de compilación de cada paquete (por ejemplo `setuptools`) sin comprobar hashes, porque
-`pip` no aplica `--require-hashes` a las dependencias de compilación; los hashes de `requirements.txt` no cubren ese paso.
+`requirements.in` declara las tres dependencias directas y `requirements.txt` fija, con hashes SHA-256, esas tres y sus 18
+dependencias transitivas (21 paquetes; hasta el 14 de diciembre de 2026 eran 15, con `bip-utils` 2.9.3). Se generó con
+`pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in` para CPython 3.10 en Linux
+x86_64; para actualizarlo se edita `requirements.in` y se repite ese comando. `pip install -r requirements.txt` activa por sí
+mismo la verificación de hashes. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni
+los componentes nativos de los wheels. En esa plataforma los 21 paquetes se instalan desde wheels: `pip` no construye ninguno
+ni necesita compilador. Desde `bip-utils` 2.14.1 el bloqueo incluye `pytoniq-core-fork` y, con él, `requests`, `urllib3`,
+`certifi`, `charset-normalizer` e `idna`; el proyecto no los importa y, al importar `bip_utils`, solo se carga `pytoniq_core`
+(comprobado el 14 de diciembre de 2026). Paquetes y licencias: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 **Conexión a internet: instalación y uso.** En el uso previsto el programa no abre conexiones de red. El 12 de diciembre de 2026
 los 24 vectores BIP39 se ejecutaron sin interfaz de red (`unshare -rn`) y una búsqueda sin coincidencias en los módulos Python
