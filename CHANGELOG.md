@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### CI: seis suites adicionales y `py_compile` ampliado — 14 de diciembre de 2026
+
+Cambio exclusivamente de CI, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`. No constituye una release formal ni una
+auditoría independiente.
+
+- `.github/workflows/checks.yml`: `py_compile` pasa de 3 archivos a todos los módulos `*.py` de la raíz más
+  `test/ejecutar_bateria_local.py`, y el paso «Suites sin Java ni Node» pasa de 3 a 9 suites. Se añaden
+  `test_cifrado_report.py`, `test_contenedor_report.py`, `test_escritura_report.py`, `test_entrada_segura.py`,
+  `test_regresion_vectores_ultima_palabra.py` y `test_legacy_bip32_report.py`. El trabajo sigue llamándose `checks`, por lo
+  que la protección de `main` no cambia.
+- Comprobación local previa (14 de diciembre de 2026): clon limpio de `main` (`fcae63f`), entorno nuevo con
+  `pip install --require-hashes -r requirements.txt` (21 paquetes, `pip check` sin problemas), `PATH` sin `java`, `javac`
+  ni `node`, entorno de proceso vacío y sin terminal. Todas las suites terminaron con código 0: cifrado, 12 comprobaciones;
+  contenedor, 18 pruebas; escritura, 15 pruebas (tres ejecuciones sin intermitencias); entrada segura, completada; última
+  palabra, 9 pruebas; legacy BIP32, 41 pruebas. Las suites con `unittest` no informaron pruebas omitidas.
+- Duración local de las seis suites: unos 55 s.
+- Las demás suites siguen ejecutándose solo en la batería local de 29 etapas.
+
 ### CI: actualizaciones de versión con Dependabot — 14 de diciembre de 2026
 
 Cambio exclusivamente de configuración, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
