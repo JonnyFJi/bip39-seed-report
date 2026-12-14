@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Corrección de .gitignore: marcadores de conflicto — 14 de diciembre de 2026
+
+Cambio exclusivamente de configuración, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`.
+
+- `.gitignore` conservaba los marcadores de una fusión sin resolver (`<<<<<<< HEAD`, `=======` y `>>>>>>> c56435d`) y el
+  directorio `/wheelhouse/` duplicado. Se eliminan los marcadores y la duplicación y se conservan las tres reglas útiles:
+  `/parche_*.py`, `/wheelhouse/` y `*.whl`. Los marcadores no coincidían con ningún archivo, por lo que no había efecto
+  sobre lo que Git ignoraba.
+
 ### Documentación: fechas, kernel de referencia y enlaces cruzados — 14 de diciembre de 2026
 
 Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
