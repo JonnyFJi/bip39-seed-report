@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### CI: actualizaciones de versión con Dependabot — 14 de diciembre de 2026
+
+Cambio exclusivamente de configuración, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`. No constituye una release formal ni una
+auditoría independiente.
+
+- Nuevo `.github/dependabot.yml`: actualizaciones semanales de `github-actions` (agrupadas) y de `pip`, con una espera de
+  7 días antes de proponer versiones recién publicadas. Mantiene al día las acciones fijadas por SHA.
+- Los PR de Dependabot no se fusionan automáticamente: cada uno pasa por el check `checks` y por revisión manual.
+
 ### Documentación: uso sin conexión con tres perfiles — 13 de diciembre de 2026
 
 Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
