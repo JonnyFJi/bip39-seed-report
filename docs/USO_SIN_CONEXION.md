@@ -2,7 +2,8 @@
 
 En el uso previsto el programa no abre conexiones de red. La **instalación** sí las necesita: pip descarga los paquetes Python, y Java y Node los instala el sistema operativo o el propio usuario. Por eso el procedimiento general es: preparar el entorno con red, comprobarlo, desconectar el equipo y solo entonces ejecutar la herramienta.
 
-El 12 de diciembre de 2026 los 24 vectores BIP39 se ejecutaron sin interfaz de red (`unshare -rn`) y una búsqueda en los módulos Python fuera de `test` y en los auxiliares Node y Java no encontró importaciones de módulos de red. Es una observación, no una garantía. Estar sin red no certifica el equipo, el intérprete ni la cadena de suministro.
+El 12 de diciembre de 2026 los 24 vectores BIP39 se ejecutaron sin interfaz de red (`unshare -rn`) y una búsqueda en los módulos Python fuera de `test` y en los auxiliares Node y Java no encontró importaciones de módulos de red. Es una observación, no una garantía. El 14 de diciembre de 2026 los 24 vectores se repitieron sin interfaz de red con el
+bloqueo de 21 paquetes. Estar sin red no certifica el equipo, el intérprete ni la cadena de suministro.
 
 ## Qué necesita cada operación
 
@@ -39,18 +40,18 @@ Las dependencias fijadas en `requirements.txt` se generaron para CPython 3.10 en
 
 Con el equipo conectado:
 
-1. Instala las herramientas de compilación. `crcmod` y `ed25519-blake2b` solo se distribuyen como código fuente y pip los construye al instalar.
+1. Instala `python3-venv`. Con el bloqueo de 21 paquetes (14 de diciembre de 2026) los paquetes Python se instalan como wheels: `pip` ya no construye `crcmod` ni `ed25519-blake2b` y, en CPython 3.10 sobre Linux x86_64, no hacen falta compilador ni cabeceras de Python para estas dependencias.
 
 ```bash
-sudo apt install build-essential python3-dev python3-venv
+sudo apt install python3-venv
 ```
 
-2. Crea el entorno virtual e instala las dependencias. Actualizar `pip` e instalar `wheel` antes evita el error `invalid command 'bdist_wheel'` al construir esos dos paquetes. Esas herramientas de compilación no están cubiertas por los hashes de `requirements.txt`.
+2. Crea el entorno virtual e instala las dependencias. Basta con actualizar `pip`; ya no hace falta instalar `wheel`.
 
 ```bash
 python3 -m venv .venv-verificacion
 PY="$PWD/.venv-verificacion/bin/python"
-"$PY" -m pip install --upgrade pip wheel
+"$PY" -m pip install --upgrade pip
 "$PY" -m pip install -r requirements.txt
 "$PY" -m pip check
 ```
@@ -122,20 +123,19 @@ git rev-parse --short HEAD
 sha256sum -c bip39_seed_report.py.sha256
 ```
 
-2. Construye el `wheelhouse`. `pip wheel` compila `crcmod` y `ed25519-blake2b`, por lo que se necesitan las herramientas del perfil A:
+2. Construye el `wheelhouse`. Con el bloqueo de 21 paquetes todo son wheels de PyPI: `pip wheel` solo descarga y comprueba los hashes de `requirements.txt`, sin compilar nada:
 
 ```bash
-sudo apt install build-essential python3-dev python3-venv
+sudo apt install python3-venv
 python3 -m venv /tmp/venv-build
 PY=/tmp/venv-build/bin/python
-"$PY" -m pip install --upgrade pip wheel
+"$PY" -m pip install --upgrade pip
 "$PY" -m pip wheel --require-hashes -r requirements.txt -w wheelhouse
 ls wheelhouse/*.whl | wc -l
-grep -E '^[A-Za-z0-9_.-]+==[^ ]+' requirements.txt | sed 's/ *\\$//' > wheelhouse/requirements-offline.txt
-(cd wheelhouse && sha256sum -- *.whl requirements-offline.txt > SHA256SUMS)
+(cd wheelhouse && sha256sum -- *.whl > SHA256SUMS)
 ```
 
-El recuento debe dar 15. `requirements-offline.txt` lleva solo nombre y versión: los dos wheels construidos localmente no pueden cumplir los hashes del archivo original, que corresponden al código fuente, y la integridad del traslado la comprueba `SHA256SUMS`.
+El recuento debe dar 21. `SHA256SUMS` comprueba la integridad del traslado; como los wheels son los mismos de `requirements.txt`, la instalación sin red puede usar ese archivo con `--require-hashes`.
 
 3. Empaqueta el código y el `wheelhouse` y calcula sumas:
 
@@ -162,7 +162,7 @@ sha256sum -c bip39_seed_report.py.sha256
 (cd wheelhouse && sha256sum -c SHA256SUMS)
 python3 -m venv .venv-verificacion
 PY="$PWD/.venv-verificacion/bin/python"
-"$PY" -m pip install --no-cache-dir --no-index --find-links wheelhouse -r wheelhouse/requirements-offline.txt
+"$PY" -m pip install --no-cache-dir --no-index --find-links wheelhouse --require-hashes -r requirements.txt
 "$PY" -m pip check
 ```
 
@@ -182,6 +182,7 @@ El reporte registra el modo `actual_explicito`. No es lo mismo que el respaldo a
 
 - Perfil A: preparado y comprobado el 13 de diciembre de 2026 en Linux Mint 21 (x86_64, CPython 3.10.12, glibc 2.35, OpenJDK 11.0.33.1, Node v24.22.2): `pip check` sin errores y `preparar_runtimes_entropy.py` con `LISTO` y cuatro proveedores con ejecutables presentes. No se repitió esa comprobación con el equipo desconectado.
 - Perfil B, parte Python: probada el 13 de diciembre de 2026 en otro equipo Linux Mint x86_64 sin red, con CPython 3.10.12 y glibc 2.35: instalación desde el `wheelhouse`, `pip check`, 24 vectores BIP39 y tres suites de pruebas.
+- Bloqueo de 21 paquetes (14 de diciembre de 2026, con `bip-utils` 2.14.1): en el equipo de trabajo (Linux Mint 21, CPython 3.10.12) se construyeron 21 wheels con `pip wheel --require-hashes -r requirements.txt` y se instalaron en un entorno nuevo con `unshare -rn`, `--no-index` y `--require-hashes -r requirements.txt`; `pip check` sin errores. Las pruebas anteriores de los perfiles A y B usaron el bloqueo de 15 paquetes y la prueba del 13 de diciembre en otro equipo aislado no se repitió con el nuevo.
 - Perfil B, Java y Node: no probados sin red. Su instalación depende de la arquitectura y del sistema operativo, así que una prueba correcta en un equipo no cubre otros.
 - Perfil C: la generación `current` se ejercitó en la revisión del 10 de noviembre de 2026; no se repitió con este procedimiento.
 - Otras arquitecturas, otros sistemas y Windows o macOS quedan fuera de lo comprobado. Estos resultados no son una auditoría independiente ni una certificación para custodiar fondos.

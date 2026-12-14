@@ -13,23 +13,24 @@ No consulta la red Bitcoin ni construye, firma o transmite transacciones.
 
 En el uso previsto no abre conexiones de red. El 12 de diciembre de 2026 los 24 vectores BIP39 se ejecutaron sin interfaz de red
 (`unshare -rn`) y una búsqueda sin coincidencias no encontró importaciones de módulos de red en los módulos Python (fuera de
-`test/`) ni en los auxiliares Node y Java. Es una observación, no una garantía. La instalación sí requiere red: `pip` descarga las
+`test/`) ni en los auxiliares Node y Java. Es una observación, no una garantía. Tras actualizar `bip-utils` a 2.14.1 (14 de diciembre de 2026) los 24 vectores se
+repitieron sin interfaz de red con el bloqueo de 21 paquetes. Ese bloqueo instala además `requests`, `urllib3`, `certifi`,
+`charset-normalizer` e `idna`, dependencias de `pytoniq-core-fork` que el proyecto no importa; al importar `bip_utils` se
+carga `pytoniq_core`, pero no `requests`, `urllib3` ni `certifi`. La instalación sí requiere red: `pip` descarga las
 dependencias, fijadas con hashes en `requirements.txt`, y Java y Node los instala el sistema operativo. La preparación de un equipo
-aislado con un directorio local de wheels verificados con SHA-256 se probó en el mismo equipo sin red; la instalación desde el `wheelhouse` se probó el 13 de diciembre de 2026 en otro equipo aislado (solo la parte Python; Java y Node sin red siguen sin probar). Los hashes no certifican la procedencia ni los componentes nativos de los paquetes, ni cubren las dependencias de
-compilación de los dos paquetes que `pip` construye al instalar (`crcmod` y `ed25519-blake2b`).
+aislado con un directorio local de wheels verificados con SHA-256 se probó en el mismo equipo sin red; la instalación desde el `wheelhouse` se probó el 13 de diciembre de 2026 en otro equipo aislado (solo la parte Python; Java y Node sin red siguen sin probar). Esas pruebas usaron el bloqueo de 15 paquetes; con el de 21,
+la instalación desde un directorio local de wheels con `--no-index` y `--require-hashes`, sin interfaz de red
+(`unshare -rn`), se probó el 14 de diciembre de 2026 solo en el mismo equipo. Los hashes no certifican la procedencia ni los componentes nativos de los paquetes. Con el bloqueo de 21 paquetes vigente
+desde el 14 de diciembre de 2026, todos se instalan desde wheels en CPython 3.10 sobre Linux x86_64: `pip` no construye
+ninguno y en esa plataforma no hay dependencias de compilación sin hashes.
 
-Aviso conocido de una dependencia: el 12 de diciembre de 2026 `pip-audit --no-deps --disable-pip -r requirements.txt`
-informó un solo aviso, listado dos veces, en `ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342). Es un ataque de temporización
-de tipo Minerva sobre la curva P-256 que afecta a la firma, la generación de claves y ECDH de esa biblioteca, no a la
-verificación de firmas. El proyecto `ecdsa` lo considera fuera de su alcance y no hay versión corregida. Este proyecto no
-firma transacciones, y sus dos módulos principales (`bip39_seed_report.py` e `inspeccionar_reporte_cifrado.py`) solo
-mencionan secp256k1, no P-256. El 12 de diciembre de 2026 se comprobó que, con `bip-utils` 2.9.3 y `coincurve` 21.0.0
-instalados desde `requirements.txt`, `bip-utils` usa su clase de claves secp256k1 basada en `coincurve`
-(`secp256k1_keys_coincurve`) y que derivar la primera dirección BIP44, BIP84 y BIP86 del vector público «abandon … about»
-no ejecutó ninguna función de `ecdsa`. Esa comprobación no cubre todas las rutas del programa (generación del reporte,
-importación de claves extendidas, inspector) y `bip-utils` conserva implementaciones basadas en `ecdsa`; por eso el aviso
-sigue vigente para el paquete instalado y no se afirma que la exposición sea nula. Es una consulta puntual; la base de
-avisos cambia con el tiempo.
+Avisos conocidos de dependencias: el 14 de diciembre de 2026 `pip-audit --no-deps --disable-pip -r requirements.txt`
+sobre el bloqueo de 21 paquetes informó «No known vulnerabilities found». El 12 de diciembre de 2026 había marcado un solo
+aviso, en `ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342): un ataque de temporización de tipo Minerva sobre la curva
+P-256 sin versión corregida. Ese aviso ya no aplica al entorno fijado: según sus notas de versión, `bip-utils` 2.14.0
+sustituyó `ecdsa` por `cryptography` para P-256 y eliminó su implementación de secp256k1, y `ecdsa` ya no figura en
+`requirements.txt` (PR #69). La alerta n.º 6 de Dependabot, que correspondía a ese aviso, figura como «fixed». Es una
+consulta puntual; la base de avisos cambia con el tiempo y la ausencia de avisos no certifica los paquetes.
 
 La verificación activa de esta etapa se realiza en Linux. Windows y macOS
 quedan fuera del alcance activo; requieren revisión por quien los utilice.

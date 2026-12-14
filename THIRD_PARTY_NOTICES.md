@@ -5,6 +5,7 @@ Actualización documental: 11 de noviembre de 2026.
 Actualización posterior: 11 de diciembre de 2026 (vectores de derivación BIP44, BIP49, BIP84 y BIP86).
 Actualización posterior: 12 de diciembre de 2026 (licencia de SLIP-0132 y referencias upstream).
 Actualización posterior: 12 de diciembre de 2026 (cryptography 51.0.1, dependencias fijadas con hashes e inventario del entorno de trabajo).
+Actualización posterior: 14 de diciembre de 2026 (bip-utils 2.14.1, bloqueo de 21 paquetes e inventario del entorno actualizado).
 Repositorio revisado: JonnyFJi/bip39-seed-report.
 Commit base de la revisión inicial:
 `c2300751fb56f8a9873612798347c15a47a6ac9a`.
@@ -125,7 +126,7 @@ Se importan desde el entorno; no se observó una copia vendorizada de sus paquet
 | Paquete fijado | Proyecto | Licencia de referencia | Estado |
 |---|---|---|---|
 | mnemonic==0.21 | https://github.com/trezor/python-mnemonic | MIT | Etiqueta v0.21 comprobada el 12 de diciembre de 2026: LICENSE idéntico al registrado en la sección 2 (b1357446…). Paquete instalado: mnemonic-0.21.dist-info/LICENSE, 1084 B, SHA-256 d5e3c7c62a84e80073201e2f6e5130e9e6804fa05f8ac4f8b26a13c7d3969697, idéntico byte a byte al texto de la etiqueta |
-| bip-utils==2.9.3 | https://github.com/ebellocchia/bip_utils | MIT | Etiqueta v2.9.3 comprobada el 12 de diciembre de 2026: «Copyright (c) 2024 Emanuele Bellocchia» (LICENSE aafa2fda…). Paquete instalado: bip_utils-2.9.3.dist-info/LICENSE, 1085 B, SHA-256 ecf2d233de0b0f55e3af60abebcd34a6143af6bd0bc434564ca44c4e032e4a3a: el mismo texto que la etiqueta con finales de línea CRLF |
+| bip-utils==2.14.1 | https://github.com/ebellocchia/bip_utils | MIT | Fijada el 14 de diciembre de 2026 (PR #69; antes 2.9.3, cuyas etiqueta y paquete se comprobaron el 12 de diciembre de 2026). Paquete instalado: bip_utils-2.14.1.dist-info/LICENSE, 1076 B, SHA-256 abreviado c777215f76ba8ace; los metadatos declaran MIT. No se cotejó la etiqueta v2.14.1 del repositorio fuente |
 | cryptography==51.0.1 | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause | Versión fijada el 12 de diciembre de 2026 con pip-compile y hashes (antes 50.0.0, fijada por Dependabot el 5 de diciembre de 2026 en el PR #49 desde 44.0.3). No se cotejó la etiqueta 51.0.1; en 44.0.3 y 50.0.0 los archivos de licencia de la etiqueta tenían los mismos identificadores Git (LICENSE b11f379e…, LICENSE.APACHE 62589edd…, LICENSE.BSD ec1a29d3…). Wheel instalado 51.0.1 (cp39-abi3, manylinux_2_34, x86_64): LICENSE (197 B, SHA-256 3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb), LICENSE.APACHE (11360 B, SHA-256 aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe) y LICENSE.BSD (1532 B, SHA-256 602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb), con los mismos tamaños y hashes que en el wheel 50.0.0. El wheel puede incluir componentes nativos con avisos propios que no se han inspeccionado; conservar los archivos originales al redistribuir |
 
 No copiar como aviso histórico de bip-utils 2.9.3 el copyright del branch upstream actual sin cotejar el artefacto de esa versión. No interpretar OR como obligación de relicenciar esas dependencias bajo MIT.
@@ -165,15 +166,26 @@ listados históricos en un único inventario común a todos los entornos.
 Detalle:
 [Resultados de preparación de otra copia](test/RESULTADOS_COPIA_ENTROPY_2026-11-10.md).
 
-Desde el 12 de diciembre de 2026, `requirements.txt` fija con hashes SHA-256 las tres dependencias directas y sus 12 dependencias transitivas (15 paquetes), generado con `pip-compile --generate-hashes` desde `requirements.in` para CPython 3.10 en Linux x86_64. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni sus componentes nativos. `crcmod` y `ed25519-blake2b` se distribuyen como código fuente y `pip` los construye al instalar; esa construcción usa
-dependencias de compilación sin verificación de hashes.
+Desde el 12 de diciembre de 2026 `requirements.txt` fijó con hashes SHA-256 las tres dependencias directas y sus 12
+dependencias transitivas (15 paquetes). Desde el 14 de diciembre de 2026 (PR #69, `bip-utils` 2.14.1) fija las tres directas
+y 18 transitivas (21 paquetes), generado con `pip-compile --generate-hashes` desde `requirements.in` para CPython 3.10 en
+Linux x86_64. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni sus componentes
+nativos. En esa plataforma los 21 paquetes se instalan desde wheels, sin construcción local.
 
-Consulta de avisos (12 de diciembre de 2026): `pip-audit --no-deps --disable-pip -r requirements.txt` solo marcó
-`ecdsa` 0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342 y GHSA-wj6h-64fc-37mp), un ataque de temporización de tipo Minerva
-sobre P-256 sin versión corregida; véase SECURITY.md, donde se describe qué se comprobó sobre su uso en la derivación de direcciones.
-Es una consulta puntual, no una auditoría.
+Salieron del bloqueo `crcmod`, `ecdsa`, `ed25519-blake2b` y `six`. Entraron `bitarray`, `certifi`, `charset-normalizer`,
+`ed25519-blake2b-fork`, `idna`, `pycryptodomex`, `pytoniq-core-fork`, `requests`, `urllib3` y `x25519`. `bip-utils` requiere
+`ed25519-blake2b-fork` y `pytoniq-core-fork`; este arrastra `bitarray`, `pycryptodomex`, `requests` y `x25519`, y `requests`
+arrastra `urllib3`, `certifi`, `charset-normalizer` e `idna`. El proyecto no importa ninguno de ellos. Los metadatos de
+`ed25519-blake2b-fork` y `pytoniq-core-fork` incluyen entre sus autores a Emanuele Bellocchia, autor de `bip-utils`
+(repositorios `ebellocchia/python-ed25519-blake2b` y `ebellocchia/pytoniq-core`).
 
-### Inventario del entorno de trabajo (12 de diciembre de 2026)
+Consulta de avisos (14 de diciembre de 2026): `pip-audit --no-deps --disable-pip -r requirements.txt` sobre el bloqueo de
+21 paquetes informó «No known vulnerabilities found». La consulta del 12 de diciembre de 2026 había marcado solo `ecdsa`
+0.19.2 (PYSEC-2026-1325, alias CVE-2024-23342 y GHSA-wj6h-64fc-37mp), un ataque de temporización de tipo Minerva sobre P-256
+sin versión corregida; ese paquete ya no está en el bloqueo y la alerta n.º 6 de Dependabot figura como «fixed». Es una
+consulta puntual, no una auditoría.
+
+### Inventario histórico del entorno de trabajo (12 de diciembre de 2026, 15 paquetes)
 
 Generado con importlib.metadata en el entorno virtual usado por la batería. Los SHA-256 están abreviados a
 sus 16 primeros caracteres; pueden reproducirse completos leyendo cada archivo con importlib.metadata y
@@ -209,6 +221,42 @@ Herramientas de instalación presentes en el entorno (no son dependencias del pr
 Observaciones: coincurve incluye LICENSE-cffi y NOTICE; PyNaCl incluye la licencia de libsodium;
 pycryptodome declara «BSD, Public Domain»; py-sr25519-bindings solo declara el clasificador Apache.
 Los wheels pueden contener otros componentes nativos cuyos avisos no se han inspeccionado.
+
+### Inventario del entorno de trabajo (14 de diciembre de 2026, 21 paquetes)
+
+Generado con importlib.metadata en un entorno virtual nuevo creado con `pip install --require-hashes -r requirements.txt`
+sobre un clon limpio de `main` (`fcae63f`). Los SHA-256 están abreviados a sus 16 primeros caracteres. Se omiten pip,
+setuptools, wheel y packaging. No es una certificación de licencias.
+
+| Paquete | Licencia declarada en los metadatos | Archivos de licencia o aviso (tamaño, SHA-256 abreviado) |
+|---|---|---|
+| bip_utils 2.14.1 | MIT; clasificadores: ninguno | LICENSE (1076 B, c777215f76ba8ace) |
+| bitarray 3.12.5 | PSF-2.0; clasificadores: ninguno | LICENSE (2412 B, e19b1180b6ee7330) |
+| cbor2 5.9.0 | MIT; clasificadores: ninguno | LICENSE.txt (1081 B, a6afd126d8f545a1) |
+| certifi 2026.11.20 | MPL-2.0; clasificadores: Mozilla Public License 2.0 (MPL 2.0) | LICENSE (989 B, e93716da6b9c0d5a) |
+| cffi 2.1.1 | MIT-0; clasificadores: ninguno | LICENSE (1123 B, 5ba24ddc57067f92) |
+| charset-normalizer 3.5.3 | MIT; clasificadores: ninguno | LICENSE (1071 B, 6d0d41bfe170ac6c) |
+| coincurve 21.0.0 | MIT OR Apache-2.0; clasificadores: Apache Software License, MIT License | LICENSE-APACHE (9748 B, cebfb5eab4eff50d); LICENSE-MIT (1065 B, d502748a33db7ade); LICENSE-cffi (1294 B, 04b80f5b077bbed6); NOTICE (455 B, 837aeffd05b5fa46) |
+| cryptography 51.0.1 | Apache-2.0 OR BSD-3-Clause; clasificadores: ninguno | LICENSE (197 B, 3e0c7c091a948b82); LICENSE.APACHE (11360 B, aac73b3148f6d1d7); LICENSE.BSD (1532 B, 602c4c7482de6479) |
+| ed25519-blake2b-fork 1.4.2 | sin campo; clasificadores: MIT License | LICENSE (1152 B, 13afcd5c69b47ca8) |
+| idna 3.22 | BSD-3-Clause; clasificadores: ninguno | LICENSE.md (1541 B, 1a9a4f0e3d479a27) |
+| mnemonic 0.21 | MIT; clasificadores: MIT License | LICENSE (1084 B, d5e3c7c62a84e800) |
+| py-sr25519-bindings 0.2.4 | sin campo; clasificadores: Apache Software License | LICENSE (11357 B, c71d239df91726fc) |
+| pycparser 3.11 | BSD-3-Clause; clasificadores: ninguno | LICENSE (1543 B, 0a9e78156ae8b96c) |
+| pycryptodome 3.24.1 | BSD, Public Domain; clasificadores: BSD License, Public Domain | AUTHORS.rst (764 B, 1cb670b6cc5bc3a1); LICENSE.rst (2926 B, 4e04660d77c1c64e) |
+| pycryptodomex 3.24.2 | BSD, Public Domain; clasificadores: BSD License, Public Domain | AUTHORS.rst (764 B, 1cb670b6cc5bc3a1); LICENSE.rst (2926 B, 4e04660d77c1c64e) |
+| PyNaCl 1.6.2 | Apache-2.0; clasificadores: Apache Software License | LICENSE (9694 B, d3174ad63e721d4c); LICENSE.libsodium.txt (823 B, 508a76d186356c0d) |
+| pytoniq-core-fork 0.1.48 | sin campo; clasificadores: ninguno | LICENSE (1072 B, 3a133436a33ce934) |
+| requests 2.34.2 | Apache-2.0; clasificadores: Apache Software License | LICENSE (10142 B, 09e8a9bcec806710); NOTICE (38 B, f5110972dedad2b4) |
+| typing_extensions 4.16.0 | PSF-2.0; clasificadores: ninguno | LICENSE (13936 B, 3b2f81fe21d181c4) |
+| urllib3 2.8.0 | MIT; clasificadores: ninguno | LICENSE.txt (1093 B, 130e3a64d5fdd5d0) |
+| x25519 0.0.2 | UNKNOWN; clasificadores: Public Domain | ninguno |
+
+Observaciones: `x25519` no incluye archivo de licencia; el `setup.cfg` de su repositorio declara `License :: Public Domain`
+(autor 1ocalhost). `certifi` declara MPL-2.0: es una licencia de copyleft por archivo, relevante si se redistribuye el
+paquete. `ed25519-blake2b-fork` incluye un LICENSE del mismo tamaño y SHA-256 que el de `ed25519-blake2b` 1.4.1.
+`pycryptodomex` incluye los mismos archivos de licencia que `pycryptodome`. `pytoniq-core-fork` incluye una licencia MIT.
+Los wheels pueden contener componentes nativos con avisos que no se han inspeccionado.
 
 ## 5. Runtimes y auxiliares de la integración entropy
 
@@ -276,5 +324,8 @@ No se incluyen como sustituto de las fuentes o de sus avisos.
   de los runtimes si se propone redistribuirlos.
 - Comprobar que la selección final de publicación excluye entornos,
   dependencias instaladas y binarios locales no previstos para distribución.
+- `x25519` 0.0.2: sin archivo de licencia; solo el clasificador de dominio público de su `setup.cfg`.
+- Si se redistribuyen paquetes o entornos: conservar los avisos de `certifi` (MPL-2.0) y de `requests` (NOTICE), y cotejar
+  la etiqueta v2.14.1 de `bip-utils` y los repositorios de los dos paquetes «fork».
 
 No atribuir a JonnyFJi la autoría del material de terceros ni eliminar sus avisos. Las referencias a estándares no implican patrocinio, aprobación ni auditoría por sus autores.
