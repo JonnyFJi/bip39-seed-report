@@ -69,14 +69,9 @@ node_modules/
 /actualizacion_*.zip
 /actualizacion_*.zip.sha256
 
-<<<<<<< HEAD
-# Directorio local de wheels para instalar sin red; no se versiona
-/wheelhouse/
-*.whl
-=======
 # Parches locales de documentación: se aplican y se descartan
 /parche_*.py
 
-# Wheelhouse local para instalar sin red; no se redistribuye
+# Directorio local de wheels para instalar sin red; no se versiona
 /wheelhouse/
->>>>>>> c56435d (CI: acciones fijadas por SHA y persist-credentials false; .gitignore de parches y wheelhouse)
+*.whl
