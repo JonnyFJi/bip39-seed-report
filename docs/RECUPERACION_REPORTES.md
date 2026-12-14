@@ -386,6 +386,10 @@ Solo preparar esto mientras se dispone de conexión y de un entorno de referenci
 que funciona. Los paquetes nativos dependen de SO, arquitectura, versión/ABI de Python.
 No usar un wheelhouse Linux como si fuera universal para Windows/macOS.
 
+Este apartado conserva una instantánea del entorno con `pip freeze` para autenticar un reporte existente. Es un procedimiento
+distinto del de [Uso sin conexión](USO_SIN_CONEXION.md), que construye el `wheelhouse` desde `requirements.txt` con hashes y
+prepara un equipo aislado para usar la herramienta completa.
+
 El wheelhouse conserva paquetes Python, no instala por sí solo el
 intérprete base ni reconstruye todo el sistema. Preparar también
 una vía confiable y compatible para disponer de Python en el destino.
@@ -549,6 +553,7 @@ Detalle:
 - [Instalación Linux](INSTALACION_LINUX.md)
 - [Instalación Windows](INSTALACION_WINDOWS.md)
 - [Instalación macOS](INSTALACION_MACOS.md)
+- [Uso sin conexión](USO_SIN_CONEXION.md)
 - [Seguridad del proyecto](../SECURITY.md)
 - [Pruebas](../test/README.md)
 - Python venv: https://docs.python.org/3/library/venv.html

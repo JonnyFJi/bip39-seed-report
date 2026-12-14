@@ -232,7 +232,7 @@ operativos, arquitecturas, terminales o dependencias.
 
 El desarrollo y la verificación activa de esta etapa se realizan en Linux.
 La referencia comprobada es Linux Mint 21.3 Virginia, x86_64, kernel
-5.15.0-202-generic y CPython 3.10.12, con mnemonic 0.21,
+5.15.0-203-generic y CPython 3.10.12, con mnemonic 0.21,
 bip-utils 2.9.3 y cryptography 44.0.3 (registro de octubre y noviembre de 2026;
 `requirements.txt` fijó cryptography 50.0.0 el 5 de diciembre de 2026 y 51.0.1 el 12 de diciembre de 2026).
 

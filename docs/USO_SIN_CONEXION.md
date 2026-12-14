@@ -137,6 +137,8 @@ ls wheelhouse/*.whl | wc -l
 
 El recuento debe dar 21. `SHA256SUMS` comprueba la integridad del traslado; como los wheels son los mismos de `requirements.txt`, la instalación sin red puede usar ese archivo con `--require-hashes`.
 
+Para conservar y recuperar un reporte cifrado ya existente consulta [Conservación y recuperación de reportes](RECUPERACION_REPORTES.md), que usa otro procedimiento (instantánea del entorno con `pip freeze`).
+
 3. Empaqueta el código y el `wheelhouse` y calcula sumas:
 
 ```bash

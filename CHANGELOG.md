@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Documentación: fechas, kernel de referencia y enlaces cruzados — 14 de diciembre de 2026
+
+Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`. No constituye una release formal ni una
+auditoría independiente.
+
+- `docs/INSTALACION_LINUX.md`: la nota de la etapa 5B-2 pasa del 11 al 12 de diciembre de 2026, fecha del PR #56 y de la
+  entrada de esa etapa en este registro. La nota del 5 de diciembre aclara que su historial de hashes se actualizó el 12 de
+  diciembre: el hash «vigente» que cita no era el del 5 de diciembre.
+- `ANALISIS_COMPATIBILIDAD_SO.md`: el kernel de referencia pasa de `5.15.0-202-generic` a `5.15.0-203-generic`, el valor
+  que registra el `entorno.json` de `bateria_local_8jy797o3` (10 de noviembre de 2026) y que ya citaban el resto de sus
+  tablas, el README y este registro. No se encontró ninguna fuente para `-202`. Las corridas posteriores registran
+  `5.15.0-204-generic` y `5.15.0-208-generic` por actualizaciones del kernel del equipo de trabajo; los registros históricos
+  conservan el suyo.
+- `docs/RECUPERACION_REPORTES.md` y `docs/USO_SIN_CONEXION.md`: enlaces cruzados que distinguen la instantánea del entorno
+  con `pip freeze` (autenticar un reporte existente) del `wheelhouse` generado desde `requirements.txt` (preparar un equipo
+  aislado).
+
 ### Dependencias: bip-utils 2.14.1 y bloqueo de 21 paquetes — 14 de diciembre de 2026
 
 Cambio de dependencias y documentación; no modifica el núcleo, el inspector ni las pruebas. El núcleo conserva el
