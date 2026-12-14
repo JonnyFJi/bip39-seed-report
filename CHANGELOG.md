@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### CI: suites herméticas adicionales — 14 de diciembre de 2026
+
+Cambio exclusivamente de configuración de CI, sin cambios de código, pruebas, dependencias o proveedores. El núcleo
+conserva el SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`. No constituye una release
+formal ni una auditoría independiente.
+
+- El paso «Suites sin Java ni Node» de `.github/workflows/checks.yml` pasa de 9 suites fijas a un bucle sobre
+  `test/test_*.py`: 25 suites, 16 más que antes (política, combinador, coordinador, generación, ejecutor de procesos y
+  ayudantes de entropía; integración de la CLI de entropy; selección e inspección de Java y Node; inspector; UX de
+  terminal; lectura temporizada y preparación de runtimes).
+- Se excluyen tres suites: `test_entropy_java_provider.py`, `test_entropy_webcrypto_provider.py` y
+  `test_entropy_generation_bip39.py`. Fallaron en un clon limpio sin la clase Java compilada ni la preparación de Node y se
+  ejecutan en la batería local.
+- Las 25 suites pasaron el 14 de diciembre de 2026 en el equipo de trabajo, en un clon limpio de `main`, con un entorno
+  nuevo creado desde `requirements.txt` y sin terminal (entrada estándar desde `/dev/null`). El resultado en el runner
+  `ubuntu-22.04` queda registrado por el propio CI de este cambio.
+- Una suite nueva en `test/` entra sola al CI; si necesita Java o Node, debe añadirse a las exclusiones.
+- El CI no sustituye la batería local: esta añade proveedores reales, inventario del núcleo y control de archivos
+  protegidos.
+
 ### Corrección de .gitignore: marcadores de conflicto — 14 de diciembre de 2026
 
 Cambio exclusivamente de configuración, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el

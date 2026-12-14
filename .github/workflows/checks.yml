@@ -27,13 +27,13 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: |
-          python test/test_ejecutar_bateria_local.py
-          python test/test_passphrase_generada.py
-          python test/test_revision_integral_report.py
-          python test/test_cifrado_report.py
-          python test/test_contenedor_report.py
-          python test/test_escritura_report.py
-          python test/test_entrada_segura.py
-          python test/test_regresion_vectores_ultima_palabra.py
-          python test/test_legacy_bip32_report.py
+          # Se excluyen las suites que necesitan la clase Java compilada o Node:
+          # se ejecutan en la batería local.
+          for f in test/test_*.py; do
+            case "$f" in
+              test/test_entropy_java_provider.py|test/test_entropy_webcrypto_provider.py|test/test_entropy_generation_bip39.py) continue ;;
+            esac
+            echo "== $f"
+            python "$f"
+          done
 
