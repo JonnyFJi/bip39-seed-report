@@ -20,7 +20,7 @@ jobs:
       - name: Dependencias
         run: python -m pip install --require-hashes -r requirements.txt
       - name: py_compile
-        run: python -m py_compile bip39_seed_report.py inspeccionar_reporte_cifrado.py test/ejecutar_bateria_local.py
+        run: python -m py_compile *.py test/ejecutar_bateria_local.py
       - name: Vectores BIP39
         run: python bip39_seed_report.py --run-tests --vectors-file test/vectors.json
       - name: Suites sin Java ni Node
@@ -30,3 +30,10 @@ jobs:
           python test/test_ejecutar_bateria_local.py
           python test/test_passphrase_generada.py
           python test/test_revision_integral_report.py
+          python test/test_cifrado_report.py
+          python test/test_contenedor_report.py
+          python test/test_escritura_report.py
+          python test/test_entrada_segura.py
+          python test/test_regresion_vectores_ultima_palabra.py
+          python test/test_legacy_bip32_report.py
+
