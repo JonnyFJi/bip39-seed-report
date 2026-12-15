@@ -169,6 +169,38 @@ No se declara soporte nuevo Windows/macOS ni auditoría independiente.
 Detalle:
 [Resultados de preparación de otra copia](test/RESULTADOS_COPIA_ENTROPY_2026-11-10.md).
 
+## Resultados Windows Server 2025 — 15 de diciembre de 2026
+
+Primera ejecución registrada de la batería con la revisión
+`7bb5a259f26525e88dae239df48b00ee6edc2c92` (núcleo
+`3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`) en
+Windows Server 2025 Standard Evaluation 10.0.26100, x64, máquina virtual,
+con CPython 3.10.11. No se modificó ninguna prueba ni archivo del proyecto:
+el inventario de 45 archivos `.py` no cambió.
+
+- Grupos R, E y X (cuentan para el código final): 12 suites pasan, 1 pasa
+  con omisiones (`escritura`: 15 métodos, 5 omitidos) y 3 fallan
+  (`inspector_simulado`, `ejecutor_bateria` y `revision_integral`). Código
+  final 1.
+- Grupo T (solo registro, el resto de las suites de `test/` y la batería
+  integrada): 3 pasan, 8 pasan con omisiones y 4 fallan. Siete suites se
+  omitieron por completo y no aportan evidencia.
+- Dos limitaciones del código en Windows: la validación de rutas de la
+  batería no rechaza `/outside.py` (`Path('/outside.py').is_absolute()` es
+  falso) y el modo `0o600` del temporal del editor externo se ignora.
+- El resto de los fallos corresponde a suposiciones de POSIX en las pruebas:
+  lector con `select` sobre una tubería, separador `/` en una ruta esperada,
+  rutas `/usr/bin/node`, limpieza de un directorio temporal que es el
+  directorio actual y simulaciones de ejecutables al estilo Linux.
+- La batería integrada se detiene en la etapa 07 por una de esas pruebas;
+  alcanzó 54 de 111 funciones.
+- Sin evidencia en Windows real: el lector con plazo de Windows y los 360
+  segundos de los menús, Java, Node y la generación redundante.
+
+Esta ejecución no cambia el alcance activo (Linux) ni declara soporte nuevo
+de Windows. Detalle y tabla de suites:
+[test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md).
+
 ## Referencia del análisis
 
 - Creación del documento: 10 de agosto de 2026.
@@ -264,6 +296,11 @@ con cinco métodos de escritura omitidos y tres exports adicionales sin
 verificación posterior visible. No constituye soporte universal de Windows,
 macOS, BSD ni de todas las distribuciones Linux.
 
+El 15 de diciembre de 2026 se registró además una ejecución de la batería en
+Windows Server 2025 con la revisión `7bb5a259…`: tuvo fallos, con causas
+documentadas, y no amplía el soporte declarado. Ver «Resultados Windows
+Server 2025 — 15 de diciembre de 2026».
+
 Pasar los vectores BIP39 no prueba por sí solo la entrada de terminal,
 el cifrado, los permisos ni la escritura de archivos.
 
@@ -315,6 +352,7 @@ universal ni una instalación reproducible con hashes.
 | Linux Mint 21.3 x86_64, 10/11/2026 — entropy CLI | CPython 3.10.12; mnemonic 0.21; bip-utils 2.9.3; cryptography 44.0.3; pip 26.3; kernel 5.15.0-203-generic | 25 etapas; 362 métodos; 73/73; 49 archivos conservados | Satisfactorio para los casos registrados; núcleo b29675e5…; seis ensayos manuales separados |
 | Linux Mint 21.3 x86_64, 10/11/2026 — otra copia | CPython 3.10.12; mnemonic 0.21; bip-utils 2.9.3; cryptography 44.0.3; pip 22.0.2; kernel 5.15.0-203-generic | Venv nuevo, instalación y Java recompilado; 25 etapas, 362 métodos, 73/73 y 49 entradas conservadas; tres casos manuales separados | Satisfactorio para los casos registrados; núcleo b29675e5…; runtimes base reutilizados |
 | Windows 10 Home x64, 10.0.19045, compilación registrada 19045 | Python 3.10.11; mnemonic 0.21; bip-utils 2.9.3; cryptography 44.0.3; pip 23.0.1 | Vectores BIP39, cifrado, entrada segura, contenedor, escritura y verificación manual de exports | Satisfactorio para los casos ejecutados; escritura: 10 aprobados y 5 omitidos; ver detalle Windows. Revisión actual diferida; fuera del alcance activo |
+| Windows Server 2025 Standard Evaluation 10.0.26100, x64 (máquina virtual) | Python 3.10.11; paquetes instalados por el script de preparación, con lista en un `pip_freeze.txt` local fuera del repositorio | Batería de 31 suites en cuatro grupos, revisión `7bb5a259…`, núcleo `3fb1c607…`; R, E y X: 12 pasan, 1 con omisiones y 3 fallan; T (solo registro): 3 pasan, 8 con omisiones y 4 fallan | Con fallos; causas en `test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md`. Revisión actual diferida; fuera del alcance activo |
 | macOS | Sin combinación registrada | Sin ejecución comunicada | Compatibilidad por comprobar. Revisión actual diferida; fuera del alcance activo |
 | BSD u otros | Sin combinación registrada | Sin ejecución comunicada | No establecido |
 

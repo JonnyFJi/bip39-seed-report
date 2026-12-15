@@ -19,9 +19,11 @@ La comprobación posterior de otra copia Linux registró esos mismos
 conteos, con un venv nuevo y Java recompilado sobre runtimes base
 existentes del mismo equipo.
 
-Estos resultados no corresponden a una nueva ejecución Windows.
-Las instrucciones para la integración local siguen siendo propuestas
-pendientes de ensayo en ese sistema.
+Estos resultados Linux no corresponden a una ejecución Windows. El 15 de
+diciembre de 2026 se registró una ejecución de la batería en Windows Server
+2025, resumida en «Ejecución Windows Server del 15 de diciembre de 2026» más
+abajo. Las instrucciones de generación y de recuperación siguen siendo
+propuestas pendientes de ensayo en Windows.
 
 La herramienta es educativa y experimental, no auditada para custodia o
 producción. La decisión de uso corresponde al usuario. Todas las pruebas
@@ -119,6 +121,49 @@ El núcleo conserva funciones multiplataforma, pero el CLI actual
 `inspeccionar_reporte_cifrado.py` rechaza Windows. No intentar saltar esa
 comprobación, simular Linux o instalar GNOME como supuesto arreglo.
 Para inspección completa usar el entorno Linux probado; ver recuperación.
+
+### Ejecución Windows Server del 15 de diciembre de 2026
+
+Se ejecutó la batería con la revisión
+`7bb5a259f26525e88dae239df48b00ee6edc2c92` (núcleo
+`3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`) en
+Windows Server 2025 Standard Evaluation 10.0.26100, x64, con Python 3.10.11.
+No se modificó ninguna prueba ni archivo del proyecto. Tabla de suites,
+causas y límites:
+[test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](../test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md).
+
+Lo que esa ejecución cambia en las instrucciones de esta guía:
+
+- Las dos suites del bloque de la sección 4 terminaron con código 1 en
+  Windows: el inspector, con 68 métodos y un fallo en
+  `test_64_external_editor_permissions_and_cleanup` (el modo `0o600` no se
+  aplica), y el ejecutor, con 33 métodos, 1 omitido y un fallo en
+  `test_25_unsafe_target_rejected` (`Path('/outside.py')` no es absoluta en
+  Windows). Como el bloque lanza un error tras la primera suite que falla,
+  en Windows se detendrá en la primera. Ambos fallos son limitaciones
+  conocidas del código en Windows, no una instalación defectuosa; registrar
+  el resultado real y no modificar las pruebas para eliminarlos.
+- La batería integrada terminó con código 1: las etapas 01 a 06 pasaron y la
+  etapa 07 (`ux`) falló porque
+  `test_13_main_keeps_processing_order_and_final_path` espera la ruta
+  `output/final_003.json` y el programa imprime `output\final_003.json`.
+  Alcanzó 54 de 111 funciones y no ejecutó las etapas posteriores.
+- 12 de las 16 suites de los grupos de referencia, ampliado y exploratorio
+  pasaron limpias, una pasó con omisiones (`escritura`: 5 de 15 métodos
+  omitidos, el mismo reparto que el ensayo histórico) y tres fallaron.
+- Siete suites relacionadas con Java, Node, el ejecutor de procesos y la
+  lectura temporizada se omitieron por completo: no hay evidencia de esas
+  funciones en Windows.
+- El lector con plazo de Windows solo se ha ejercitado con una simulación de
+  `msvcrt` en Linux; los plazos de 360 segundos de los menús no se han
+  probado en una consola real de Windows.
+- Si un instalador de Windows termina con el código 1625, indica que una
+  directiva del sistema prohíbe la instalación; conviene revisar las
+  directivas de Windows Installer y los registros de App Control
+  (CodeIntegrity) y AppLocker («MSI and Script») antes de cambiar nada.
+
+Esta ejecución no valida la generación, el modo redundante ni el inspector
+en Windows.
 
 ### Generación redundante y preparación pendiente
 
