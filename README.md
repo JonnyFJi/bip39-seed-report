@@ -239,6 +239,10 @@ Su revisión queda diferida a quien ejecute el programa en esos sistemas.
 Los resultados Windows históricos se conservan con su versión y sus
 omisiones; no certifican el parche actual. La simulación de consola Windows
 en Linux no constituye una ejecución Windows real.
+El 15 de diciembre de 2026 se registró una ejecución de la batería en
+Windows Server 2025, con fallos y causas documentados en
+[test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md);
+no cambia el alcance activo.
 
 ## Modo interactivo recomendado
 

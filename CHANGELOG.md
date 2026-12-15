@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Documentación: ejecución de la batería en Windows Server 2025 — 15 de diciembre de 2026
+
+Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`. No constituye una release formal ni una
+auditoría independiente, y no cambia el alcance activo (Linux).
+
+- Registro nuevo `test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md` con la ejecución de la batería con la revisión
+  `7bb5a259f26525e88dae239df48b00ee6edc2c92` en Windows Server 2025 Standard Evaluation 10.0.26100, x64, máquina
+  virtual, con CPython 3.10.11. Se ejecutaron 31 suites en cuatro grupos (referencia, ampliada, exploratoria y
+  registro) y no se modificó ninguna prueba ni archivo del proyecto (45 archivos `.py` sin cambios).
+- Resultado: en los grupos que deciden el código final, 12 suites pasan, 1 pasa con omisiones y 3 fallan
+  (`inspector_simulado`, `ejecutor_bateria` y `revision_integral`); en el grupo de solo registro, 3 pasan, 8 pasan con
+  omisiones (siete por completo) y 4 fallan, incluida la batería integrada, que se detiene en la etapa 07.
+- Causas identificadas: dos limitaciones del código en Windows (`Path('/outside.py')` no es absoluta y el modo `0o600`
+  se ignora) y suposiciones de POSIX en las pruebas (`select` sobre tuberías, separador `/`, rutas `/usr/bin/node`,
+  borrado del directorio actual y simulaciones de ejecutables al estilo Linux). La causa de las fallas de
+  `test/test_preparar_runtimes_entropy.py` es una inferencia, no se analizó su código.
+- `ANALISIS_COMPATIBILIDAD_SO.md`: sección y fila nuevas en la matriz de resultados.
+- `docs/INSTALACION_WINDOWS.md`: subsección nueva; actualiza el aviso inicial, que decía que no había ninguna ejecución
+  Windows nueva, y anota que las dos suites de la sección 4 terminan con código 1 en Windows.
+- `README.md` y `test/README.md`: enlace al registro.
+- Sin evidencia: el lector con plazo de Windows en una consola real, Java, Node y la generación redundante en Windows.
+
 ### CI: suites herméticas adicionales — 14 de diciembre de 2026
 
 Cambio exclusivamente de configuración de CI, sin cambios de código, pruebas, dependencias o proveedores. El núcleo

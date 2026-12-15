@@ -1141,3 +1141,12 @@ La procedencia y los avisos de los datos de referencia se registran en
 La identificación del origen histórico exacto sigue pendiente.
 
 No reemplazarlo automáticamente desde una rama remota mutable.
+
+## Ejecución registrada en Windows
+
+El 15 de diciembre de 2026 se ejecutó la batería en Windows Server 2025, con
+fallos documentados: dos limitaciones del código en Windows y varias pruebas
+con suposiciones de POSIX. Los detalles, la tabla de suites y los límites
+están en
+[RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md).
+Windows sigue fuera del alcance activo y una omisión no es una aprobación.
