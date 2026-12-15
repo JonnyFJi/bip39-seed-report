@@ -114,7 +114,7 @@ inferencia y no se analizó su código.
 
 ## Batería integrada
 
-`test/ejecutar_bateria_local.py` se ejecutó como suite del grupo T. Las etapas 04 a 06 terminaron con éxito
+`test/ejecutar_bateria_local.py` se ejecutó como suite del grupo T. Las etapas 01 a 06 terminaron con éxito
 (la 05 con omisiones) y la etapa 07 (`ux`) falló por `test_13`, arriba descrita. La batería se detiene en el
 primer fallo, por lo que las etapas posteriores no se ejecutaron. Alcanzó 54 de 111 funciones del núcleo y
 conservó sin cambios los archivos protegidos. Código final 1. Salida conservada en `bateria_local_y41fwos9`.

@@ -143,7 +143,7 @@ Lo que esa ejecución cambia en las instrucciones de esta guía:
   en Windows se detendrá en la primera. Ambos fallos son limitaciones
   conocidas del código en Windows, no una instalación defectuosa; registrar
   el resultado real y no modificar las pruebas para eliminarlos.
-- La batería integrada terminó con código 1: las etapas 04 a 06 pasaron y la
+- La batería integrada terminó con código 1: las etapas 01 a 06 pasaron y la
   etapa 07 (`ux`) falló porque
   `test_13_main_keeps_processing_order_and_final_path` espera la ruta
   `output/final_003.json` y el programa imprime `output\final_003.json`.
