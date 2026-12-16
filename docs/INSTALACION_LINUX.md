@@ -16,10 +16,10 @@ La suite legacy BIP32 pasa a 28 métodos y la batería
 `output/bateria_local_8ownnkdj` registró 29 etapas, 502 métodos, inventario 98/98
 y 54 archivos protegidos conservados, con código `0`.
 
-Nota de actualización documental — 5 de diciembre de 2026 (historial de hashes, actualizado el 12 de diciembre de 2026):
+Nota de actualización documental — 5 de diciembre de 2026 (historial de hashes, actualizado el 16 de diciembre de 2026):
 el núcleo vigente tiene SHA-256
-`dcab57a9af4b1f12a8c132b48a54cfaf7ec75fd9762c322e56e363e0c251aa68`
-(anterior: `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`; antes: `d33bb10fc10aadd7dc93c027b5af05b876edd901b8871d2226578eb9047a4551`; en la etapa 5A: `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`; antes: `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`; en la etapa 4A-b: `c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`; el 1 de diciembre: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`; el 30 de noviembre: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
+`0dbfeddae31dafc082166773feadc9ba2d4c26dd01ac75b28ec908ebc27c8935`
+(anterior: `dcab57a9af4b1f12a8c132b48a54cfaf7ec75fd9762c322e56e363e0c251aa68`; antes: `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`; antes: `d33bb10fc10aadd7dc93c027b5af05b876edd901b8871d2226578eb9047a4551`; en la etapa 5A: `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`; antes: `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`; en la etapa 4A-b: `c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`; el 1 de diciembre: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`; el 30 de noviembre: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
 La batería planifica ahora 29 etapas: se añaden `27_lectura_temporizada`,
 `28_preparar_runtimes` y `29_passphrase_generada`. Las suites actuales son:
 inspector, 68 métodos; UX, 22; ejecutor, 33; passphrase generada, 46; legacy BIP32, 41.

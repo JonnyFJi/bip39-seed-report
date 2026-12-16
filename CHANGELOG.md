@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Corrección: mnemonic con separadores irregulares — 16 de diciembre de 2026
+
+Cambio funcional menor del núcleo, sin cambios en el formato de los reportes, las dependencias ni los
+proveedores. No constituye una release formal ni una auditoría independiente.
+
+- `Mnemonic.check()` de la librería separa por un único espacio, de modo que una mnemonic correcta con
+  espacios dobles, tabuladores o saltos de línea (por ejemplo, al pegarla) se rechazaba con «no es válida o su
+  checksum no coincide», y la opción 5 respondía «no se encontró ninguna palabra válida». Ahora
+  `validate_mnemonic_text`, la ruta de `--mnemonic-incomplete`, `analizar_indicadores_mnemonic` y
+  `find_last_word` canonicalizan los separadores a un único espacio tras la normalización NFKD. Con entrada
+  de un solo espacio la mnemonic y la seed no cambian. Las mayúsculas, las palabras desconocidas y los
+  checksums inválidos siguen rechazándose.
+- Pruebas: cuatro métodos nuevos en `test/test_revision_integral_report.py`.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en
+  su suite: `0dbfeddae31dafc082166773feadc9ba2d4c26dd01ac75b28ec908ebc27c8935`
+  Hash anterior: `dcab57a9af4b1f12a8c132b48a54cfaf7ec75fd9762c322e56e363e0c251aa68`
+- Documentación: fecha de actualización del historial de hashes en `docs/INSTALACION_LINUX.md`.
+- Evidencia local (Linux, Python 3.10.12): suites integral (43 métodos) y ejecutor (33) con `OK`. Batería
+  `output/bateria_local_7o8ht8lv`: 29 etapas, 527 métodos unittest, sin fallos, errores, omisiones, fallos
+  esperados ni éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código
+  final 0. Las pruebas nuevas se ejecutaron con la librería `mnemonic` 0.21 real.
+
 ### Corrección: comprobación previa de la carpeta de salida — 16 de diciembre de 2026
 
 Cambio funcional menor del núcleo, sin cambios en el formato de los reportes, las dependencias ni los
