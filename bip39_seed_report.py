@@ -1565,6 +1565,42 @@ def _write_report_payload(path, payload: str, *, sequential: bool) -> pathlib.Pa
             )
 
 
+def check_report_destination(path):
+    """Comprueba, antes de pedir secretos, que el destino admite la publicación.
+
+    Crea y elimina un temporal con un enlace duro en la carpeta de salida o, si
+    todavía no existe, en su ancestro existente más cercano. No crea carpetas,
+    no toca el destino y no deja archivos. Reduce el riesgo de fallar al final
+    del flujo; no cubre disco lleno, cuotas ni cambios posteriores.
+    """
+    destination = _report_destination(path)
+    probe_dir = destination.parent
+    while not probe_dir.is_dir():
+        if probe_dir.parent == probe_dir:
+            raise OSError("No existe una carpeta de salida utilizable.")
+        probe_dir = probe_dir.parent
+    fd, temp_name = tempfile.mkstemp(
+        prefix=".bip39-probe-", suffix=".tmp", dir=str(probe_dir),
+    )
+    link_name = temp_name + ".link"
+    try:
+        os.close(fd)
+        os.link(temp_name, link_name)
+    finally:
+        for name in (link_name, temp_name):
+            try:
+                os.unlink(name)
+            except FileNotFoundError:
+                pass
+            except OSError:
+                print(
+                    "ADVERTENCIA: no se pudo eliminar un archivo de comprobación; "
+                    "revisar la carpeta de salida.",
+                    file=sys.stderr,
+                )
+    return destination
+
+
 def write_secure_file(
     path: str,
     content: str,
@@ -3562,6 +3598,19 @@ def main():
         print("\n❌ ERROR: La librería 'cryptography' es requerida pero no está instalada.")
         print("    Instala con: pip3 install cryptography")
         print("    El script NO puede continuar sin encriptación.\n")
+        sys.exit(1)
+
+    try:
+        check_report_destination(args.output)
+    except OSError as exc:
+        detail = exc.strerror or str(exc) or type(exc).__name__
+        print("\n❌ La carpeta de salida no permite publicar el reporte: " + detail)
+        print("   Destino solicitado: " + repr(str(args.output)))
+        print("   Se requiere escribir en la carpeta y un sistema de archivos con enlaces duros.")
+        print(
+            "   No se solicitó ninguna contraseña ni se generó material. "
+            "Elige otra carpeta con -o/--output."
+        )
         sys.exit(1)
 
     print("\n" + "=" * 60)

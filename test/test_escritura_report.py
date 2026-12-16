@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Pruebas de escritura con datos ficticios y carpetas temporales."""
 import concurrent.futures
+import contextlib
 import errno
+import io
 import json
 import multiprocessing
 import os
@@ -198,6 +200,56 @@ class WriteTests(unittest.TestCase):
             return original_link(src, dst)
         with patch.object(report.os, "link", side_effect=inspect):
             report.write_secure_file(self.path, "contenido completo", encrypt=False)
+
+
+    def test_16_precheck_accepts_writable_directory_and_leaves_nothing(self):
+        destination = report.check_report_destination(self.path)
+        self.assertEqual(destination, self.path.resolve())
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_17_precheck_does_not_create_missing_directories(self):
+        path = self.root / "nueva" / "subcarpeta" / "reporte.json"
+        report.check_report_destination(path)
+        self.assertFalse((self.root / "nueva").exists())
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_18_precheck_does_not_touch_existing_report(self):
+        self.path.write_text("anterior")
+        report.check_report_destination(self.path)
+        self.assertEqual(self.path.read_text(), "anterior")
+        self.assertEqual([p.name for p in self.root.iterdir()], ["reporte.json"])
+
+    def test_19_precheck_detects_missing_hardlink_support_and_cleans_up(self):
+        with patch.object(report.os, "link", side_effect=OSError(errno.EOPNOTSUPP, "simulado")):
+            with self.assertRaises(OSError):
+                report.check_report_destination(self.path)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    @unittest.skipUnless(
+        os.name == "posix" and hasattr(os, "geteuid") and os.geteuid() != 0,
+        "Permisos POSIX sin privilegios")
+    def test_20_precheck_detects_unwritable_directory(self):
+        self.root.chmod(0o500)
+        self.addCleanup(self.root.chmod, 0o700)
+        with self.assertRaises(PermissionError):
+            report.check_report_destination(self.path)
+        self.root.chmod(0o700)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_21_main_stops_before_secrets_when_destination_fails(self):
+        argv = ["bip39_seed_report.py", "-w", "12", "-o", str(self.path)]
+        output = io.StringIO()
+        with patch.object(sys, "argv", argv), \
+             patch.object(report, "check_report_destination",
+                          side_effect=OSError(errno.EOPNOTSUPP, "simulado")), \
+             patch.object(report, "get_secure_input") as asked, \
+             contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as stopped:
+                report.main()
+        self.assertEqual(stopped.exception.code, 1)
+        asked.assert_not_called()
+        self.assertIn("Elige otra carpeta", output.getvalue())
+        self.assertNotIn("BIP39 SEED REPORT", output.getvalue())
 
 
 if __name__ == "__main__":

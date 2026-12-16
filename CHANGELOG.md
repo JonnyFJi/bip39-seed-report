@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Corrección: comprobación previa de la carpeta de salida — 16 de diciembre de 2026
+
+Cambio funcional menor del núcleo, sin cambios en el formato de los reportes, las dependencias ni los
+proveedores. No constituye una release formal ni una auditoría independiente.
+
+- Función nueva `check_report_destination`: antes de mostrar el banner y de pedir la contraseña, `main` crea y
+  elimina un temporal con un enlace duro en la carpeta de salida (o en su ancestro existente más cercano). Si
+  el destino no admite enlaces duros o no se puede escribir, el programa se detiene con código 1 sin pedir
+  secretos ni generar material. No crea carpetas, no toca el destino y no cubre disco lleno, cuotas ni cambios
+  posteriores. Antes el fallo aparecía al final del flujo, cuando el material ya se había generado.
+- Pruebas: seis métodos nuevos en `test/test_escritura_report.py` (21 en total) para la comprobación previa y su
+  integración en `main`.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en
+  su suite: `dcab57a9af4b1f12a8c132b48a54cfaf7ec75fd9762c322e56e363e0c251aa68`
+  Hash anterior: `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`
+- Documentación: `README.md` y `docs/INSTALACION_LINUX.md`.
+- Evidencia local (Linux, Python 3.10.12): suites de escritura (21 métodos), integral (39) y
+  ejecutor (33) con `OK`. Batería `output/bateria_local_edkna59x`: 29 etapas, 523 métodos unittest, sin
+  fallos, errores, omisiones, fallos esperados ni éxitos inesperados; inventario del núcleo 112/112;
+  54 archivos protegidos con hashes y conjunto conservados; código final 0. No quedaron archivos
+  `.bip39-probe-*`. Ensayo manual con una carpeta sin permiso de escritura: mensaje de error, código 1 y
+  ninguna contraseña solicitada. No prueba un sistema de archivos real sin enlaces duros ni Windows o macOS.
+
 ### Documentación: ejecución de la batería en Windows Server 2025 — 15 de diciembre de 2026
 
 Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
