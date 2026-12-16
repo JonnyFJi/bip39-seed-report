@@ -298,6 +298,11 @@ Requiere un sistema de archivos que admita enlaces duros y una carpeta
 de salida de confianza. Las garantías quedan limitadas a las condiciones
 probadas; no protegen frente a modificaciones hostiles de la ruta padre.
 
+Antes de pedir la contraseña, el programa comprueba que la carpeta de salida
+(o su ancestro existente más cercano) admite enlaces duros: crea y elimina un
+temporal, no crea carpetas ni toca el destino. Si falla, se detiene sin generar
+material. No cubre disco lleno, cuotas ni cambios posteriores.
+
 La entrada oculta exige una terminal interactiva en stdin y stdout.
 El programa rechaza el fallback de getpass que no puede garantizar
 ausencia de eco.
