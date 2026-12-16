@@ -642,5 +642,51 @@ class RegressionIntegral(unittest.TestCase):
                 read.assert_called_once()
                 export.assert_not_called()
 
+    def test_40_mnemonic_whitespace_is_collapsed(self):
+        variants = [
+            PUBLIC_MNEMONIC.replace(" ", "  "),
+            PUBLIC_MNEMONIC.replace(" ", "\t"),
+            PUBLIC_MNEMONIC.replace(" ", "\n"),
+            PUBLIC_MNEMONIC.replace(" ", "\u00a0"),
+            PUBLIC_MNEMONIC.replace(" ", "\u3000"),
+            "  " + PUBLIC_MNEMONIC + " \r\n",
+        ]
+        for value in variants:
+            with self.subTest(value=repr(value)):
+                self.assertEqual(r.validate_mnemonic_text(value), PUBLIC_MNEMONIC)
+                self.assertEqual(r.mnemonic_to_entropy(value)["entropy"], bytes(16))
+                self.assertTrue(r.analizar_indicadores_mnemonic(value)["valid"])
+
+    def test_41_canonical_phrase_keeps_the_seed(self):
+        expected = hashlib.pbkdf2_hmac("sha512", PUBLIC_MNEMONIC.encode(), b"mnemonicTREZOR", 2048)
+        args = arguments(mnemonic=PUBLIC_MNEMONIC.replace(" ", "  "))
+        _, phrase, recovered, mode = r.resolve_input(args)
+        self.assertEqual(phrase, PUBLIC_MNEMONIC)
+        self.assertEqual(mode, "mnemonic")
+        self.assertEqual(r.mnemonic_seed(phrase, "TREZOR"), expected)
+
+    def test_42_last_word_search_tolerates_irregular_whitespace(self):
+        base = " ".join(["abandon"] * 11)
+        clean = r.find_last_word(base)
+        self.assertIn("about", clean)
+        self.assertEqual(r.find_last_word("  " + base.replace(" ", "  ") + "\n"), clean)
+        args = arguments(mnemonic_incomplete=base.replace(" ", "  "))
+        with patch.object(r, "timed_input", return_value="1"):
+            _, phrase, recovered, mode = r.resolve_input(args)
+        self.assertEqual(mode, "mnemonic_incomplete")
+        self.assertEqual(len(phrase.split()), 12)
+        self.assertNotIn("  ", phrase)
+        self.assertTrue(recovered["checksum_valid"])
+
+    def test_43_invalid_mnemonics_are_still_rejected(self):
+        for bad in ("", "   ", PUBLIC_MNEMONIC.upper(),
+                    PUBLIC_MNEMONIC.replace("about", "abandon"),
+                    " ".join(["abandon"] * 13)):
+            with self.subTest(value=repr(bad)):
+                with self.assertRaises(ValueError):
+                    r.validate_mnemonic_text(bad)
+        self.assertFalse(r.analizar_indicadores_mnemonic(PUBLIC_MNEMONIC.upper())["valid"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

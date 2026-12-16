@@ -810,7 +810,9 @@ def entropy_to_mnemonic(entropy):
 
 
 def validate_mnemonic_text(mnemonic):
-    phrase = normalize_text(mnemonic).strip()
+    # Canonicaliza espacios, tabuladores y saltos de línea: mnemonic.check() separa por un
+    # único espacio y rechazaría una mnemonic correcta con separadores irregulares.
+    phrase = " ".join(normalize_text(mnemonic).split())
     words = phrase.split()
     if len(words) not in VALID_WORD_COUNTS:
         raise ValueError("La mnemonic debe tener 12, 15, 18, 21 o 24 palabras.")
@@ -1669,7 +1671,8 @@ def get_secure_input(prompt, allow_empty=False):
 def find_last_word(incomplete_phrase):
     mnemo = Mnemonic("english")
     wordlist = mnemo.wordlist
-    words = incomplete_phrase.strip().split()
+    words = incomplete_phrase.split()
+    base_phrase = " ".join(words)
     if len(words) == 11:
         entropy_bits = 128
     elif len(words) == 23:
@@ -1682,7 +1685,7 @@ def find_last_word(incomplete_phrase):
     print(f"Checksum: {checksum_bits} bits; {2**checksum_bits} valores posibles.")
     print("Ese número no es la cantidad de palabras candidatas.")
     for candidate_word in wordlist:
-        if mnemo.check(incomplete_phrase + " " + candidate_word):
+        if mnemo.check(base_phrase + " " + candidate_word):
             valid_candidates.append(candidate_word)
     return valid_candidates
 
@@ -2006,7 +2009,7 @@ def analizar_indicadores_mnemonic(mnemonic):
     la mnemonic.
     """
     mnemo = Mnemonic("english")
-    phrase = normalize_text(mnemonic.strip())
+    phrase = " ".join(normalize_text(mnemonic).split())
     words = phrase.split()
     word_count = len(words)
 
@@ -2228,7 +2231,7 @@ def resolve_input(args, interactive=False):
         return recovered["entropy"], mnemonic, recovered, "mnemonic"
 
     if args.mnemonic_incomplete:
-        incomplete_phrase = normalize_text(args.mnemonic_incomplete).strip()
+        incomplete_phrase = " ".join(normalize_text(args.mnemonic_incomplete).split())
         candidates = find_last_word(incomplete_phrase)
 
         if not candidates:
