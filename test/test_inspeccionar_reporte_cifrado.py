@@ -110,7 +110,7 @@ class InspectorTests(unittest.TestCase):
             v.verify_plain(plain, self.options)
 
     def test_07_reveal_default_no_never_decrypts(self):
-        with patch("builtins.input", return_value=""), contextlib.redirect_stdout(io.StringIO()):
+        with patch.object(self.backend, "timed_input", return_value=""), contextlib.redirect_stdout(io.StringIO()):
             self.assertFalse(v.reveal_here(self.path, self.options))
         self.backend.read_hidden_secret.assert_not_called()
         self.backend.decrypt_report_content.assert_not_called()
@@ -118,7 +118,7 @@ class InspectorTests(unittest.TestCase):
     def test_08_reveal_requires_yes_and_escapes_controls(self):
         self.backend.decrypt_report_content.return_value = "Offline BIP39 Seed Report\n\x1b]52;FICTICIO\x07\n"
         capture = io.StringIO()
-        with patch("builtins.input", return_value="y"), contextlib.redirect_stdout(capture):
+        with patch.object(self.backend, "timed_input", return_value="y"), contextlib.redirect_stdout(capture):
             self.assertTrue(v.reveal_here(self.path, self.options))
         self.assertNotIn("\x1b", capture.getvalue())
         self.assertNotIn("\x07", capture.getvalue())
@@ -254,12 +254,11 @@ class InspectorTests(unittest.TestCase):
         reveal.assert_called_once_with(self.path, self.options)
 
     def test_24_reveal_declined_returns_to_menu(self):
-        with patch.object(self.backend, "timed_input", side_effect=["3", "q"]) as choose:
-            with patch("builtins.input", return_value="n") as confirm:
-                with contextlib.redirect_stdout(io.StringIO()):
-                    self.assertEqual(v.menu(self.path, self.options), 0)
-        self.assertEqual(choose.call_count, 2)
-        confirm.assert_called_once_with("¿Revelar aquí? [y/N]: ")
+        with patch.object(self.backend, "timed_input", side_effect=["3", "n", "q"]) as choose:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(v.menu(self.path, self.options), 0)
+        self.assertEqual(choose.call_count, 3)
+        choose.assert_any_call("¿Revelar aquí? [y/N]: ", timeout_seconds=360)
         self.backend.read_hidden_secret.assert_not_called()
         self.backend.decrypt_report_content.assert_not_called()
 
@@ -335,11 +334,10 @@ class InspectorTests(unittest.TestCase):
     def test_32_reveal_auth_failure_returns_to_menu(self):
         self.backend.decrypt_report_content.side_effect = ValueError("PRIVADO_FICTICIO")
         capture = io.StringIO()
-        with patch.object(self.backend, "timed_input", side_effect=["3", "q"]) as choose:
-            with patch("builtins.input", return_value="y"):
-                with contextlib.redirect_stdout(capture):
-                    self.assertEqual(v.menu(self.path, self.options), 0)
-        self.assertEqual(choose.call_count, 2)
+        with patch.object(self.backend, "timed_input", side_effect=["3", "y", "q"]) as choose:
+            with contextlib.redirect_stdout(capture):
+                self.assertEqual(v.menu(self.path, self.options), 0)
+        self.assertEqual(choose.call_count, 3)
         self.backend.read_hidden_secret.assert_called_once()
         self.backend.decrypt_report_content.assert_called_once()
         self.assertNotIn("PRIVADO_FICTICIO", capture.getvalue())
@@ -418,7 +416,7 @@ class InspectorTests(unittest.TestCase):
             '{"x":"' + marker + '","x":"otro"}'
         )
         capture = io.StringIO()
-        with patch("builtins.input", return_value="y"):
+        with patch.object(self.backend, "timed_input", return_value="y"):
             with contextlib.redirect_stdout(capture):
                 with self.assertRaises(v.InspectionError):
                     v.reveal_here(self.path, self.options)
@@ -960,6 +958,32 @@ class InspectorTests(unittest.TestCase):
                     finally:
                         for directory in allocated:
                             directory.cleanup()
+
+    def test_69_reveal_confirmation_times_out_without_decrypting(self):
+        capture = io.StringIO()
+        with patch.object(self.backend, "timed_input", side_effect=TimeoutError):
+            with contextlib.redirect_stdout(capture):
+                self.assertFalse(v.reveal_here(self.path, self.options))
+        self.assertIn("Tiempo de confirmación agotado", capture.getvalue())
+        self.backend.read_hidden_secret.assert_not_called()
+        self.backend.decrypt_report_content.assert_not_called()
+
+    def test_70_reveal_confirmation_uses_the_timed_reader_only(self):
+        with patch.object(self.backend, "timed_input", return_value="n") as confirm:
+            with patch("builtins.input") as unlimited:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    self.assertFalse(v.reveal_here(self.path, self.options))
+        confirm.assert_called_once_with("¿Revelar aquí? [y/N]: ", timeout_seconds=360)
+        unlimited.assert_not_called()
+        self.backend.read_hidden_secret.assert_not_called()
+
+    def test_71_reveal_without_confirmation_does_not_read_the_prompt(self):
+        self.backend.decrypt_report_content.return_value = "Offline BIP39 Seed Report\nDATO_FICTICIO\n"
+        capture = io.StringIO()
+        with contextlib.redirect_stdout(capture):
+            self.assertTrue(v.reveal_here(self.path, self.options, confirm=False))
+        self.backend.timed_input.assert_not_called()
+        self.assertIn("DATO_FICTICIO", capture.getvalue())
 
 
 EXT_ZPRV = 'zprvAdG4iTXWBoARxkkzNpNh8r6Qag3irQB8PzEMkAFeTRXxHpbF9z4QgEvBRmfvqWvGp42t42nvgGpNgYSJA9iefm1yYNZKEm7z6qUWCroSQnE'

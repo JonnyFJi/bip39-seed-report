@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Corrección: entorno mínimo del asistente de runtimes y plazo en el inspector — 17 de diciembre de 2026
+
+Cambio de herramientas auxiliares, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los reportes,
+las dependencias ni los proveedores. No constituye una release formal ni una auditoría independiente.
+
+- `preparar_runtimes_entropy.py` lanzaba `java`, `javac` y `node` con el entorno heredado, a diferencia del ejecutor
+  de entropía y de `inspect_java_entropy.py`/`inspect_node_entropy.py`. Variables como `JAVA_TOOL_OPTIONS`,
+  `JDK_JAVAC_OPTIONS` o `NODE_OPTIONS` podían alterar la consulta de versiones o la compilación de las clases Java
+  que luego ejecuta el generador. Ahora se usa el mismo entorno mínimo (`PATH`, `LANG`, `LC_ALL`).
+- Inspector, opción 3: la confirmación «¿Revelar aquí?» usaba `input()` sin plazo. Ahora usa `timed_input` con el plazo
+  de 360 segundos y, al agotarse, cancela sin descifrar. La pausa final de la opción 5 (esperar el cierre del editor
+  externo) sigue sin plazo a propósito y queda documentada en `SECURITY.md`.
+- Pruebas: tres métodos nuevos en `test/test_preparar_runtimes_entropy.py` (25 en total) y tres en
+  `test/test_inspeccionar_reporte_cifrado.py`; cinco pruebas existentes del inspector (07, 08, 24, 32 y 42) se
+  adaptan a la lectura temporizada.
+- Documentación: `SECURITY.md`.
+- Evidencia local (Linux, Python 3.10.12): suites del asistente de runtimes (25 métodos) e inspector (71) con `OK`.
+  Batería `output/bateria_local_4edi1oym`: 29 etapas, 539 métodos unittest, sin fallos, errores, omisiones, fallos
+  esperados ni éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
+  Ensayo manual sin secretos: con `JAVA_TOOL_OPTIONS` y `NODE_OPTIONS` definidas, `preparar_runtimes_entropy.py`
+  informa la versión real de Java, sin «Picked up», y termina con código 0.
+
 ### Corrección: alcance de --show-all y salida a una carpeta — 17 de diciembre de 2026
 
 Cambio funcional menor del núcleo, sin cambios en el formato de los reportes, las dependencias ni los

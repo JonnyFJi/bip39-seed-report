@@ -56,6 +56,15 @@ VERSION_TIMEOUT = 10
 COMPILE_TIMEOUT = 120
 
 
+def clean_environment():
+    """Entorno mínimo para lanzar runtimes, como el ejecutor de entropía y los inspectores.
+
+    Evita que JAVA_TOOL_OPTIONS, _JAVA_OPTIONS, JDK_JAVAC_OPTIONS, NODE_OPTIONS u otras
+    variables heredadas alteren la consulta de versiones o la compilación de las clases Java.
+    """
+    return {"PATH": os.defpath, "LANG": "C", "LC_ALL": "C"}
+
+
 @dataclass(frozen=True)
 class RuntimeConfig:
     root: Path
@@ -120,6 +129,7 @@ def query_version(path, flag):
             text=True,
             timeout=VERSION_TIMEOUT,
             stdin=subprocess.DEVNULL,
+            env=clean_environment(),
         )
     except (OSError, subprocess.SubprocessError) as error:
         return None, f"no se pudo ejecutar: {error}"
@@ -284,7 +294,8 @@ def compile_java(config, out, runner=subprocess.run):
         print(f"  {line}", file=out)
     try:
         done = runner(command, cwd=config.root, capture_output=True, text=True,
-                      timeout=COMPILE_TIMEOUT, stdin=subprocess.DEVNULL)
+                      timeout=COMPILE_TIMEOUT, stdin=subprocess.DEVNULL,
+                      env=clean_environment())
     except (OSError, subprocess.SubprocessError) as error:
         shutil.rmtree(temp_dir, ignore_errors=True)
         print(f"La compilación no pudo ejecutarse: {error}", file=out)
