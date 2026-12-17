@@ -77,6 +77,10 @@ válido `entropy_helpers.sha256`, la operación se detiene. El manifiesto y el r
 carpeta del proyecto, junto a lo que protegen: detectan cambios accidentales o posteriores, no
 protegen frente a quien pueda escribir en esa carpeta, y la comprobación previa no elimina la
 carrera entre verificar y ejecutar. Los binarios de Java y Node no se fijan por hash.
+El registro de las clases guarda además el hash de `JavaEntropyProvider.java` con que se compilaron
+(`preparar_runtimes_entropy.py --compilar`) o con que se registraron (`entropy_integrity.py --registrar-clases`,
+que declara que las clases corresponden a la fuente actual); si no coincide con el manifiesto, el proveedor
+Java se omite hasta recompilar y registrar de nuevo. Un registro anterior sin ese dato sigue siendo válido.
 
 `entropy_generation` está dentro del contenido privado cifrado. Su
 autenticación protege contra alteración no autorizada del reporte bajo

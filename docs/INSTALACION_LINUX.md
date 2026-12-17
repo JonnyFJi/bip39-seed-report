@@ -526,8 +526,9 @@ se necesita una comparación específica adicional.
 
 ### Registrar las clases compiladas
 
-Tras compilar (o si ya tiene `build/entropy_java` compilada), registre sus hashes para que cada
-generación redundante pueda verificarlas:
+El asistente (`"$PY" preparar_runtimes_entropy.py --compilar`) registra los hashes al compilar. Si compiló a mano
+o ya tiene `build/entropy_java` compilada, regístrelos con este comando para que cada generación
+redundante pueda verificarlas:
 
 ```
 "$PY" entropy_integrity.py --registrar-clases

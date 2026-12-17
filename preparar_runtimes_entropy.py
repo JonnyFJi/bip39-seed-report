@@ -7,10 +7,10 @@ Uso desde la raíz del proyecto:
     python3 preparar_runtimes_entropy.py --compilar  # asistente opcional
 
 Sin opciones no modifica nada: comprueba fuentes, Java, javac, Node, las
-clases Java compiladas y la construcción de los comandos efectivos, e indica
-cómo continuar. Con --compilar compila las dos fuentes Java con el mismo
+clases Java compiladas, la construcción de los comandos efectivos y la
+integridad de los auxiliares por proveedor, e indica cómo continuar. Con --compilar compila las dos fuentes Java con el mismo
 comando de la guía (docs/INSTALACION_LINUX.md), sin sobrescribir compilados
-existentes. No instala runtimes, no usa la red y no usa sudo.
+existentes, y registra sus hashes. No instala runtimes, no usa la red y no usa sudo.
 
 Códigos de salida: 0 listo; 1 error o compilación detenida; 3 preparación
 incompleta.
@@ -116,6 +116,27 @@ def config_from_project(root):
     return config, all_config.build_all_provider_commands
 
 
+def integrity_from_project(root):
+    """Devuelve una función que lista los proveedores omitidos por la comprobación de integridad."""
+    root = Path(root)
+    added = str(root)
+    sys.path.insert(0, added)
+    try:
+        import entropy_all_config as all_config
+    except Exception as error:
+        raise ConfigError(f"No se pudo leer la configuración: {error}") from error
+    finally:
+        try:
+            sys.path.remove(added)
+        except ValueError:
+            pass
+
+    def check():
+        return all_config.build_checked_provider_commands()[1]
+
+    return check
+
+
 def executable_ok(path):
     path = Path(path)
     return path.is_file() and os.access(path, os.X_OK)
@@ -176,7 +197,7 @@ def runtime_check(ident, title, path, flag, label):
     return Check(ident, title, "OK", f"{version} ({path})")
 
 
-def run_checks(config, build_commands=None):
+def run_checks(config, build_commands=None, integrity=None):
     checks = []
     missing = [rel for rel in REQUIRED_FILES if not (config.root / rel).is_file()]
     checks.append(
@@ -223,6 +244,27 @@ def run_checks(config, build_commands=None):
     else:
         checks.append(Check("R6", "Comandos efectivos", "OMITIDO",
                             "se evalúan cuando las comprobaciones anteriores están en OK"))
+    if integrity is not None:
+        title = "Integridad de auxiliares"
+        if not all(c.state == "OK" for c in checks):
+            checks.append(Check("R7", title, "OMITIDO",
+                                "se evalúa cuando las comprobaciones anteriores están en OK"))
+        else:
+            try:
+                notices = integrity()
+            except Exception as error:
+                checks.append(Check("R7", title, "FALTA", str(error),
+                                    "Revise entropy_helpers.sha256 y los auxiliares de la revisión."))
+            else:
+                if notices:
+                    checks.append(Check(
+                        "R7", title, "FALTA",
+                        "; ".join(f"{provider}: {reason}" for provider, reason in notices),
+                        "los proveedores indicados se omitirán con aviso al generar; corrija la causa "
+                        "(para clases ya compiladas: python3 entropy_integrity.py --registrar-clases).",
+                    ))
+                else:
+                    checks.append(Check("R7", title, "OK", "todos los proveedores habilitados verificados"))
     return checks
 
 
@@ -308,6 +350,22 @@ def compile_java(config, out, runner=subprocess.run):
             print(f"  {line}", file=out)
         return EXIT_ERROR
     try:
+        import entropy_integrity
+
+        entropy_integrity.write_class_record(
+            temp_dir,
+            sources={
+                entropy_integrity.JAVA_SOURCE: entropy_integrity.file_sha256(
+                    config.root / entropy_integrity.JAVA_SOURCE,
+                    entropy_integrity.MAX_SOURCE_BYTES,
+                )
+            },
+        )
+    except (ImportError, OSError, ValueError) as error:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+        print(f"No se pudo registrar los hashes de las clases: {error}", file=out)
+        return EXIT_ERROR
+    try:
         os.rename(temp_dir, config.class_dir)
     except OSError as error:
         shutil.rmtree(temp_dir, ignore_errors=True)
@@ -316,17 +374,20 @@ def compile_java(config, out, runner=subprocess.run):
     print("Compilación terminada con código 0. Hashes locales (no se exige igualar los históricos):", file=out)
     for name in CLASS_NAMES:
         print(f"  {sha256(config.class_dir / name)}  {relative_class_dir(config)}/{name}", file=out)
+    print(f"Registro de hashes de las clases: {relative_class_dir(config)}/"
+          f"{entropy_integrity.CLASS_RECORD_NAME}", file=out)
     return EXIT_READY
 
 
-def run(config, *, compilar=False, build_commands=None, out=None, runner=subprocess.run):
+def run(config, *, compilar=False, build_commands=None, integrity=None, out=None,
+        runner=subprocess.run):
     out = sys.stdout if out is None else out
     if compilar:
         code = compile_java(config, out, runner=runner)
         if code != EXIT_READY:
             return code
         print(file=out)
-    checks = run_checks(config, build_commands)
+    checks = run_checks(config, build_commands, integrity)
     report(checks, config, out)
     return EXIT_READY if all(c.state == "OK" for c in checks) else EXIT_INCOMPLETE
 
@@ -341,10 +402,11 @@ def main(argv=None):
     sys.dont_write_bytecode = True
     try:
         config, build_commands = config_from_project(ROOT)
+        integrity = integrity_from_project(ROOT)
     except ConfigError as error:
         print(error, file=sys.stderr)
         return EXIT_ERROR
-    return run(config, compilar=args.compilar, build_commands=build_commands)
+    return run(config, compilar=args.compilar, build_commands=build_commands, integrity=integrity)
 
 
 if __name__ == "__main__":

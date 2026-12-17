@@ -345,5 +345,95 @@ class CleanEnvironmentTests(unittest.TestCase):
         self.assertNotEqual(prep.clean_environment()["PATH"], "modificado")
 
 
+class IntegrityIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def run_with(self, env, integrity):
+        out = io.StringIO()
+        code = prep.run(env.config, out=out, build_commands=env.commands, integrity=integrity)
+        return code, out.getvalue()
+
+    def test_26_compilation_registers_class_and_source_hashes(self):
+        import entropy_integrity as integrity
+
+        env = Environment(self.tmp.name)
+        code, text = execute(env, compilar=True)
+        self.assertEqual(code, prep.EXIT_READY)
+
+        record = env.config.class_dir / integrity.CLASS_RECORD_NAME
+        entries = integrity.parse_hash_file(record.read_text(encoding="ascii"))
+
+        for name in prep.CLASS_NAMES:
+            self.assertEqual(entries[name], prep.sha256(env.config.class_dir / name))
+
+        source = prep.sha256(env.root / integrity.JAVA_SOURCE)
+        self.assertEqual(entries[integrity.JAVA_SOURCE], source)
+        self.assertIsNone(integrity.class_problem(env.config.class_dir, source))
+        self.assertIn("Registro de hashes de las clases", text)
+
+    def test_27_failed_registration_publishes_nothing(self):
+        env = Environment(self.tmp.name)
+
+        with patch("entropy_integrity.write_class_record", side_effect=OSError("simulado")):
+            code, text = execute(env, compilar=True)
+
+        self.assertEqual(code, prep.EXIT_ERROR)
+        self.assertIn("No se pudo registrar los hashes", text)
+        self.assertFalse(env.config.class_dir.exists())
+        self.assertEqual(list(env.config.class_dir.parent.iterdir()), [])
+
+    def test_28_integrity_ok_is_reported_as_ready(self):
+        env = Environment(self.tmp.name, with_classes=True)
+        code, text = self.run_with(env, lambda: [])
+
+        self.assertEqual(code, prep.EXIT_READY)
+        self.assertIn("[OK] R7", text)
+        self.assertIn("LISTO", text)
+
+    def test_29_omitted_providers_are_reported_as_incomplete(self):
+        env = Environment(self.tmp.name, with_classes=True)
+        code, text = self.run_with(env, lambda: [("java_secure_random", "sin registro de prueba")])
+
+        self.assertEqual(code, prep.EXIT_INCOMPLETE)
+        self.assertIn("[FALTA] R7", text)
+        self.assertIn("java_secure_random: sin registro de prueba", text)
+        self.assertIn("--registrar-clases", text)
+        self.assertNotIn("LISTO", text)
+
+    def test_30_integrity_configuration_error_is_reported(self):
+        env = Environment(self.tmp.name, with_classes=True)
+
+        def failing():
+            raise ValueError("manifiesto de prueba invalido")
+
+        code, text = self.run_with(env, failing)
+
+        self.assertEqual(code, prep.EXIT_INCOMPLETE)
+        self.assertIn("[FALTA] R7", text)
+        self.assertIn("manifiesto de prueba invalido", text)
+
+    def test_31_integrity_is_not_evaluated_when_previous_checks_fail(self):
+        env = Environment(self.tmp.name)
+        called = []
+
+        code, text = self.run_with(env, lambda: called.append(1) or [])
+
+        self.assertEqual(code, prep.EXIT_INCOMPLETE)
+        self.assertIn("[OMITIDO] R7", text)
+        self.assertEqual(called, [])
+
+    def test_32_without_integrity_the_report_is_unchanged(self):
+        env = Environment(self.tmp.name, with_classes=True)
+        code, text = execute(env)
+
+        self.assertEqual(code, prep.EXIT_READY)
+        self.assertNotIn("R7", text)
+
+    def test_33_project_integrity_callable_is_available(self):
+        self.assertTrue(callable(prep.integrity_from_project(ROOT)))
+
+
 if __name__ == "__main__":
     unittest.main()
