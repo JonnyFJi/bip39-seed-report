@@ -85,7 +85,7 @@ public final class JavaEntropyProvider {
                 random.getProvider().getName()
             )
         ) {
-            return EXIT_PROTOCOL;
+            return EXIT_UNAVAILABLE;
         }
 
         byte[] data = new byte[CONTRIBUTION_BYTES];

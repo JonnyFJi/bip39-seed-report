@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Corrección: un desajuste de runtime cuenta como proveedor no disponible — 17 de diciembre de 2026
+
+Cambio de los auxiliares de entropía, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los
+reportes, las dependencias ni la política de selección. No constituye una release formal ni una auditoría
+independiente.
+
+- Decisión: no se conoce la configuración de los equipos donde se ejecute el programa ni las futuras versiones
+  de Java y Node. Un desajuste del perfil del runtime ya no detiene la generación: el proveedor se registra como
+  no disponible y la política continúa con los demás, con aviso. Antes terminaba como error de protocolo y
+  detenía la operación.
+- `webcrypto_provider.cjs`: versión de Node y de OpenSSL, plataforma, arquitectura y modo FIPS distintos de los
+  esperados terminan con el código 11 (no disponible). Las opciones del runtime (`execArgv`), las tuberías y los
+  argumentos siguen terminando con el 12 (protocolo) y detienen la operación.
+- `JavaEntropyProvider.java`: un algoritmo o proveedor fuerte distinto de `NativePRNGBlocking`/`SUN` termina con
+  `EXIT_UNAVAILABLE` (11). Los argumentos inválidos y las salidas que no son tuberías siguen siendo protocolo.
+- Las clases Java compiladas deben regenerarse tras este cambio (fuente modificada).
+- Pruebas: la prueba de cambio de perfil de Web Crypto y las dos de cambio de algoritmo de Java pasan a esperar
+  «no disponible» y la continuación con los demás proveedores; dos pruebas nuevas fijan que los errores de
+  protocolo siguen siendo críticos. La unidad JavaScript conserva sus 14 comprobaciones.
+- Documentación: `SECURITY.md` y `test/README.md`.
+- Evidencia local (Linux, Python 3.10.12): clases Java regeneradas con `preparar_runtimes_entropy.py --compilar`
+  (código 0; `JavaEntropyProbe.class` `46f002e8…bc0f`, `JavaEntropyProvider.class` `8a08aadb…0277`). Unidad
+  JavaScript con 14 comprobaciones; suites de Web Crypto (14 métodos) y del proveedor Java (11) con `OK`. Batería
+  `output/bateria_local_tfc_tdab`: 29 etapas, 541 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni
+  éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
+
 ### Corrección: entorno mínimo del asistente de runtimes y plazo en el inspector — 17 de diciembre de 2026
 
 Cambio de herramientas auxiliares, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los reportes,

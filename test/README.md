@@ -363,7 +363,9 @@ El proveedor Web Crypto ensayado exige Node v24.22.2, OpenSSL 3.5.9,
 Linux x64, execArgv vacío y getFips() igual a 0, además de su protocolo
 de pipes. Son condiciones de esa implementación, no una recomendación
 universal de versiones ni una certificación. Otro runtime puede ser
-rechazado aunque disponga de Web Crypto.
+rechazado aunque disponga de Web Crypto. Cuando el runtime no cumple esas condiciones,
+el proveedor se informa como no disponible y la política continúa con los demás, con un
+aviso; las violaciones de protocolo siguen deteniendo la operación.
 
 La preparación completa se describe en la
 [guía Linux](../docs/INSTALACION_LINUX.md#preparación-adicional-de-runtimes-para-entropy)
