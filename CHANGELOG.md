@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Corrección: alcance de --show-all y salida a una carpeta — 17 de diciembre de 2026
+
+Cambio funcional menor del núcleo, sin cambios en el formato de los reportes, las dependencias ni los
+proveedores. No constituye una release formal ni una auditoría independiente.
+
+- `--show-all`: el comportamiento no cambia. Con seed BIP32 directa o clave extendida la vista de terminal
+  sigue siendo compacta (el material privado queda solo en el reporte cifrado), pero la ayuda y el aviso de
+  `main` prometían revelar secretos. Se corrigen el texto de `--help`, el aviso y la documentación
+  (`SECURITY.md`, `README.md`).
+- `-o` apuntando a una carpeta existente: antes el exportador publicaba `<carpeta>_001` junto a ella con éxito
+  aparente. Ahora `check_report_destination` y `_write_report_payload` lanzan `IsADirectoryError`, y `main`
+  se detiene con código 1 antes de pedir secretos.
+- Pruebas: seis métodos nuevos en `test/test_escritura_report.py` (27 en total).
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en
+  su suite: `1504b8ef4d9e5ef11702673261e7b351742b631b08eb33db8a6bde395a8e2ce1`
+  Hash anterior: `0dbfeddae31dafc082166773feadc9ba2d4c26dd01ac75b28ec908ebc27c8935`
+- Documentación: `SECURITY.md`, `README.md` y fecha del historial de hashes en `docs/INSTALACION_LINUX.md`.
+- Evidencia local (Linux, Python 3.10.12): suites de escritura (27 métodos) y ejecutor (33) con `OK`. Batería
+  `output/bateria_local_51gxh5vo`: 29 etapas, 533 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni
+  éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0. Ensayos
+  manuales sin secretos: `-o` a una carpeta existente se detiene con código 1 antes de pedir la contraseña, y la
+  ayuda de `--show-all` indica su alcance.
+
 ### Corrección: mnemonic con separadores irregulares — 16 de diciembre de 2026
 
 Cambio funcional menor del núcleo, sin cambios en el formato de los reportes, las dependencias ni los

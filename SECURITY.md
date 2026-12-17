@@ -211,6 +211,9 @@ hostiles de la ruta padre.
 La terminal compacta reduce información visible, pero no proporciona
 anonimato: direcciones y claves públicas extendidas permanecen visibles.
 --show-all revela material privado y solo debe utilizarse con datos ficticios.
+Solo afecta a la vista de terminal del recorrido BIP39: con seed BIP32 directa o
+clave extendida la vista sigue compacta y el material privado queda únicamente
+en el reporte cifrado.
 Reducir mensajes no desactiva validaciones, errores ni decisiones.
 
 report_notices conserva advertencias dentro del contenido privado cifrado.
