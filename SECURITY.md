@@ -230,6 +230,9 @@ No verifica independientemente todas las derivaciones.
 Las opciones 2 y 3 muestran contenido privado. La segunda utiliza
 una ventana dedicada; la tercera exige confirmación y utiliza la
 terminal actual. Un fallo de ventana no activa una revelación alternativa.
+La confirmación de la opción 3 tiene el mismo plazo de 360 segundos y, al
+agotarse, cancela sin descifrar. La pausa final de la opción 5, que espera el
+cierre del editor externo, es la única lectura del inspector sin plazo.
 
 Cada selección del menú tiene un plazo de 360 segundos. No es un
 timeout de contraseñas ni un límite de lectura del visor.

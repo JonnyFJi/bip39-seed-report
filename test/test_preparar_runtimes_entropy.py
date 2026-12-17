@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -284,6 +285,64 @@ class ProjectConfigurationTests(unittest.TestCase):
         for fragment in ("-encoding UTF-8", "--release 11", "-proc:none", "-d build/entropy_java",
                          "JavaEntropyProbe.java", "JavaEntropyProvider.java"):
             self.assertIn(fragment, guide)
+
+
+ENV_DUMP = (
+    "import json, os, pathlib\n"
+    "pathlib.Path(__file__).with_name('%(name)s').write_text(json.dumps(sorted(os.environ)))\n"
+)
+HOSTILE_VARIABLES = (
+    "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JDK_JAVAC_OPTIONS",
+    "NODE_OPTIONS", "CLASSPATH",
+)
+
+
+class CleanEnvironmentTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def hostile(self):
+        return patch.dict(os.environ, {name: "-Dficticio" for name in HOSTILE_VARIABLES})
+
+    def seen(self, tool, name):
+        return json.loads((Path(tool).parent / name).read_text(encoding="utf-8"))
+
+    def test_23_version_queries_do_not_inherit_runtime_options(self):
+        env = Environment(self.tmp.name, with_classes=True)
+        make_tool(env.config.java, ENV_DUMP % {"name": "java_env.json"} + JAVA_BODY)
+        make_tool(env.config.node, ENV_DUMP % {"name": "node_env.json"} + NODE_BODY)
+        with self.hostile():
+            code, text = execute(env)
+        self.assertEqual(code, prep.EXIT_READY)
+        self.assertNotIn("Picked up", text)
+        for tool, name in ((env.config.java, "java_env.json"), (env.config.node, "node_env.json")):
+            names = self.seen(tool, name)
+            self.assertIn("PATH", names)
+            for hostile in HOSTILE_VARIABLES:
+                self.assertNotIn(hostile, names)
+
+    def test_24_compilation_does_not_inherit_compiler_options(self):
+        env = Environment(self.tmp.name)
+        dump = (
+            "import json as _j, os as _o, pathlib as _p, sys as _s\n"
+            "if '-d' in _s.argv:\n"
+            "    _p.Path(__file__).with_name('javac_env.json').write_text(_j.dumps(sorted(_o.environ)))\n"
+        )
+        make_tool(env.config.javac, dump + JAVAC_BODY % {"fail": "False"})
+        with self.hostile():
+            code, text = execute(env, compilar=True)
+        self.assertEqual(code, prep.EXIT_READY)
+        names = self.seen(env.config.javac, "javac_env.json")
+        self.assertIn("PATH", names)
+        for hostile in HOSTILE_VARIABLES:
+            self.assertNotIn(hostile, names)
+
+    def test_25_clean_environment_is_minimal_and_fresh(self):
+        first = prep.clean_environment()
+        self.assertEqual(set(first), {"PATH", "LANG", "LC_ALL"})
+        first["PATH"] = "modificado"
+        self.assertNotEqual(prep.clean_environment()["PATH"], "modificado")
 
 
 if __name__ == "__main__":

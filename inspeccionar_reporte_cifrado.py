@@ -290,9 +290,18 @@ def verify_plain(plain, options):
 
 def reveal_here(path, options, *, confirm=True):
     print("ATENCIÓN: mostrará secretos y pueden quedar en scrollback o grabaciones.")
-    if confirm and input("¿Revelar aquí? [y/N]: ").strip().lower() != "y":
-        print("Revelación cancelada.")
-        return False
+    if confirm:
+        try:
+            answer = report.timed_input(
+                "¿Revelar aquí? [y/N]: ",
+                timeout_seconds=report.DEFAULT_DECISION_TIMEOUT_SECONDS,
+            )
+        except report.InputTimeoutError:
+            print("Tiempo de confirmación agotado. No se ha descifrado el reporte.")
+            return False
+        if answer.strip().lower() != "y":
+            print("Revelación cancelada.")
+            return False
     plain = read_plain(path)
     try:
         parse_plain(plain, options.format)
