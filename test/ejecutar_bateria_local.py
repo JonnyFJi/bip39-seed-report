@@ -48,6 +48,7 @@ STAGES.append(("26_legacy_bip32", "test/test_legacy_bip32_report.py", []))
 STAGES.append(("27_lectura_temporizada", "test/test_lectura_temporizada.py", []))
 STAGES.append(("28_preparar_runtimes", "test/test_preparar_runtimes_entropy.py", []))
 STAGES.append(("29_passphrase_generada", "test/test_passphrase_generada.py", []))
+STAGES.append(("30_integridad_auxiliares", "test/test_integridad_auxiliares.py", []))
 
 PROTECTED_FILES = (
     "bip39_seed_report.py",

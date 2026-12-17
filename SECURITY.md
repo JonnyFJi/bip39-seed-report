@@ -68,6 +68,16 @@ esperado, el proveedor se registra como no disponible y la política continúa c
 aviso. Los errores de protocolo (argumentos, opciones del runtime o salida que no es una tubería)
 siguen deteniendo la operación.
 
+Antes de cada generación redundante se comprueba, proveedor por proveedor, que los auxiliares
+coincidan con los hashes de `entropy_helpers.sha256` (versionado) y, para Java, con el registro
+local de las clases compiladas (`build/entropy_java/classes.sha256`), y que Java (11 o posterior)
+y Node respondan a su consulta de versión. Un proveedor que no pasa la comprobación no se ejecuta:
+se registra como no disponible y la política continúa con los demás, con aviso. Si falta o no es
+válido `entropy_helpers.sha256`, la operación se detiene. El manifiesto y el registro están en la
+carpeta del proyecto, junto a lo que protegen: detectan cambios accidentales o posteriores, no
+protegen frente a quien pueda escribir en esa carpeta, y la comprobación previa no elimina la
+carrera entre verificar y ejecutar. Los binarios de Java y Node no se fijan por hash.
+
 `entropy_generation` está dentro del contenido privado cifrado. Su
 autenticación protege contra alteración no autorizada del reporte bajo
 las condiciones del contenedor; no verifica de forma externa el origen,
