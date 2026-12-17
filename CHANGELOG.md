@@ -20,6 +20,10 @@ independiente.
 - Pruebas: 3 métodos nuevos en `test/test_entropy_coordinator.py`, 4 en `test/test_integridad_auxiliares.py` (36) y 2 en
   `test/test_preparar_runtimes_entropy.py` (35).
 - Documentación: `SECURITY.md`.
+- Evidencia local (Linux, Python 3.10.12): suites del coordinador (16 métodos), de integridad (36), del asistente (35),
+  de integración de entropía (14) y del ejecutor de procesos (18) con `OK`. Batería
+  `output/bateria_local_ekm6v79h`: 30 etapas, 590 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni
+  éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
 
 ### El asistente de runtimes registra y comprueba la integridad — 17 de diciembre de 2026
 
