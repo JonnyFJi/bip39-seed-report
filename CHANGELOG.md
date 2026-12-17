@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### El asistente de runtimes registra y comprueba la integridad — 17 de diciembre de 2026
+
+Cambio de herramientas auxiliares, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los
+reportes, las dependencias ni la política de selección. No constituye una release formal ni una auditoría
+independiente.
+
+- `preparar_runtimes_entropy.py --compilar` escribe `build/entropy_java/classes.sha256` con los hashes de las dos
+  clases y el de `JavaEntropyProvider.java` con que se compilaron. Si el registro no se puede escribir, no se
+  publican las clases.
+- Nueva comprobación R7 (integridad de auxiliares por proveedor) en el asistente: informa los proveedores que se
+  omitirían y cómo corregirlo.
+- `entropy_integrity.py`: si el registro incluye el hash de la fuente y no coincide con el manifiesto, el proveedor
+  Java se omite hasta recompilar y registrar de nuevo. Un registro anterior sin ese dato sigue siendo válido;
+  `--registrar-clases` lo escribe con el hash de la fuente actual (declara que las clases le corresponden).
+- Pruebas: 5 métodos nuevos en `test/test_integridad_auxiliares.py` (32) y 8 en
+  `test/test_preparar_runtimes_entropy.py` (33).
+- Documentación: `SECURITY.md`, `docs/INSTALACION_LINUX.md`, `README.md`.
+- Evidencia local (Linux, Python 3.10.12): el asistente informó R1 a R7 en `[OK]` y `LISTO` (código 0). Recompilación
+  con `--compilar` (código 0): `JavaEntropyProbe.class` `46f002e8…bc0f` y `JavaEntropyProvider.class` `8a08aadb…0277`,
+  iguales a las anteriores; `classes.sha256` con las dos clases y la fuente `JavaEntropyProvider.java`
+  (`4c5ad725…70fd`, igual a la del manifiesto); `entropy_integrity.py --verificar` con los cuatro proveedores en
+  `[OK]`. Suites de integridad (32 métodos) y del asistente (33) con `OK`. Batería
+  `output/bateria_local_vo8gpo9_`: 30 etapas, 581 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni
+  éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
+
 ### Integridad de los auxiliares de entropía por proveedor — 17 de diciembre de 2026
 
 Cambio de la preparación de la generación redundante, sin cambios en el núcleo (su SHA-256 no cambia), en el

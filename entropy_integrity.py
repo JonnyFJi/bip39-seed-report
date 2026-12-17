@@ -25,6 +25,7 @@ MANIFEST_NAME = "entropy_helpers.sha256"
 CLASS_RECORD_NAME = "classes.sha256"
 PROVIDER_CLASS = "JavaEntropyProvider.class"
 PROBE_CLASS = "JavaEntropyProbe.class"
+JAVA_SOURCE = "entropy_helpers/JavaEntropyProvider.java"
 
 MIN_JAVA_MAJOR = 11
 MAX_SOURCE_BYTES = 1048576
@@ -237,7 +238,7 @@ def class_record_path(class_dir):
     return pathlib.Path(class_dir) / CLASS_RECORD_NAME
 
 
-def class_problem(class_dir):
+def class_problem(class_dir, expected_source=None):
     record = class_record_path(class_dir)
 
     if not (record.exists() or record.is_symlink()):
@@ -277,11 +278,27 @@ def class_problem(class_dir):
             + " no coincide con el registro de las clases"
         )
 
+    recorded = entries.get(JAVA_SOURCE)
+
+    if (
+        expected_source is not None
+        and recorded is not None
+        and recorded != expected_source
+    ):
+        return (
+            "las clases se compilaron de otra version de "
+            + JAVA_SOURCE
+            + "; recompile y registre de nuevo"
+        )
+
     return None
 
 
-def write_class_record(class_dir):
-    """Registra los hashes de las clases; no sobrescribe un registro."""
+def write_class_record(class_dir, sources=None):
+    """Registra los hashes de las clases; no sobrescribe un registro.
+
+    sources: hashes de las fuentes con que se compilaron (nombre -> sha256).
+    """
 
     class_dir = pathlib.Path(class_dir)
     entries = {}
@@ -295,10 +312,14 @@ def write_class_record(class_dir):
     if PROVIDER_CLASS not in entries:
         raise OSError("Falta " + PROVIDER_CLASS + ".")
 
+    entries.update(sources or {})
+
     text = "".join(
         entries[name] + "  " + name + "\n"
         for name in sorted(entries)
     )
+
+    parse_hash_file(text)
 
     flags = (
         os.O_WRONLY
@@ -435,7 +456,7 @@ def check_commands(
 
         if reason is None and provider_id == "java_secure_random":
             reason = (
-                class_problem(class_dir)
+                class_problem(class_dir, manifest.get(JAVA_SOURCE))
                 or probe_java(java_executable, runner)
             )
 
@@ -494,7 +515,15 @@ def main(argv=None):
         from entropy_java_config import CLASS_DIRECTORY
 
         try:
-            entries = write_class_record(CLASS_DIRECTORY)
+            entries = write_class_record(
+                CLASS_DIRECTORY,
+                sources={
+                    JAVA_SOURCE: file_sha256(
+                        ROOT / JAVA_SOURCE,
+                        MAX_SOURCE_BYTES,
+                    )
+                },
+            )
 
         except FileExistsError:
             print(

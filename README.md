@@ -736,6 +736,13 @@ comandos conjuntos puede detenerse con
 aportaciones. Este mensaje también puede aparecer con Java instalado.
 No significa que se haya intentado y rechazado una aportación Java.
 
+Antes de cada generación redundante se comprueba, proveedor por proveedor, la integridad de los
+auxiliares (`entropy_helpers.sha256`, versionado) y de las clases Java compiladas
+(`build/entropy_java/classes.sha256`, creado por `preparar_runtimes_entropy.py --compilar` o por
+`entropy_integrity.py --registrar-clases`). Un proveedor que no la pasa se omite con aviso y la política
+continúa con los demás; si el manifiesto falta o no es válido, la operación se detiene. Detalle y límites:
+`SECURITY.md`.
+
 Para comprobar esta preparación sin modificar nada, ejecutar desde la raíz
 del proyecto, con `PY` definido:
 

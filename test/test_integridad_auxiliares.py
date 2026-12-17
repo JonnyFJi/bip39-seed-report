@@ -467,5 +467,69 @@ class CommandLineTests(unittest.TestCase):
             self.assertIn(option, done.stdout)
 
 
+class RecordedSourceTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.project = Project(self.tmp.name)
+        self.source = integrity.read_manifest(self.project.root)[integrity.JAVA_SOURCE]
+        self.record = integrity.class_record_path(self.project.class_dir)
+
+    def register(self, source_hash):
+        self.record.unlink()
+
+        return integrity.write_class_record(
+            self.project.class_dir,
+            sources={integrity.JAVA_SOURCE: source_hash},
+        )
+
+    def test_28_record_keeps_the_source_hash(self):
+        entries = self.register(self.source)
+        text = self.record.read_text(encoding="ascii")
+
+        self.assertEqual(entries[integrity.JAVA_SOURCE], self.source)
+        self.assertIn(self.source + "  " + integrity.JAVA_SOURCE, text)
+        self.assertEqual(integrity.parse_hash_file(text), entries)
+        self.assertIsNone(integrity.class_problem(self.project.class_dir, self.source))
+
+    def test_29_classes_compiled_from_another_source_disable_java(self):
+        self.register("0" * 64)
+
+        checked, notices = self.project.check()
+
+        self.assertEqual({provider for provider, _ in notices}, {JAVA})
+        self.assertIn("otra version", notices[0][1])
+        self.assertIsNone(checked[JAVA])
+
+        for provider in (OS, JS, SECRETS):
+            self.assertIsNotNone(checked[provider])
+
+    def test_30_record_without_source_entry_stays_valid(self):
+        checked, notices = self.project.check()
+
+        self.assertEqual(notices, [])
+        self.assertIsNone(integrity.class_problem(self.project.class_dir, self.source))
+
+    def test_31_matching_source_hash_is_accepted(self):
+        self.register(self.source)
+
+        checked, notices = self.project.check()
+
+        self.assertEqual(notices, [])
+
+    def test_32_invalid_source_entries_are_rejected_without_creating_a_record(self):
+        self.record.unlink()
+
+        for sources in (
+            {"mal nombre": self.source},
+            {integrity.JAVA_SOURCE: "xyz"},
+        ):
+            with self.subTest(sources=sources):
+                with self.assertRaises(integrity.IntegrityConfigError):
+                    integrity.write_class_record(self.project.class_dir, sources=sources)
+
+                self.assertFalse(self.record.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
