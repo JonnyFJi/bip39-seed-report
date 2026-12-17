@@ -252,5 +252,69 @@ class WriteTests(unittest.TestCase):
         self.assertNotIn("BIP39 SEED REPORT", output.getvalue())
 
 
+    def test_22_precheck_rejects_a_directory_as_destination(self):
+        with self.assertRaises(IsADirectoryError):
+            report.check_report_destination(self.root)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_23_export_rejects_a_directory_instead_of_a_numbered_sibling(self):
+        target = self.root / "salida"
+        target.mkdir()
+        with patch.object(report, "_encrypt_report_content", return_value="FICTICIO"):
+            with self.assertRaises(IsADirectoryError):
+                report.export_seed_report({}, target, "json", "ficticia")
+        self.assertEqual([p.name for p in self.root.iterdir()], ["salida"])
+        self.assertEqual(list(target.iterdir()), [])
+
+    def test_24_write_secure_file_rejects_a_directory(self):
+        target = self.root / "salida"
+        target.mkdir()
+        with self.assertRaises(IsADirectoryError):
+            report.write_secure_file(target, "ficticio", encrypt=False)
+        self.assertEqual([p.name for p in self.root.iterdir()], ["salida"])
+
+    def test_25_main_stops_before_secrets_when_output_is_a_directory(self):
+        target = self.root / "salida"
+        target.mkdir()
+        argv = ["bip39_seed_report.py", "-w", "12", "-o", str(target)]
+        output = io.StringIO()
+        with patch.object(sys, "argv", argv), \
+             patch.object(report, "get_secure_input") as asked, \
+             contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as stopped:
+                report.main()
+        self.assertEqual(stopped.exception.code, 1)
+        asked.assert_not_called()
+        self.assertIn("carpeta existente", output.getvalue())
+        self.assertEqual([p.name for p in self.root.iterdir()], ["salida"])
+
+    def test_26_show_all_help_states_its_scope(self):
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["bip39_seed_report.py", "--help"]), \
+             contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as stopped:
+                report.main()
+        self.assertEqual(stopped.exception.code, 0)
+        text = " ".join(output.getvalue().split())
+        self.assertIn("recorrido BIP39", text)
+        self.assertIn("clave extendida", text)
+
+    def test_27_show_all_warning_states_its_scope(self):
+        argv = ["bip39_seed_report.py", "-w", "12", "--show-all", "-o", str(self.path)]
+        output = io.StringIO()
+        with patch.object(sys, "argv", argv), \
+             patch.object(report, "check_report_destination"), \
+             patch.object(report, "verify_against_bip39_official", return_value=True), \
+             patch.object(report, "get_secure_input", side_effect=KeyboardInterrupt), \
+             contextlib.redirect_stdout(output):
+            with self.assertRaises(SystemExit) as stopped:
+                report.main()
+        self.assertEqual(stopped.exception.code, 1)
+        text = " ".join(output.getvalue().split())
+        self.assertIn("--show-all revelará secretos", text)
+        self.assertIn("recorrido BIP39", text)
+        self.assertIn("clave extendida", text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

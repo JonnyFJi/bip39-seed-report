@@ -1146,6 +1146,8 @@ En el recorrido BIP39, también muestra el estado de validación,
 el número de palabras y si se utilizó passphrase. En BIP32 directo
 identifica la entrada como seed hexadecimal directa y no presenta
 una mnemonic o passphrase BIP39 como si se hubieran utilizado.
+`--show-all` no cambia esta vista en BIP32 directo ni con clave extendida: sigue
+compacta y el material privado queda solo en el reporte cifrado.
 
 `--show-all` revela secretos y detalles de la vista BIP39 en la terminal,
 pero conserva una sola dirección de recepción por sección; no imprime

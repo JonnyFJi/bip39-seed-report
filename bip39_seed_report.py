@@ -1498,6 +1498,9 @@ def decrypt_report_content(encrypted_content: str, password: str) -> str:
 
 
 MAX_REPORT_PATH_ATTEMPTS = 10000
+_DESTINATION_IS_DIRECTORY = (
+    "La ruta de salida es una carpeta existente; indica un nombre de archivo."
+)
 
 
 def _report_destination(path) -> pathlib.Path:
@@ -1523,6 +1526,8 @@ def _write_report_payload(path, payload: str, *, sequential: bool) -> pathlib.Pa
     if not isinstance(payload, str):
         raise TypeError("El contenido a escribir debe ser texto.")
     destination = _report_destination(path)
+    if destination.is_dir():
+        raise IsADirectoryError(_DESTINATION_IS_DIRECTORY)
     destination.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(
         prefix=".bip39-report-", suffix=".tmp", dir=str(destination.parent),
@@ -1576,6 +1581,8 @@ def check_report_destination(path):
     del flujo; no cubre disco lleno, cuotas ni cambios posteriores.
     """
     destination = _report_destination(path)
+    if destination.is_dir():
+        raise IsADirectoryError(_DESTINATION_IS_DIRECTORY)
     probe_dir = destination.parent
     while not probe_dir.is_dir():
         if probe_dir.parent == probe_dir:
@@ -3541,7 +3548,9 @@ def main():
         ),
     )
     parser.add_argument("--show-all", action="store_true",
-                        help="Revela secretos y detalles de la vista de terminal; mantiene la primera dirección por familia.")
+                        help=("Revela secretos y detalles de la vista de terminal del recorrido BIP39; mantiene la primera "
+                              "dirección por familia. Con seed BIP32 directa o clave extendida la vista "
+                              "sigue compacta."))
     args = parser.parse_args()
 
     supplied_secret_options = set(
@@ -3640,7 +3649,10 @@ def main():
     print("\nEXPORTACIÓN CIFRADA")
     print("  Cifrado: AES-256-GCM · KDF: scrypt\n")
     if args.show_all:
-        print("ATENCIÓN: --show-all revelará secretos en esta terminal.\n")
+        print(
+            "ATENCIÓN: --show-all revelará secretos en esta terminal en el recorrido BIP39; "
+            "con seed BIP32 directa o clave extendida la vista sigue compacta.\n"
+        )
 
     try:
         encrypt_password = get_secure_input(
