@@ -24,7 +24,7 @@ WORD_BITS = {
 def _run_redundant(words, timeout_seconds):
     try:
         from entropy_all_config import (
-            build_all_provider_commands,
+            build_checked_provider_commands,
         )
         from entropy_process_runner import (
             ProcessProviderRunner,
@@ -33,11 +33,22 @@ def _run_redundant(words, timeout_seconds):
             generate_entropy_result,
         )
 
+        commands, notices = (
+            build_checked_provider_commands()
+        )
+
+        for provider_id, reason in notices:
+            print(
+                "AVISO: "
+                + provider_id
+                + " omitido antes de ejecutarse: "
+                + reason
+                + "."
+            )
+
         return generate_entropy_result(
             words,
-            runner=ProcessProviderRunner(
-                build_all_provider_commands()
-            ),
+            runner=ProcessProviderRunner(commands),
             timeout_seconds=timeout_seconds,
         )
 

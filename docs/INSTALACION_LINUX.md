@@ -524,6 +524,18 @@ Las clases no forman parte del manifiesto de 49 archivos de esas
 baterías. Para comprobar su conservación después de otras pruebas,
 se necesita una comparación específica adicional.
 
+### Registrar las clases compiladas
+
+Tras compilar (o si ya tiene `build/entropy_java` compilada), registre sus hashes para que cada
+generación redundante pueda verificarlas:
+
+```
+"$PY" entropy_integrity.py --registrar-clases
+```
+
+Sin ese registro el proveedor Java se omite con aviso. El comando no sobrescribe un registro
+existente. `"$PY" entropy_integrity.py --verificar` comprueba cada proveedor sin generar nada.
+
 ### 4. Construir y revisar los comandos efectivos
 
 Solo sobre una copia local de confianza, después de compilar:

@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Integridad de los auxiliares de entropía por proveedor — 17 de diciembre de 2026
+
+Cambio de la preparación de la generación redundante, sin cambios en el núcleo (su SHA-256 no cambia), en el
+formato de los reportes, las dependencias ni la política de selección. No constituye una release formal ni una
+auditoría independiente.
+
+- Nuevo `entropy_integrity.py`: antes de cada generación redundante comprueba, proveedor por proveedor, los hashes de
+  sus auxiliares contra `entropy_helpers.sha256` (versionado), el registro local de las clases Java
+  (`build/entropy_java/classes.sha256`) y la respuesta de los runtimes (Java 11 o posterior; Node).
+- Un proveedor que no pasa la comprobación no se ejecuta: queda como no disponible, la política continúa con los demás
+  y se muestra un aviso con el motivo. El auxiliar de Python lo comparten `python_os` y `python_secrets`: si no
+  coincide se omiten ambos. Un manifiesto ausente o inválido detiene la operación.
+- Sin registro de clases (instalaciones existentes o compiladas a mano) el proveedor Java se omite con aviso hasta ejecutar
+  `python3 entropy_integrity.py --registrar-clases`, que no sobrescribe un registro. `--verificar` comprueba sin
+  generar y `--actualizar-manifiesto` reescribe el manifiesto tras cambiar un auxiliar.
+- Límites: el manifiesto y el registro están junto a lo que protegen y no resisten a quien pueda escribir en la carpeta; la
+  comprobación previa no elimina la carrera entre verificar y ejecutar; los binarios de Java y Node no se fijan por hash.
+- Pruebas: nueva suite `test/test_integridad_auxiliares.py` (27 métodos, etapa 30 de la batería), que incluye la
+  coincidencia del manifiesto versionado con los auxiliares reales.
+- Documentación: `SECURITY.md` y `docs/INSTALACION_LINUX.md`.
+- Evidencia local (Linux, Python 3.10.12): clases Java registradas con `entropy_integrity.py --registrar-clases`
+  (`JavaEntropyProbe.class` `46f002e8…bc0f`, `JavaEntropyProvider.class` `8a08aadb…0277`); `--verificar` con los
+  cuatro proveedores en `[OK]` y código 0. Ensayo manual sin secretos: con `webcrypto_provider.cjs` alterado,
+  `--verificar` informó `javascript_webcrypto` omitido (código 3) y, al restaurarlo, los cuatro en `[OK]`.
+  Suites de integridad (27 métodos), integración del CLI (17) y ejecutor (33) con `OK`. Batería
+  `output/bateria_local_k8qitg21`: 30 etapas, 568 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni
+  éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
+
 ### Corrección: un desajuste de runtime cuenta como proveedor no disponible — 17 de diciembre de 2026
 
 Cambio de los auxiliares de entropía, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los

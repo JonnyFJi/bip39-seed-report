@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import pathlib
 
+from entropy_integrity import (
+    check_commands,
+)
+
 from entropy_java_config import (
+    CLASS_DIRECTORY,
+    JAVA_EXECUTABLE,
     build_python_java_commands,
 )
 
@@ -40,3 +46,19 @@ def build_all_provider_commands():
     )
 
     return commands
+
+
+def build_checked_provider_commands():
+    """Comandos con la integridad y el runtime de cada proveedor comprobados.
+
+    Devuelve (comandos, avisos). Un proveedor que no pasa su comprobacion queda
+    en None (no disponible) y la politica continua con los demas.
+    """
+
+    return check_commands(
+        build_all_provider_commands(),
+        root=pathlib.Path(__file__).resolve().parent,
+        class_dir=CLASS_DIRECTORY,
+        java_executable=JAVA_EXECUTABLE,
+        node_executable=NODE_EXECUTABLE,
+    )
