@@ -295,7 +295,7 @@ class JavaEntropyProviderTests(unittest.TestCase):
                     timeout_seconds=10.0,
                 )
 
-    def test_algorithm_change_is_critical(self):
+    def test_algorithm_change_is_unavailable(self):
         with tempfile.TemporaryDirectory(
             prefix="java-security-test-"
         ) as directory:
@@ -315,7 +315,7 @@ class JavaEntropyProviderTests(unittest.TestCase):
             )
 
             with self.assertRaises(
-                ProviderProtocolError
+                ProviderUnavailableError
             ):
                 runner.acquire(
                     JAVA,
@@ -323,7 +323,7 @@ class JavaEntropyProviderTests(unittest.TestCase):
                     timeout_seconds=10.0,
                 )
 
-    def test_algorithm_change_does_not_trigger_os_fallback(self):
+    def test_algorithm_change_continues_with_the_remaining_providers(self):
         with tempfile.TemporaryDirectory(
             prefix="java-security-test-"
         ) as directory:
@@ -342,13 +342,35 @@ class JavaEntropyProviderTests(unittest.TestCase):
                 self.security_commands(path)
             )
 
-            with self.assertRaises(
-                CoordinatorCriticalError
-            ):
-                acquire_contributions(
-                    runner,
-                    timeout_seconds=10.0,
-                )
+            result = acquire_contributions(
+                runner,
+                timeout_seconds=10.0,
+            )
+
+            self.assertEqual(
+                result.plan.mode,
+                GenerationMode.OS_BACKUP,
+            )
+
+            self.assertNotIn(
+                JAVA,
+                result.contributions,
+            )
+
+            self.assertIn(
+                JAVA,
+                result.plan.failed_provider_ids,
+            )
+
+            statuses = {
+                o.provider_id: o.status
+                for o in result.outcomes
+            }
+
+            self.assertIs(
+                statuses[JAVA],
+                ProviderStatus.UNAVAILABLE,
+            )
 
     def test_missing_class_is_configuration_error(self):
         with patch.object(
@@ -360,6 +382,30 @@ class JavaEntropyProviderTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 config.build_python_java_commands()
+
+    def test_extra_argument_remains_critical(self):
+        commands = self.commands()
+
+        commands[JAVA] = (*commands[JAVA], "extra")
+
+        runner = ProcessProviderRunner(commands)
+
+        with self.assertRaises(
+            ProviderProtocolError
+        ):
+            runner.acquire(
+                JAVA,
+                32,
+                timeout_seconds=10.0,
+            )
+
+        with self.assertRaises(
+            CoordinatorCriticalError
+        ):
+            acquire_contributions(
+                runner,
+                timeout_seconds=10.0,
+            )
 
 
 if __name__ == "__main__":

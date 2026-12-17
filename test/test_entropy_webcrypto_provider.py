@@ -20,6 +20,7 @@ from entropy_policy import (
 from entropy_coordinator import (
     CoordinatorCriticalError,
     ProviderProtocolError,
+    ProviderUnavailableError,
     acquire_contributions,
 )
 
@@ -371,7 +372,7 @@ class WebCryptoProviderTests(unittest.TestCase):
             ProviderStatus.UNAVAILABLE,
         )
 
-    def test_profile_change_is_critical_not_os_fallback(self):
+    def test_profile_change_is_unavailable_not_critical(self):
         source = (
             config.WEBCRYPTO_HELPER.read_text(
                 encoding="utf-8"
@@ -418,7 +419,7 @@ class WebCryptoProviderTests(unittest.TestCase):
             )
 
             with self.assertRaises(
-                ProviderProtocolError
+                ProviderUnavailableError
             ):
                 ProcessProviderRunner(
                     commands
@@ -428,10 +429,57 @@ class WebCryptoProviderTests(unittest.TestCase):
                     timeout_seconds=10.0,
                 )
 
-            with self.assertRaises(
-                CoordinatorCriticalError
-            ):
-                self.acquire(commands)
+            result = self.acquire(commands)
+
+            self.assertEqual(
+                result.plan.mode,
+                GenerationMode.REDUNDANT,
+            )
+
+            self.assertNotIn(
+                JS,
+                result.contributions,
+            )
+
+            self.assertEqual(
+                result.plan.failed_provider_ids,
+                (JS,),
+            )
+
+            statuses = {
+                o.provider_id: o.status
+                for o in result.outcomes
+            }
+
+            self.assertIs(
+                statuses[JS],
+                ProviderStatus.UNAVAILABLE,
+            )
+
+    def test_invocation_flags_remain_critical(self):
+        commands = self.commands()
+
+        commands[JS] = (
+            str(config.NODE_EXECUTABLE),
+            "--no-warnings",
+            str(config.WEBCRYPTO_HELPER),
+        )
+
+        with self.assertRaises(
+            ProviderProtocolError
+        ):
+            ProcessProviderRunner(
+                commands
+            ).acquire(
+                JS,
+                32,
+                timeout_seconds=10.0,
+            )
+
+        with self.assertRaises(
+            CoordinatorCriticalError
+        ):
+            self.acquire(commands)
 
     def test_javascript_unit_checks(self):
         result = subprocess.run(

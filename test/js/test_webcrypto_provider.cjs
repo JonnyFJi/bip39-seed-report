@@ -132,33 +132,51 @@ const checks = [
 
     function profileChanges() {
         const changes = [
-            f => {
-                f.runtime.version = "v20.20.2";
-            },
-            f => {
-                f.runtime.versions.openssl = "other";
-            },
-            f => {
-                f.runtime.platform = "win32";
-            },
-            f => {
-                f.runtime.arch = "arm64";
-            },
-            f => {
-                f.runtime.execArgv = ["--test"];
-            },
-            f => {
-                f.cryptoApi.getFips = () => 1;
-            }
+            [
+                f => {
+                    f.runtime.version = "v20.20.2";
+                },
+                11
+            ],
+            [
+                f => {
+                    f.runtime.versions.openssl = "other";
+                },
+                11
+            ],
+            [
+                f => {
+                    f.runtime.platform = "win32";
+                },
+                11
+            ],
+            [
+                f => {
+                    f.runtime.arch = "arm64";
+                },
+                11
+            ],
+            [
+                f => {
+                    f.runtime.execArgv = ["--test"];
+                },
+                12
+            ],
+            [
+                f => {
+                    f.cryptoApi.getFips = () => 1;
+                },
+                11
+            ]
         ];
 
-        for (const change of changes) {
+        for (const [change, expected] of changes) {
             const f = fixture();
             change(f);
 
             assert.equal(
                 helper.run(args, f),
-                12
+                expected
             );
 
             assert.equal(
@@ -166,6 +184,13 @@ const checks = [
                 0
             );
         }
+
+        const g = fixture();
+        g.runtime.version = "v20.20.2";
+        g.fsApi.readlinkSync = () => "/dev/null";
+
+        assert.equal(helper.run(args, g), 12);
+        assert.equal(g.state.generated, 0);
     },
 
     function pipeGuard() {

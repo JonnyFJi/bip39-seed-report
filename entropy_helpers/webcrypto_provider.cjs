@@ -30,12 +30,7 @@ function run(args, dependencies) {
         }
 
         if (
-            runtime.version !== EXPECTED_NODE_VERSION
-            || runtime.versions.openssl
-                !== EXPECTED_OPENSSL_VERSION
-            || runtime.platform !== "linux"
-            || runtime.arch !== "x64"
-            || !Array.isArray(runtime.execArgv)
+            !Array.isArray(runtime.execArgv)
             || runtime.execArgv.length !== 0
         ) {
             return 12;
@@ -55,6 +50,16 @@ function run(args, dependencies) {
         }
 
         if (
+            runtime.version !== EXPECTED_NODE_VERSION
+            || runtime.versions.openssl
+                !== EXPECTED_OPENSSL_VERSION
+            || runtime.platform !== "linux"
+            || runtime.arch !== "x64"
+        ) {
+            return 11;
+        }
+
+        if (
             !cryptoApi
             || !cryptoApi.webcrypto
             || typeof cryptoApi.webcrypto.getRandomValues
@@ -65,7 +70,7 @@ function run(args, dependencies) {
         }
 
         if (cryptoApi.getFips() !== 0) {
-            return 12;
+            return 11;
         }
 
         data = new Uint8Array(

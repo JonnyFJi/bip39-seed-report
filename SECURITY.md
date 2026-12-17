@@ -62,6 +62,12 @@ reutiliza una aportación aceptada de `python_os`; no debe confundirse con
 `current` ni anunciarse como una nueva adquisición independiente.
 Una preparación inválida o una combinación inadmisible puede detener la operación.
 
+Si el runtime de Node no coincide con el perfil que exige su auxiliar (versión de Node y de OpenSSL,
+plataforma, arquitectura o modo FIPS), o si el algoritmo fuerte de `SecureRandom` de Java no es el
+esperado, el proveedor se registra como no disponible y la política continúa con los demás, con
+aviso. Los errores de protocolo (argumentos, opciones del runtime o salida que no es una tubería)
+siguen deteniendo la operación.
+
 `entropy_generation` está dentro del contenido privado cifrado. Su
 autenticación protege contra alteración no autorizada del reporte bajo
 las condiciones del contenedor; no verifica de forma externa el origen,
