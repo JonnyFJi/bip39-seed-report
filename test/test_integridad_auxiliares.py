@@ -531,5 +531,76 @@ class RecordedSourceTests(unittest.TestCase):
                 self.assertFalse(self.record.exists())
 
 
+class CliHintTests(unittest.TestCase):
+    def run_redundant(self, *, checked=None, generate=None):
+        commands = {p: ("x",) for p in PROVIDER_ORDER}
+        checked = Mock(return_value=(commands, [])) if checked is None else checked
+        generate = Mock(return_value="RESULTADO") if generate is None else generate
+
+        with patch("entropy_all_config.build_checked_provider_commands", checked), \
+             patch("entropy_process_runner.ProcessProviderRunner", Mock()), \
+             patch("entropy_generation.generate_entropy_result", generate), \
+             contextlib.redirect_stdout(io.StringIO()):
+            return support._run_redundant(12, 10.0)
+
+    def assert_hint(self, error):
+        self.assertIn("preparar_runtimes_entropy.py", str(error))
+        self.assertIn("--entropy-mode current", str(error))
+
+    def test_33_critical_error_keeps_type_provider_and_gains_the_hint(self):
+        from entropy_coordinator import CoordinatorCriticalError
+
+        original = CoordinatorCriticalError(
+            "Operacion detenida: protocolo de proveedor invalido (python_os).",
+            provider_id=OS,
+        )
+
+        with self.assertRaises(CoordinatorCriticalError) as caught:
+            self.run_redundant(generate=Mock(side_effect=original))
+
+        error = caught.exception
+
+        self.assertIn("(python_os)", str(error))
+        self.assertEqual(error.provider_id, OS)
+        self.assert_hint(error)
+        self.assertNotIn("preparar_runtimes_entropy.py", str(original))
+
+    def test_34_insufficient_providers_error_gains_the_hint(self):
+        from entropy_policy import EntropyPolicyError
+
+        original = EntropyPolicyError("Proveedores insuficientes para los modos autorizados.")
+
+        with self.assertRaises(EntropyPolicyError) as caught:
+            self.run_redundant(generate=Mock(side_effect=original))
+
+        self.assertIn("Proveedores insuficientes", str(caught.exception))
+        self.assert_hint(caught.exception)
+
+    def test_35_configuration_errors_keep_their_type_and_gain_the_hint(self):
+        for original in (
+            ValueError("Falta compilar JavaEntropyProvider.java."),
+            integrity.IntegrityConfigError("Falta entropy_helpers.sha256."),
+        ):
+            with self.subTest(error=type(original).__name__):
+                with self.assertRaises(type(original)) as caught:
+                    self.run_redundant(checked=Mock(side_effect=original))
+
+                self.assertIn(str(original), str(caught.exception))
+                self.assert_hint(caught.exception)
+
+    def test_36_other_errors_and_hinted_errors_are_not_changed(self):
+        for original in (RuntimeError("combinador"), ValueError("palabras")):
+            with self.subTest(error=type(original).__name__):
+                with self.assertRaises(type(original)) as caught:
+                    self.run_redundant(generate=Mock(side_effect=original))
+
+                self.assertEqual(str(caught.exception), str(original))
+
+        once = support._hinted(RuntimeError("fallo"))
+
+        self.assertIs(support._hinted(once), once)
+        self.assertEqual(str(once).count("preparar_runtimes_entropy.py"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

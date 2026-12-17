@@ -21,6 +21,32 @@ WORD_BITS = {
 }
 
 
+RUNTIME_HINT = (
+    "Compruebe los runtimes con python3 preparar_runtimes_entropy.py "
+    "o use --entropy-mode current de forma explicita."
+)
+
+
+def _hinted(error):
+    message = str(error).rstrip()
+
+    if RUNTIME_HINT in message:
+        return error
+
+    try:
+        hinted = type(error)(message + " " + RUNTIME_HINT)
+
+    except TypeError:
+        hinted = RuntimeError(message + " " + RUNTIME_HINT)
+
+    provider_id = getattr(error, "provider_id", None)
+
+    if provider_id is not None:
+        hinted.provider_id = provider_id
+
+    return hinted
+
+
 def _run_redundant(words, timeout_seconds):
     try:
         from entropy_all_config import (
@@ -33,9 +59,13 @@ def _run_redundant(words, timeout_seconds):
             generate_entropy_result,
         )
 
-        commands, notices = (
-            build_checked_provider_commands()
-        )
+        try:
+            commands, notices = (
+                build_checked_provider_commands()
+            )
+
+        except ValueError as error:
+            raise _hinted(error) from None
 
         for provider_id, reason in notices:
             print(
@@ -46,11 +76,25 @@ def _run_redundant(words, timeout_seconds):
                 + "."
             )
 
-        return generate_entropy_result(
-            words,
-            runner=ProcessProviderRunner(commands),
-            timeout_seconds=timeout_seconds,
+        from entropy_coordinator import (
+            CoordinatorCriticalError,
         )
+        from entropy_policy import (
+            EntropyPolicyError,
+        )
+
+        try:
+            return generate_entropy_result(
+                words,
+                runner=ProcessProviderRunner(commands),
+                timeout_seconds=timeout_seconds,
+            )
+
+        except (
+            CoordinatorCriticalError,
+            EntropyPolicyError,
+        ) as error:
+            raise _hinted(error) from None
 
     except ImportError:
         raise RuntimeError(

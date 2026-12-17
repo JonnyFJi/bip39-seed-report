@@ -34,7 +34,11 @@ class ProviderProtocolError(RuntimeError):
 
 
 class CoordinatorCriticalError(RuntimeError):
-    pass
+    """Error critico; provider_id es el identificador interno del proveedor, si aplica."""
+
+    def __init__(self, message="", provider_id=None):
+        super().__init__(message)
+        self.provider_id = provider_id
 
 
 class ProviderRunner(Protocol):
@@ -97,12 +101,16 @@ def acquire_contributions(
 
         except ProviderProtocolError:
             raise CoordinatorCriticalError(
-                "Operacion detenida: protocolo de proveedor invalido."
+                "Operacion detenida: protocolo de proveedor invalido "
+                f"({provider_id}).",
+                provider_id=provider_id,
             ) from None
 
         except Exception:
             raise CoordinatorCriticalError(
-                "Operacion detenida: error interno del ejecutor."
+                "Operacion detenida: error interno del ejecutor "
+                f"({provider_id}).",
+                provider_id=provider_id,
             ) from None
 
         else:
@@ -111,7 +119,9 @@ def acquire_contributions(
                 or len(data) != CONTRIBUTION_BYTES
             ):
                 raise CoordinatorCriticalError(
-                    "Operacion detenida: respuesta de proveedor invalida."
+                    "Operacion detenida: respuesta de proveedor invalida "
+                    f"({provider_id}).",
+                    provider_id=provider_id,
                 )
 
             contributions[provider_id] = data
