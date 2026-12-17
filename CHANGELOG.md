@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Los errores críticos nombran al proveedor — 17 de diciembre de 2026
+
+Cambio de la capa auxiliar de entropía, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los
+reportes, las dependencias ni la política de selección. No constituye una release formal ni una auditoría
+independiente.
+
+- `CoordinatorCriticalError` lleva `provider_id` y su mensaje nombra al proveedor afectado (protocolo inválido, error
+  interno o respuesta inválida). Solo se usa el identificador interno: ni el mensaje ni la salida del auxiliar se
+  exponen.
+- `_run_redundant` añade a los errores críticos, a los de proveedores insuficientes y a los de configuración (por
+  ejemplo, clases sin compilar o manifiesto inválido) la sugerencia de comprobar los runtimes con
+  `preparar_runtimes_entropy.py` o de usar `--entropy-mode current` de forma explícita. Conservan su tipo; otros
+  errores no cambian.
+- El asistente de runtimes distingue el caso en que solo queda pendiente la integridad (R7): los proveedores se
+  omitirían al generar y la política continuaría con los demás.
+- Pruebas: 3 métodos nuevos en `test/test_entropy_coordinator.py`, 4 en `test/test_integridad_auxiliares.py` (36) y 2 en
+  `test/test_preparar_runtimes_entropy.py` (35).
+- Documentación: `SECURITY.md`.
+- Evidencia local (Linux, Python 3.10.12): suites del coordinador (16 métodos), de integridad (36), del asistente (35),
+  de integración de entropía (14) y del ejecutor de procesos (18) con `OK`. Batería
+  `output/bateria_local_ekm6v79h`: 30 etapas, 590 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni
+  éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
+
 ### El asistente de runtimes registra y comprueba la integridad — 17 de diciembre de 2026
 
 Cambio de herramientas auxiliares, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los

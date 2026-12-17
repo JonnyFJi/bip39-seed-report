@@ -278,7 +278,11 @@ def report(checks, config, out):
     if not pending:
         print("LISTO: la preparación está completa; se puede continuar.", file=out)
         return
-    print("PREPARACIÓN INCOMPLETA: no continúe con la generación redundante ni con la batería.", file=out)
+    if all(c.ident == "R7" for c in pending):
+        print("PREPARACIÓN INCOMPLETA: los proveedores indicados se omitirían al generar y la política "
+              "continuaría con los demás, con aviso.", file=out)
+    else:
+        print("PREPARACIÓN INCOMPLETA: no continúe con la generación redundante ni con la batería.", file=out)
     classes_missing = any(c.ident == "R5" and c.state == "FALTA" for c in checks)
     javac_ready = any(c.ident == "R3" and c.state == "OK" for c in checks)
     for check in pending:

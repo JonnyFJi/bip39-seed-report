@@ -67,6 +67,9 @@ plataforma, arquitectura o modo FIPS), o si el algoritmo fuerte de `SecureRandom
 esperado, el proveedor se registra como no disponible y la política continúa con los demás, con
 aviso. Los errores de protocolo (argumentos, opciones del runtime o salida que no es una tubería)
 siguen deteniendo la operación.
+El mensaje de ese error nombra al proveedor afectado (su identificador, nunca la salida del auxiliar)
+y sugiere comprobar los runtimes con `preparar_runtimes_entropy.py` o usar `--entropy-mode current` de forma
+explícita.
 
 Antes de cada generación redundante se comprueba, proveedor por proveedor, que los auxiliares
 coincidan con los hashes de `entropy_helpers.sha256` (versionado) y, para Java, con el registro

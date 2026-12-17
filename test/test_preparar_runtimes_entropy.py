@@ -435,5 +435,32 @@ class IntegrityIntegrationTests(unittest.TestCase):
         self.assertTrue(callable(prep.integrity_from_project(ROOT)))
 
 
+class ReportMessageTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def run_with(self, env, integrity):
+        out = io.StringIO()
+        code = prep.run(env.config, out=out, build_commands=env.commands, integrity=integrity)
+        return code, out.getvalue()
+
+    def test_34_only_integrity_pending_uses_the_milder_message(self):
+        env = Environment(self.tmp.name, with_classes=True)
+        code, text = self.run_with(env, lambda: [("javascript_webcrypto", "motivo de prueba")])
+
+        self.assertEqual(code, prep.EXIT_INCOMPLETE)
+        self.assertIn("se omitirían al generar", text)
+        self.assertNotIn("no continúe", text)
+
+    def test_35_other_pending_checks_keep_the_strict_message(self):
+        env = Environment(self.tmp.name)
+        code, text = self.run_with(env, lambda: [])
+
+        self.assertEqual(code, prep.EXIT_INCOMPLETE)
+        self.assertIn("no continúe", text)
+        self.assertNotIn("se omitirían al generar", text)
+
+
 if __name__ == "__main__":
     unittest.main()

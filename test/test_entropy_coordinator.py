@@ -429,5 +429,45 @@ class EntropyCoordinatorTests(unittest.TestCase):
         )
 
 
+class CriticalErrorNamingTests(unittest.TestCase):
+    def failure(self, provider, response):
+        responses = dict(PAYLOADS)
+        responses[provider] = response
+
+        with self.assertRaises(CoordinatorCriticalError) as caught:
+            acquire_contributions(
+                FakeRunner(responses),
+                timeout_seconds=2.0,
+            )
+
+        return caught.exception
+
+    def test_protocol_error_names_the_provider_and_hides_the_message(self):
+        for provider in PROVIDER_ORDER:
+            with self.subTest(provider=provider):
+                error = self.failure(provider, ProviderProtocolError("SECRET_SENTINEL"))
+
+                self.assertIn("(" + provider + ")", str(error))
+                self.assertEqual(error.provider_id, provider)
+                self.assertNotIn("SECRET_SENTINEL", str(error))
+
+    def test_internal_error_names_the_provider_and_hides_the_message(self):
+        for provider in PROVIDER_ORDER:
+            with self.subTest(provider=provider):
+                error = self.failure(provider, ValueError("SECRET_SENTINEL"))
+
+                self.assertIn("(" + provider + ")", str(error))
+                self.assertEqual(error.provider_id, provider)
+                self.assertNotIn("SECRET_SENTINEL", str(error))
+
+    def test_invalid_payload_names_the_provider(self):
+        for provider in PROVIDER_ORDER:
+            with self.subTest(provider=provider):
+                error = self.failure(provider, b"x" * 31)
+
+                self.assertIn("(" + provider + ")", str(error))
+                self.assertEqual(error.provider_id, provider)
+
+
 if __name__ == "__main__":
     unittest.main()
