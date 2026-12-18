@@ -674,6 +674,17 @@ class EntropyCliIntegrationTests(unittest.TestCase):
             info,
         )
 
+    def test_missing_cli_support_module_stops_with_a_clear_error(self):
+        for mode in ("redundant", "current"):
+            with self.subTest(mode=mode):
+                args = self.args(entropy_mode=mode)
+
+                with patch.dict(sys.modules, {"entropy_cli_support": None}):
+                    with self.assertRaises(RuntimeError) as caught:
+                        report.generate_automatic_entropy(args)
+
+                self.assertIn("Faltan modulos", str(caught.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

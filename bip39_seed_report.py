@@ -768,9 +768,15 @@ def parse_entropy_timeout(value):
 
 
 def generate_automatic_entropy(args):
-    from entropy_cli_support import (
-        generate_for_report,
-    )
+    try:
+        from entropy_cli_support import (
+            generate_for_report,
+        )
+    except ImportError:
+        raise RuntimeError(
+            "Faltan modulos de la generacion de entropy; "
+            "operacion detenida."
+        ) from None
 
     entropy, metadata = generate_for_report(
         args.words,
@@ -1528,7 +1534,7 @@ def _write_report_payload(path, payload: str, *, sequential: bool) -> pathlib.Pa
     destination = _report_destination(path)
     if destination.is_dir():
         raise IsADirectoryError(_DESTINATION_IS_DIRECTORY)
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(
         prefix=".bip39-report-", suffix=".tmp", dir=str(destination.parent),
     )
@@ -1634,7 +1640,7 @@ def decrypt_file_content(encrypted_content, password):
 def generate_sequential_path(base_path):
     """Propone un nombre libre; no lo reserva. No usar como garantia concurrente."""
     destination = _report_destination(base_path)
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     for candidate in _report_candidates(destination):
         if not os.path.lexists(candidate):
             return candidate
