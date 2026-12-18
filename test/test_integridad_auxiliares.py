@@ -602,5 +602,30 @@ class CliHintTests(unittest.TestCase):
         self.assertEqual(str(once).count("preparar_runtimes_entropy.py"), 1)
 
 
+class JavaConfigTests(unittest.TestCase):
+    def test_37_missing_or_empty_class_is_a_configuration_error(self):
+        import entropy_java_config as java_config
+
+        with tempfile.TemporaryDirectory() as directory:
+            empty = pathlib.Path(directory) / "JavaEntropyProvider.class"
+            empty.write_bytes(b"")
+            missing = pathlib.Path(directory) / "otra.class"
+
+            for path in (empty, missing):
+                with self.subTest(path=path.name):
+                    with patch.object(java_config, "CLASS_FILE", path):
+                        with self.assertRaises(ValueError) as caught:
+                            java_config.build_python_java_commands()
+
+                    self.assertIn("Falta compilar", str(caught.exception))
+
+            empty.write_bytes(b"falso")
+
+            with patch.object(java_config, "CLASS_FILE", empty):
+                commands = java_config.build_python_java_commands()
+
+            self.assertEqual(commands["java_secure_random"][-1], "JavaEntropyProvider")
+
+
 if __name__ == "__main__":
     unittest.main()
