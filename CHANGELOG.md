@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### README: estado y pendientes actualizados — 18 de diciembre de 2026
+
+Cambio solo de documentación, sin cambios en el núcleo (su SHA-256 no cambia). No constituye una release formal ni
+una auditoría independiente.
+
+- `README.md`: se elimina de «Pendientes y límites no resueltos» el punto «Completar el cierre del lote actual y
+  registrar una nueva regresión después de los cambios pendientes del núcleo o de archivos protegidos». Ya no hay
+  cambios pendientes del núcleo; repetir la batería tras tocarlo es una práctica del proyecto, no un pendiente.
+- `README.md`: en «Estado local de la revisión de noviembre 19» se añade una nota posterior que enlaza la regresión
+  posterior al refuerzo (`output/bateria_local_i4b0m0bz`, 413 métodos), la publicación del 21 de noviembre (PR #30,
+  #31 y #32, commit de cierre `f7cfb757…`) y la verificación del 30 de noviembre (75 de 75 archivos idénticos). El
+  texto original se conserva como registro histórico, con el mismo criterio de las notas del 21 de noviembre.
+
 ### Inspector de Node con `--configurado` y límites documentados — 18 de diciembre de 2026
 
 Cambio de herramientas auxiliares y documentación, sin cambios en el núcleo (su SHA-256 no cambia), en el formato
