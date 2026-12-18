@@ -4,9 +4,9 @@
 
 ### Coherencia documental de las cifras vigentes — 18 de diciembre de 2026
 
-Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
-SHA-256 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`. No constituye una release formal ni una
-auditoría independiente.
+Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores.
+El núcleo conserva el SHA-256 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`.
+No constituye una release formal ni una auditoría independiente.
 
 - `README.md`: la suite del inspector figura con 71 métodos (68 en la etapa 5B-2) y se registra la corrida más
   reciente, `output/bateria_local_ohq8kqhs`: 30 etapas, 607 métodos unittest, inventario del núcleo 112/112 y 57 archivos
