@@ -386,5 +386,24 @@ class BatteryConfigurationTests(unittest.TestCase):
             for relative in excluded_sources:
                 self.assertNotIn(relative, names)
 
+    def test_34_integrity_manifest_is_protected(self):
+        manifest = "entropy_helpers.sha256"
+        self.assertIn(manifest, battery.PROTECTED_FILES)
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.fixture(root)
+
+            names = {
+                path.relative_to(root).as_posix()
+                for path in battery.collect_protected_files(root)
+            }
+            self.assertIn(manifest, names)
+
+            (root / manifest).unlink()
+
+            with self.assertRaises(battery.ConfigurationError):
+                battery.collect_protected_files(root)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
