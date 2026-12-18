@@ -16,6 +16,9 @@ independiente.
 - `SECURITY.md`: se indica que el manifiesto es un archivo protegido de la batería y se aclara qué comprueba
   `entropy_integrity.py --verificar` (respuesta de Java y Node a su consulta de versión) y qué evalúan los auxiliares al
   generar (perfil exacto del runtime), con la forma de consultar los runtimes configurados.
+- Evidencia local (Linux): suite del ejecutor con 34 métodos en `OK`. Batería `output/bateria_local_oibsk9_j`:
+  30 etapas, 603 métodos unittest, sin fallos, errores, omisiones ni fallos esperados; inventario del núcleo
+  112/112; 57 archivos protegidos conservados en contenido y conjunto; código final 0.
 
 ### README: estado y pendientes actualizados — 18 de diciembre de 2026
 
