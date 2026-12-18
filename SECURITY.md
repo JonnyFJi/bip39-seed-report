@@ -60,8 +60,9 @@ El modo ejecutado puede diferir del solicitado. El reporte registra
 redundancia, reducción o respaldo según corresponda. El respaldo automático
 reutiliza una aportación aceptada de `python_os`; no debe confundirse con
 `current` ni anunciarse como una nueva adquisición independiente.
-Una preparación inválida o una combinación inadmisible puede detener la operación. Lo mismo ocurre si falta un módulo del proyecto que esa generación
-necesita (por ejemplo `entropy_cli_support.py`): la operación se detiene con un mensaje de error, sin exportar nada.
+Una preparación inválida o una combinación inadmisible puede detener la operación.
+Lo mismo ocurre si falta un módulo del proyecto que esa generación necesita (por ejemplo
+`entropy_cli_support.py`): la operación se detiene con un mensaje de error, sin exportar nada.
 
 Si el runtime de Node no coincide con el perfil que exige su auxiliar (versión de Node y de OpenSSL,
 plataforma, arquitectura o modo FIPS), o si el algoritmo fuerte de `SecureRandom` de Java no es el
