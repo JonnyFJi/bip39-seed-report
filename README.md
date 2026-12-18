@@ -241,12 +241,16 @@ Su revisión queda diferida a quien ejecute el programa en esos sistemas.
 Los resultados Windows históricos se conservan con su versión y sus
 omisiones; no certifican el parche actual. La simulación de consola Windows
 en Linux no constituye una ejecución Windows real.
-
-Límite conocido, sin cambio previsto: el lector temporizado de Windows (`msvcrt`) no aplica a la respuesta el límite de 4096 bytes que sí aplica el lector de Unix. Solo atiende decisiones de menú visibles, no secretos. Windows queda fuera del alcance activo; el resto corresponde a quien ejecute el programa en ese sistema.
 El 15 de diciembre de 2026 se registró una ejecución de la batería en
 Windows Server 2025, con fallos y causas documentados en
 [test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md);
 no cambia el alcance activo.
+
+Límite conocido, sin cambio previsto: el lector temporizado de Windows
+(`msvcrt`) no aplica a la respuesta el límite de 4096 bytes que sí aplica el
+lector de Unix. Solo atiende decisiones de menú visibles, no secretos. Windows
+queda fuera del alcance activo; el resto corresponde a quien ejecute el
+programa en ese sistema.
 
 ## Modo interactivo recomendado
 
