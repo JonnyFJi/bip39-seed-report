@@ -297,6 +297,7 @@ registrado en un ensayo no equivale a un kernel certificado seguro.
 - Una interrupción abrupta puede dejar temporales.
 - La revisión de ACL, procesos y casos omitidos Windows queda diferida
   fuera del alcance activo; no se dan por certificados.
+- El lector temporizado de Windows (`msvcrt`) no aplica a la respuesta el límite de 4096 bytes que sí aplica el de Unix; solo atiende decisiones de menú visibles, no secretos. Windows queda fuera del alcance activo y este comportamiento no se modificará.
 - La separación de perfiles de reporte sigue pendiente.
 - Las suites no cubren todas las derivaciones, plataformas o condiciones
   de ejecución.

@@ -268,5 +268,83 @@ class NodeInspectionTests(unittest.TestCase):
                 run.assert_not_called()
 
 
+import contextlib
+import io
+import pathlib
+import sys
+import tempfile
+
+
+def make_node(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = dict(VALID, node_executable=str(path.resolve()))
+    path.write_text(
+        "#!" + sys.executable + "\nimport json\nprint(json.dumps(%r))\n" % (data,),
+        encoding="utf-8",
+    )
+    path.chmod(0o755)
+
+
+class ConfiguredNodeTests(unittest.TestCase):
+    def test_configured_option_uses_the_project_node(self):
+        output = io.StringIO()
+
+        with patch.object(inspection, "configured_node_path", return_value="/cfg/node"):
+            with patch.object(inspection, "inspect_node", return_value={"a": 1}) as inspect:
+                with contextlib.redirect_stdout(output):
+                    code = inspection.main(["--configurado"])
+
+        self.assertEqual(code, 0)
+        inspect.assert_called_once_with(node_executable="/cfg/node")
+        self.assertEqual(json.loads(output.getvalue()), {"a": 1})
+
+    def test_options_are_mutually_exclusive(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as caught:
+                inspection.main(["--node", "/x/node", "--configurado"])
+
+        self.assertEqual(caught.exception.code, 2)
+
+    def test_default_and_explicit_options_are_unchanged(self):
+        for argv, expected in (([], None), (["--node", "/x/node"], "/x/node")):
+            with self.subTest(argv=argv):
+                with patch.object(inspection, "inspect_node", return_value={}) as inspect:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        code = inspection.main(argv)
+
+                self.assertEqual(code, 0)
+                inspect.assert_called_once_with(node_executable=expected)
+
+    def test_unreadable_configuration_is_reported_without_inspecting(self):
+        errors = io.StringIO()
+
+        with patch.object(inspection, "configured_node_path", return_value=None):
+            with patch.object(inspection, "inspect_node") as inspect:
+                with contextlib.redirect_stderr(errors):
+                    code = inspection.main(["--configurado"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("Inspeccion no completada", errors.getvalue())
+        inspect.assert_not_called()
+
+    def test_report_compares_with_the_configured_node(self):
+        with tempfile.TemporaryDirectory() as directory:
+            node = pathlib.Path(directory) / "bin" / "node"
+            make_node(node)
+            resolved = str(node.resolve())
+
+            with patch.object(inspection, "configured_node", return_value="/otro/node"):
+                other = inspection.inspect_node(node_executable=str(node))
+
+            with patch.object(inspection, "configured_node", return_value=resolved):
+                same = inspection.inspect_node(node_executable=str(node))
+
+        self.assertEqual(other["selected_node_executable"], resolved)
+        self.assertTrue(other["executable_matches"])
+        self.assertEqual(other["configured_node_executable"], "/otro/node")
+        self.assertFalse(other["matches_configured_node"])
+        self.assertTrue(same["matches_configured_node"])
+
+
 if __name__ == "__main__":
     unittest.main()

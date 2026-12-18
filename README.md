@@ -241,6 +241,8 @@ Su revisión queda diferida a quien ejecute el programa en esos sistemas.
 Los resultados Windows históricos se conservan con su versión y sus
 omisiones; no certifican el parche actual. La simulación de consola Windows
 en Linux no constituye una ejecución Windows real.
+
+Límite conocido, sin cambio previsto: el lector temporizado de Windows (`msvcrt`) no aplica a la respuesta el límite de 4096 bytes que sí aplica el lector de Unix. Solo atiende decisiones de menú visibles, no secretos. Windows queda fuera del alcance activo; el resto corresponde a quien ejecute el programa en ese sistema.
 El 15 de diciembre de 2026 se registró una ejecución de la batería en
 Windows Server 2025, con fallos y causas documentados en
 [test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md);
@@ -747,7 +749,7 @@ auxiliares (`entropy_helpers.sha256`, versionado) y de las clases Java compilada
 `entropy_integrity.py --registrar-clases`). Un proveedor que no la pasa se omite con aviso y la política
 continúa con los demás; si el manifiesto falta o no es válido, la operación se detiene. Detalle y límites: `SECURITY.md`. Para comprobar cada proveedor sin generar nada:
 `"$PY" entropy_integrity.py --verificar`. Para inspeccionar el Java configurado:
-`"$PY" inspect_java_entropy.py --configurado`.
+`"$PY" inspect_java_entropy.py --configurado`. Para inspeccionar el Node configurado: `"$PY" inspect_node_entropy.py --configurado`.
 
 Para comprobar esta preparación sin modificar nada, ejecutar desde la raíz
 del proyecto, con `PY` definido:
