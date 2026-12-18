@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Inspector de Java con `--java` y clase compilada no vacía — 18 de diciembre de 2026
+
+Cambio de herramientas auxiliares, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los
+reportes, las dependencias ni la política de selección. No constituye una release formal ni una auditoría
+independiente.
+
+- `inspect_java_entropy.py` acepta `--java RUTA` (ruta absoluta; `javac` debe estar en la misma carpeta) y
+  `--configurado` (el Java del proyecto, `JAVA_EXECUTABLE`, el que usa la generación). Sin opciones conserva la
+  búsqueda en el `PATH`. El informe añade `configured_java_executable` y `matches_configured_java`. Una ruta no
+  válida se rechaza antes de lanzar ningún proceso.
+- `entropy_java_config.build_python_java_commands` trata una `JavaEntropyProvider.class` vacía como no compilada
+  (mismo mensaje que si falta). La clase de sondeo no se exige: la generación no la usa.
+- Pruebas: 6 métodos nuevos en `test/test_entropy_java_inspection.py` y 1 en `test/test_integridad_auxiliares.py` (37).
+- Documentación: `README.md`.
+- Evidencia local (Linux, Python 3.10.12): `inspect_java_entropy.py --configurado` y `--java` con la ruta configurada
+  informaron `matches_configured_java` y `same_bin_directory` en `true`; `--java java` se rechazó con código 1.
+  Suites del inspector (14 métodos) y de integridad (37) con `OK`. Batería
+  `output/bateria_local_43t4u9af`: 30 etapas, 597 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni
+  éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
+
 ### Los errores críticos nombran al proveedor — 17 de diciembre de 2026
 
 Cambio de la capa auxiliar de entropía, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los

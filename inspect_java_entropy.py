@@ -1,7 +1,18 @@
-"""Inspeccion de Java sin generar aportaciones de entropy."""
+"""Inspeccion de Java sin generar aportaciones de entropy.
+
+Uso:
+
+    python3 inspect_java_entropy.py                  # java y javac del PATH
+    python3 inspect_java_entropy.py --configurado    # el Java del proyecto (JAVA_EXECUTABLE)
+    python3 inspect_java_entropy.py --java RUTA      # una ruta absoluta de java; javac junto a ella
+
+El informe indica si el Java inspeccionado coincide con el configurado
+(matches_configured_java).
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import pathlib
@@ -86,15 +97,67 @@ def parse_metadata(text):
     )
 
 
-def inspect_java():
-    java = shutil.which("java")
-    javac = shutil.which("javac")
+def configured_java_path():
+    """Ruta de Java configurada en el proyecto, o None si no se puede leer."""
 
-    if java is None or javac is None:
+    try:
+        from entropy_java_config import JAVA_EXECUTABLE
+
+    except ImportError:
+        return None
+
+    return str(JAVA_EXECUTABLE)
+
+
+def configured_java():
+    path = configured_java_path()
+
+    if path is None:
+        return None
+
+    return str(pathlib.Path(path).resolve())
+
+
+def explicit_java_paths(java):
+    path = pathlib.Path(str(java))
+
+    if not path.is_absolute():
         raise RuntimeError(
-            "Falta java o javac en PATH; "
-            "no instalar automaticamente."
+            "La ruta de Java debe ser absoluta."
         )
+
+    javac = path.with_name("javac")
+
+    for label, candidate in (
+        ("java", path),
+        ("javac", javac),
+    ):
+        if (
+            not candidate.is_file()
+            or not os.access(candidate, os.X_OK)
+        ):
+            raise RuntimeError(
+                "No se encontro "
+                + label
+                + " ejecutable en la ruta indicada."
+            )
+
+    return str(path), str(javac)
+
+
+def inspect_java(java=None):
+    if java is None:
+        java = shutil.which("java")
+        javac = shutil.which("javac")
+
+        if java is None or javac is None:
+            raise RuntimeError(
+                "Falta java o javac en PATH; "
+                "no instalar automaticamente."
+            )
+
+    else:
+        java, javac = explicit_java_paths(java)
 
     if not SOURCE_PATH.is_file():
         raise RuntimeError(
@@ -198,12 +261,60 @@ def inspect_java():
             ).resolve()
             == pathlib.Path(java).parent.parent
         ),
+        "configured_java_executable": configured_java(),
+        "matches_configured_java": (
+            configured_java() == java
+        ),
     }
 
 
-if __name__ == "__main__":
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description=(
+            "Inspecciona Java sin generar aportaciones "
+            "de entropy."
+        ),
+        allow_abbrev=False,
+    )
+
+    group = parser.add_mutually_exclusive_group()
+
+    group.add_argument(
+        "--java",
+        metavar="RUTA",
+        help=(
+            "ruta absoluta de java; javac debe estar "
+            "en la misma carpeta"
+        ),
+    )
+
+    group.add_argument(
+        "--configurado",
+        action="store_true",
+        help=(
+            "usar el Java configurado en el proyecto "
+            "(JAVA_EXECUTABLE)"
+        ),
+    )
+
+    args = parser.parse_args(argv)
+
+    java = args.java
+
+    if args.configurado:
+        java = configured_java_path()
+
+        if java is None:
+            print(
+                "Inspeccion no completada: no se pudo "
+                "leer entropy_java_config.",
+                file=sys.stderr,
+            )
+
+            return 1
+
     try:
-        report = inspect_java()
+        report = inspect_java(java)
 
     except (
         OSError,
@@ -218,7 +329,7 @@ if __name__ == "__main__":
             file=sys.stderr,
         )
 
-        raise SystemExit(1)
+        return 1
 
     print(
         json.dumps(
@@ -228,4 +339,10 @@ if __name__ == "__main__":
             sort_keys=True,
         )
     )
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
     

@@ -125,6 +125,8 @@ de privacidad.
 
 - Generación automática experimental redundante por defecto y modo
   `current` explícito mediante `os.urandom()`, en longitudes BIP39 válidas.
+- Comprobación de integridad por proveedor (hashes de los auxiliares y de las clases Java, y respuesta de
+  los runtimes) antes de la generación redundante; un proveedor que no la pasa se omite con aviso.
 - Conversión a mnemonics inglesas de 12, 15, 18, 21 o 24 palabras.
 - Aceptación del resultado generado sin filtrar palabras repetidas.
 - Importación de entropía hexadecimal, entropía binaria o mnemonic existente.
@@ -465,6 +467,7 @@ PYTHONPATH="$PWD" "$PY" test/test_ejecutar_bateria_local.py
 PYTHONPATH="$PWD" "$PY" test/test_preparar_runtimes_entropy.py
 PYTHONPATH="$PWD" "$PY" test/test_lectura_temporizada.py
 PYTHONPATH="$PWD" "$PY" test/test_passphrase_generada.py
+PYTHONPATH="$PWD" "$PY" test/test_integridad_auxiliares.py
 PYTHONPATH="$PWD" "$PY" test/test_legacy_bip32_report.py
 ```
 
@@ -528,12 +531,14 @@ Para ejecutar la batería secuencial y registrar entorno, hashes e inventario:
 ```
 
 La configuración publicada de la batería integrada planificaba 26 etapas antes
-del cambio del 30 de noviembre de 2026 y desde entonces planifica 29 (la 29, `29_passphrase_generada`, desde el 1 de
+del cambio del 30 de noviembre de 2026 y desde entonces planificó 29 (la 29, `29_passphrase_generada`, desde el 1 de
 diciembre de 2026): se añaden
 `27_lectura_temporizada` y `28_preparar_runtimes` (véase
 [Verificación del 30 de noviembre de 2026](test/RESULTADOS_VERIFICACION_2026-11-30.md)).
 Las 26 etapas anteriores son:
 diez iniciales, quince de entropía y una de legacy BIP32.
+Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliares`
+(`test/test_integridad_auxiliares.py`).
 
 El cierre local posterior al refuerzo registró 413 métodos unittest,
 inventario del núcleo 80/80 y 50 archivos protegidos conservados,
@@ -720,7 +725,7 @@ dependen del modo solicitado y de las pruebas que se ejecuten:
 | Operación | Preparación adicional |
 |---|---|
 | Generación con `--entropy-mode current` explícito | No adquiere aportaciones mediante Java ni Node. Requiere las dependencias Python del proyecto. |
-| Generación redundante con los cuatro proveedores configurados | Requiere los runtimes Python, Java y Node, los auxiliares correspondientes y la clase Java compilada en el classpath configurado. |
+| Generación redundante con los cuatro proveedores configurados | Requiere los runtimes Python, Java y Node, los auxiliares correspondientes y la clase Java compilada en el classpath configurado. Sin el registro de hashes de esa clase, el proveedor Java se omite con aviso. |
 | Batería que incluye recorridos con proveedores reales | Requiere preparar esos proveedores antes de ejecutarla. Aprobar las pruebas simuladas no acredita esa preparación. |
 | Inspector de reportes existentes | No necesita Java ni Node para descifrar. Sus requisitos adicionales dependen de la opción de lectura elegida; consultar la sección de inspección. |
 
@@ -729,19 +734,20 @@ solo del ejecutable `java` no basta. Para ejecutar una clase ya compilada
 se necesita un runtime Java compatible. La compilación debe realizarse
 con las instrucciones de la guía Linux y en la copia de trabajo elegida.
 
-ADVERTENCIA: con la configuración actual, si falta
-`build/entropy_java/JavaEntropyProvider.class`, la construcción de los
+ADVERTENCIA: con la configuración actual, si `build/entropy_java/JavaEntropyProvider.class` falta o está vacío, la construcción de los
 comandos conjuntos puede detenerse con
 `Falta compilar JavaEntropyProvider.java.` antes de intentar adquirir
 aportaciones. Este mensaje también puede aparecer con Java instalado.
-No significa que se haya intentado y rechazado una aportación Java.
+No significa que se haya intentado y rechazado una aportación Java. El mensaje puede añadir la sugerencia de
+comprobar los runtimes con `preparar_runtimes_entropy.py`.
 
 Antes de cada generación redundante se comprueba, proveedor por proveedor, la integridad de los
 auxiliares (`entropy_helpers.sha256`, versionado) y de las clases Java compiladas
 (`build/entropy_java/classes.sha256`, creado por `preparar_runtimes_entropy.py --compilar` o por
 `entropy_integrity.py --registrar-clases`). Un proveedor que no la pasa se omite con aviso y la política
-continúa con los demás; si el manifiesto falta o no es válido, la operación se detiene. Detalle y límites:
-`SECURITY.md`.
+continúa con los demás; si el manifiesto falta o no es válido, la operación se detiene. Detalle y límites: `SECURITY.md`. Para comprobar cada proveedor sin generar nada:
+`"$PY" entropy_integrity.py --verificar`. Para inspeccionar el Java configurado:
+`"$PY" inspect_java_entropy.py --configurado`.
 
 Para comprobar esta preparación sin modificar nada, ejecutar desde la raíz
 del proyecto, con `PY` definido:
@@ -750,10 +756,10 @@ del proyecto, con `PY` definido:
 "$PY" preparar_runtimes_entropy.py
 ```
 
-La comprobación informa `LISTO` con código `0`, o `PREPARACIÓN INCOMPLETA`
-con código `3` y qué falta. Si solo faltan las clases Java y `javac` funciona,
-el asistente opcional `"$PY" preparar_runtimes_entropy.py --compilar` ejecuta
-el comando de la guía Linux sin sobrescribir compilados existentes. No instala
+La comprobación informa `LISTO` con código `0`, o `PREPARACIÓN INCOMPLETA` con código `3` y qué falta,
+incluida la integridad de los auxiliares por proveedor (R7). Si solo faltan las clases Java y `javac` funciona,
+el asistente opcional `"$PY" preparar_runtimes_entropy.py --compilar` ejecuta el comando de la guía Linux sin sobrescribir compilados existentes y registra los hashes de las clases
+compiladas. No instala
 Java, `javac` ni Node, y no sustituye las suites ni los ensayos funcionales.
 La carpeta `build/` no se publica en el repositorio.
 

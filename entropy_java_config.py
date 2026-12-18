@@ -28,7 +28,10 @@ CLASS_FILE = (
 
 
 def build_python_java_commands():
-    if not CLASS_FILE.is_file():
+    if (
+        not CLASS_FILE.is_file()
+        or CLASS_FILE.stat().st_size == 0
+    ):
         raise ValueError(
             "Falta compilar JavaEntropyProvider.java."
         )
