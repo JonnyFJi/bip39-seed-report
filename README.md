@@ -489,7 +489,7 @@ y BIP86, valores de una referencia independiente para BIP44 y una seed ficticia
 de 32 bytes cruzada con Bitcoin Core v25.0.0 y v32.1 mediante descriptores.
 No cubre todas las semillas, rutas o versiones.
 La etapa 5B-2 conecta la importación de claves extendidas al menú interactivo; sus
-pruebas están en esta suite y en la del inspector (68 métodos).
+pruebas están en esta suite y en la del inspector (68 métodos en esa etapa; 71 desde el 17 de diciembre de 2026).
 
 La suite de regresión del runner y última palabra comprueba rechazo
 de suites vacías y entradas mal formadas, errores previstos, casos
@@ -545,6 +545,11 @@ Las 26 etapas anteriores son:
 diez iniciales, quince de entropía y una de legacy BIP32.
 Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliares`
 (`test/test_integridad_auxiliares.py`).
+
+La corrida más reciente, `output/bateria_local_ohq8kqhs` (18 de diciembre de 2026), completó las 30 etapas y
+acumuló 607 métodos unittest, con inventario del núcleo 112/112, 57 archivos protegidos conservados y código `0`.
+Corresponde al núcleo con SHA-256 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`.
+No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 El cierre local posterior al refuerzo registró 413 métodos unittest,
 inventario del núcleo 80/80 y 50 archivos protegidos conservados,

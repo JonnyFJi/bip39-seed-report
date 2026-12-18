@@ -20,9 +20,12 @@ Nota de actualización documental — 5 de diciembre de 2026 (historial de hashe
 el núcleo vigente tiene SHA-256
 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`
 (anterior: `1504b8ef4d9e5ef11702673261e7b351742b631b08eb33db8a6bde395a8e2ce1`; antes: `0dbfeddae31dafc082166773feadc9ba2d4c26dd01ac75b28ec908ebc27c8935`; antes: `dcab57a9af4b1f12a8c132b48a54cfaf7ec75fd9762c322e56e363e0c251aa68`; antes: `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`; antes: `d33bb10fc10aadd7dc93c027b5af05b876edd901b8871d2226578eb9047a4551`; en la etapa 5A: `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`; antes: `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`; en la etapa 4A-b: `c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`; el 1 de diciembre: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`; el 30 de noviembre: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
-La batería planifica ahora 29 etapas: se añaden `27_lectura_temporizada`,
-`28_preparar_runtimes` y `29_passphrase_generada`. Las suites actuales son:
-inspector, 68 métodos; UX, 22; ejecutor, 33; passphrase generada, 46; legacy BIP32, 41.
+La batería planificó 29 etapas hasta el 16 de diciembre de 2026: se añadieron `27_lectura_temporizada`,
+`28_preparar_runtimes` y `29_passphrase_generada`. Desde el 17 de diciembre de 2026 planifica 30
+(`30_integridad_auxiliares`). Las suites vigentes el 18 de diciembre de 2026 son:
+inspector, 71 métodos; UX, 22; ejecutor, 34; escritura, 30; integración del CLI de entropy, 18;
+passphrase generada, 46; legacy BIP32, 41. La corrida `output/bateria_local_ohq8kqhs` acumuló 607 métodos
+con el núcleo vigente (inventario 112/112, 57 archivos protegidos, código `0`).
 Las cifras de 26 etapas o de 65 métodos que aparecen
 más adelante pertenecen a corridas históricas de noviembre y no se reescriben.
 Registro de esta verificación, con su alcance y sus límites:
@@ -626,12 +629,14 @@ inspector ejecutó 65 métodos y terminó con `OK`. Los 42 métodos de
 la revisión anterior se conservan como referencia histórica, no
 como expectativa de la suite ampliada. Si se utiliza otra revisión,
 consultar sus fuentes y registrar el recuento realmente ejecutado.
+Con la revisión vigente del 18 de diciembre de 2026 se esperan 71 métodos y `OK`.
 
 ```bash
 PYTHONPATH="$PWD" "$PY" test/test_ejecutar_bateria_local.py
 ```
 
-Para la integración local corregida se esperan 33 métodos y `OK`.
+Con la revisión vigente del 18 de diciembre de 2026 se esperan 34 métodos y `OK`;
+la integración local corregida del 10 de noviembre tenía 33.
 La revisión histórica del 5 de noviembre tenía 20; no mezclar expectativas.
 
 ```bash

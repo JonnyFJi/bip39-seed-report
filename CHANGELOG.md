@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Coherencia documental de las cifras vigentes — 18 de diciembre de 2026
+
+Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`. No constituye una release formal ni una
+auditoría independiente.
+
+- `README.md`: la suite del inspector figura con 71 métodos (68 en la etapa 5B-2) y se registra la corrida más
+  reciente, `output/bateria_local_ohq8kqhs`: 30 etapas, 607 métodos unittest, inventario del núcleo 112/112 y 57 archivos
+  protegidos conservados, con código 0.
+- `test/README.md`: se añaden la etapa 30, las suites vigentes (inspector 71, ejecutor 34, escritura 30, integración del
+  CLI de entropy 18) y que el ejecutor protege `entropy_helpers.sha256`.
+- `docs/INSTALACION_LINUX.md`: la nota del historial de hashes distingue las 29 etapas de hasta el 16 de diciembre de
+  las 30 vigentes y actualiza las suites; se esperan 71 métodos del inspector y 34 del ejecutor, con 65 y 33
+  conservados como referencia histórica.
+- `SECURITY.md` y `CHANGELOG.md`: se reajustan los saltos de línea de dos párrafos del cambio anterior, sin cambiar
+  su contenido.
+- No se repitió la batería: solo cambian documentos.
+
 ### Núcleo: carpeta de salida privada y error claro si falta un módulo — 18 de diciembre de 2026
 
 Cambio del núcleo, sin cambios en el formato de los reportes, las dependencias, los proveedores ni la política de
@@ -21,8 +39,8 @@ selección. No constituye una release formal ni una auditoría independiente.
 - Documentación: `SECURITY.md` y el historial de hashes de `docs/INSTALACION_LINUX.md`.
 - Evidencia local (Linux): suites de escritura (30 métodos) y de integración del CLI de entropy (18) con `OK`. Batería
   `output/bateria_local_ohq8kqhs`: 30 etapas, 607 métodos unittest, sin fallos, errores, omisiones ni fallos
-  esperados; inventario del núcleo 112/112; 57 archivos protegidos conservados en contenido y conjunto; código final
-  0.
+  esperados; inventario del núcleo 112/112; 57 archivos protegidos conservados en contenido y conjunto;
+  código final 0.
 
 ### Manifiesto de integridad entre los archivos protegidos — 18 de diciembre de 2026
 
