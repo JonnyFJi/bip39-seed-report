@@ -1,4 +1,14 @@
-"""Inspeccion de Node.js y Web Crypto sin solicitar bytes aleatorios."""
+"""Inspeccion de Node.js y Web Crypto sin solicitar bytes aleatorios.
+
+Uso:
+
+    python3 inspect_node_entropy.py                  # node del PATH
+    python3 inspect_node_entropy.py --configurado    # el Node del proyecto (NODE_EXECUTABLE)
+    python3 inspect_node_entropy.py --node RUTA      # una ruta absoluta de node
+
+El informe indica si el Node inspeccionado coincide con el configurado
+(matches_configured_node).
+"""
 
 from __future__ import annotations
 
@@ -212,6 +222,27 @@ def _select_node_executable(node_executable=None):
     return str(resolved)
 
 
+def configured_node_path():
+    """Ruta de Node.js configurada en el proyecto, o None si no se puede leer."""
+
+    try:
+        from entropy_all_config import NODE_EXECUTABLE
+
+    except ImportError:
+        return None
+
+    return str(NODE_EXECUTABLE)
+
+
+def configured_node():
+    path = configured_node_path()
+
+    if path is None:
+        return None
+
+    return str(pathlib.Path(path).resolve())
+
+
 def inspect_node(*, node_executable=None):
     executable = _select_node_executable(
         node_executable
@@ -265,6 +296,12 @@ def inspect_node(*, node_executable=None):
             ).resolve()
             == pathlib.Path(executable)
         ),
+
+        "configured_node_executable": configured_node(),
+
+        "matches_configured_node": (
+            configured_node() == executable
+        ),
     }
 
 
@@ -277,7 +314,9 @@ def build_parser():
         allow_abbrev=False,
     )
 
-    parser.add_argument(
+    group = parser.add_mutually_exclusive_group()
+
+    group.add_argument(
         "--node",
         default=None,
         metavar="RUTA_ABSOLUTA",
@@ -287,15 +326,38 @@ def build_parser():
         ),
     )
 
+    group.add_argument(
+        "--configurado",
+        action="store_true",
+        help=(
+            "usar el Node.js configurado en el proyecto "
+            "(NODE_EXECUTABLE)"
+        ),
+    )
+
     return parser
 
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
 
+    node = args.node
+
+    if args.configurado:
+        node = configured_node_path()
+
+        if node is None:
+            print(
+                "Inspeccion no completada: no se pudo "
+                "leer entropy_all_config.",
+                file=sys.stderr,
+            )
+
+            return 1
+
     try:
         report = inspect_node(
-            node_executable=args.node
+            node_executable=node
         )
 
     except (

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Inspector de Node con `--configurado` y límites documentados — 18 de diciembre de 2026
+
+Cambio de herramientas auxiliares y documentación, sin cambios en el núcleo (su SHA-256 no cambia), en el formato
+de los reportes, las dependencias ni la política de selección. No constituye una release formal ni una auditoría
+independiente.
+
+- `inspect_node_entropy.py` acepta `--configurado` (el Node del proyecto, `NODE_EXECUTABLE` de
+  `entropy_all_config.py`), excluyente con `--node`. El informe añade `configured_node_executable` y
+  `matches_configured_node`. Sin opciones sigue buscando `node` en el `PATH`.
+- Pruebas: 5 métodos nuevos en `test/test_entropy_node_inspection.py` (18).
+- Documentación: `README.md` y `SECURITY.md`. Se registra que el lector temporizado de Windows
+  (`msvcrt`) no aplica el límite de 4096 bytes del lector de Unix; solo atiende decisiones de menú visibles,
+  Windows queda fuera del alcance activo y el comportamiento no se modificará.
+- Revisión sin cambios en el núcleo: en `format_report`, la condición `and not show_all` no es redundante, porque
+  `show_all` debe prevalecer cuando `hide_sensitive` llega en `True`; solo `print_report` pasa ambos valores
+  coherentes. No se modifica.
+- Evidencia local (Linux, Python 3.10.12): `inspect_node_entropy.py --configurado` y `--node` con la ruta configurada
+  informaron `matches_configured_node` y `executable_matches` en `true`; `--node node` se rechazó con código 1 y
+  `--node` junto con `--configurado`, con error de uso y código 2. Suite del inspector de Node (18 métodos) con `OK`.
+  Batería `output/bateria_local_v8fbv7xr`: 30 etapas, 602 métodos unittest, sin fallos, errores, omisiones, fallos
+  esperados ni éxitos inesperados; inventario del núcleo 112/112; archivos protegidos sin cambios; código final 0.
+
 ### Inspector de Java con `--java` y clase compilada no vacía — 18 de diciembre de 2026
 
 Cambio de herramientas auxiliares, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de los
