@@ -1448,6 +1448,22 @@ la comprobación de identidades y la selección final de archivos.
 La distribución se preparará para subida mediante la página web de
 GitHub, sin incluir reportes, entornos, compilados ni registros privados.
 
+Nota posterior de enlace documental — 18 de diciembre de 2026: las tareas que
+este párrafo describe como pendientes se completaron. La regresión posterior
+al refuerzo es la corrida `output/bateria_local_i4b0m0bz` (26 etapas, 413
+métodos unittest, inventario 80/80, 50 archivos protegidos conservados, código
+final 0), que incorpora el método adicional del inspector; véase el [cierre
+local del 19 de noviembre de 2026](docs/CIERRE_LOCAL_2026-11-19.md). La
+distribución se publicó el 21 de noviembre de 2026 mediante los PR #30, #31 y
+#32, con una revisión de cierre en el commit
+`f7cfb7578773399d212c28004d550a16874c2219` y una revisión de formato de cuatro
+documentos sin problemas (código 0; su registro es local y no se publica). El
+30 de noviembre de 2026 una descarga de `main` se comparó con GitHub: 75 de 75
+archivos idénticos ([verificación del 30 de noviembre de
+2026](test/RESULTADOS_VERIFICACION_2026-11-30.md)). Esta nota conecta los
+registros: el texto anterior conserva el estado previo y no se modifican los
+resultados históricos.
+
 ### Resultados históricos conservados
 
 La lista siguiente reúne hitos de revisiones anteriores. Sus recuentos,
@@ -1519,8 +1535,6 @@ Implementado y probado en los ensayos registrados:
 - Ensayar expresamente la ausencia de Java y de Node en los flujos
   correspondientes. Preparar todos los proveedores y superar la batería
   no acredita esos escenarios.
-- Completar el cierre del lote actual y registrar una nueva regresión
-  después de los cambios pendientes del núcleo o de archivos protegidos.
 - Completar y comprobar la instalación de runtimes Java/Node desde cero
   en otro entorno; conservar el inventario ya realizado y registrar
   versiones e identidades nuevas para cada instalación distinta.
