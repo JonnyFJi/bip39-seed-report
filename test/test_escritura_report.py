@@ -315,6 +315,31 @@ class WriteTests(unittest.TestCase):
         self.assertIn("recorrido BIP39", text)
         self.assertIn("clave extendida", text)
 
+    @unittest.skipUnless(os.name == "posix", "Permisos POSIX")
+    def test_28_new_output_directory_is_private(self):
+        previous = os.umask(0o022)
+        self.addCleanup(os.umask, previous)
+        path = self.root / "nueva" / "salida" / "reporte.json"
+        report.write_secure_file(path, "ficticio", encrypt=False)
+        self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+
+    @unittest.skipUnless(os.name == "posix", "Permisos POSIX")
+    def test_29_existing_directory_permissions_are_not_changed(self):
+        shared = self.root / "compartida"
+        shared.mkdir()
+        shared.chmod(0o755)
+        report.write_secure_file(shared / "reporte.json", "ficticio", encrypt=False)
+        self.assertEqual(stat.S_IMODE(shared.stat().st_mode), 0o755)
+
+    @unittest.skipUnless(os.name == "posix", "Permisos POSIX")
+    def test_30_sequential_path_creates_a_private_directory(self):
+        previous = os.umask(0o022)
+        self.addCleanup(os.umask, previous)
+        path = self.root / "otra" / "reporte.json"
+        report.generate_sequential_path(path)
+        self.assertEqual(stat.S_IMODE(path.parent.stat().st_mode), 0o700)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

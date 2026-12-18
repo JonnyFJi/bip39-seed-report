@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Núcleo: carpeta de salida privada y error claro si falta un módulo — 18 de diciembre de 2026
+
+Cambio del núcleo, sin cambios en el formato de los reportes, las dependencias, los proveedores ni la política de
+selección. No constituye una release formal ni una auditoría independiente.
+
+- `bip39_seed_report.py`: `_write_report_payload` y `generate_sequential_path` crean con `mode=0o700` la carpeta de
+  salida final cuando no existe (antes, con los permisos por defecto). Las carpetas intermedias que falten y las ya
+  existentes no se modifican. Los reportes siguen publicándose con 0600.
+- `bip39_seed_report.py`: si falta `entropy_cli_support.py` (instalación incompleta), `generate_automatic_entropy` lanza
+  un `RuntimeError` con un mensaje claro; `main` lo gestiona con código 1 y sin exportar nada, en lugar de mostrar un
+  traceback.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`
+  Hash anterior: `1504b8ef4d9e5ef11702673261e7b351742b631b08eb33db8a6bde395a8e2ce1`
+- Pruebas: tres métodos nuevos en `test/test_escritura_report.py` (30 en total) y uno en
+  `test/test_entropy_cli_integration.py` (18).
+- Documentación: `SECURITY.md` y el historial de hashes de `docs/INSTALACION_LINUX.md`.
+- Evidencia local (Linux): suites de escritura (30 métodos) y de integración del CLI de entropy (18) con `OK`. Batería
+  `output/bateria_local_ohq8kqhs`: 30 etapas, 607 métodos unittest, sin fallos, errores, omisiones ni fallos
+  esperados; inventario del núcleo 112/112; 57 archivos protegidos conservados en contenido y conjunto; código final
+  0.
+
 ### Manifiesto de integridad entre los archivos protegidos — 18 de diciembre de 2026
 
 Cambio de herramientas de prueba y documentación, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de

@@ -60,7 +60,8 @@ El modo ejecutado puede diferir del solicitado. El reporte registra
 redundancia, reducción o respaldo según corresponda. El respaldo automático
 reutiliza una aportación aceptada de `python_os`; no debe confundirse con
 `current` ni anunciarse como una nueva adquisición independiente.
-Una preparación inválida o una combinación inadmisible puede detener la operación.
+Una preparación inválida o una combinación inadmisible puede detener la operación. Lo mismo ocurre si falta un módulo del proyecto que esa generación
+necesita (por ejemplo `entropy_cli_support.py`): la operación se detiene con un mensaje de error, sin exportar nada.
 
 Si el runtime de Node no coincide con el perfil que exige su auxiliar (versión de Node y de OpenSSL,
 plataforma, arquitectura o modo FIPS), o si el algoritmo fuerte de `SecureRandom` de Java no es el
@@ -235,6 +236,10 @@ propagan los errores de esa operación. En Windows no se certifican ACL.
 Estos controles requieren una carpeta de salida de confianza. No
 garantizan durabilidad del directorio ni protección frente a cambios
 hostiles de la ruta padre.
+
+En POSIX, si la carpeta de salida no existe, el programa crea solo la carpeta final con permisos
+0o700 (sujetos a la máscara de creación de archivos). Las carpetas intermedias que falten se crean con los
+permisos por defecto y las carpetas existentes no se modifican.
 
 ## Exposición y presentación de reportes
 
