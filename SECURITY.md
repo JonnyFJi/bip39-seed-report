@@ -71,6 +71,13 @@ El mensaje de ese error nombra al proveedor afectado (su identificador, nunca la
 y sugiere comprobar los runtimes con `preparar_runtimes_entropy.py` o usar `--entropy-mode current` de forma
 explícita.
 
+En cuanto a los runtimes, `entropy_integrity.py --verificar` solo comprueba que Java (11 o posterior) y Node
+respondan a su consulta de versión. El perfil exacto (versión de Node y de OpenSSL, plataforma,
+arquitectura, modo FIPS y algoritmo fuerte de `SecureRandom`) lo evalúan los auxiliares al
+generar: tras actualizar un runtime, un desajuste aparece entonces como proveedor no disponible,
+con aviso, y la política continúa con los demás. Para consultar el Node o el Java configurados
+pueden usarse `inspect_node_entropy.py --configurado` e `inspect_java_entropy.py --configurado`.
+
 Antes de cada generación redundante se comprueba, proveedor por proveedor, que los auxiliares
 coincidan con los hashes de `entropy_helpers.sha256` (versionado) y, para Java, con el registro
 local de las clases compiladas (`build/entropy_java/classes.sha256`), y que Java (11 o posterior)
@@ -306,6 +313,9 @@ registrado en un ensayo no equivale a un kernel certificado seguro.
 
 La batería valida registros del worker y resultados unittest, además
 de códigos de proceso, inventario y conservación de archivos protegidos.
+Entre ellos figura `entropy_helpers.sha256`, el manifiesto de integridad de los
+auxiliares de entropía: un cambio del manifiesto durante la corrida se detecta
+como archivo protegido modificado.
 
 Un código 0 no certifica el equipo ni todas las rutas de ejecución.
 El inventario de funciones no es cobertura completa de ramas.

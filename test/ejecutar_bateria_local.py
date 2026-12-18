@@ -62,6 +62,7 @@ PROTECTED_FILES = (
     "entropy_cli_support.py",
     "entropy_helpers/node_entropy_probe.cjs",
     "entropy_helpers/webcrypto_provider.cjs",
+    "entropy_helpers.sha256",
 )
 
 SOURCE_SUFFIXES = frozenset({

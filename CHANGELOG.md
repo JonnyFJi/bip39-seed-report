@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Manifiesto de integridad entre los archivos protegidos — 18 de diciembre de 2026
+
+Cambio de herramientas de prueba y documentación, sin cambios en el núcleo (su SHA-256 no cambia), en el formato de
+los reportes, las dependencias ni la política de selección. No constituye una release formal ni una auditoría
+independiente.
+
+- `test/ejecutar_bateria_local.py`: `entropy_helpers.sha256` se añade a los archivos protegidos. Antes solo se
+  protegían las fuentes (`.py`, `.java`, `.js`, `.cjs`, `.mjs`) y unos pocos archivos fijos; el manifiesto de
+  integridad de los auxiliares quedaba fuera, de modo que un cambio suyo durante la corrida no se detectaba.
+- `test/test_ejecutar_bateria_local.py`: un método nuevo (34). El manifiesto figura entre los archivos protegidos y su
+  ausencia detiene la preparación.
+- `SECURITY.md`: se indica que el manifiesto es un archivo protegido de la batería y se aclara qué comprueba
+  `entropy_integrity.py --verificar` (respuesta de Java y Node a su consulta de versión) y qué evalúan los auxiliares al
+  generar (perfil exacto del runtime), con la forma de consultar los runtimes configurados.
+
 ### README: estado y pendientes actualizados — 18 de diciembre de 2026
 
 Cambio solo de documentación, sin cambios en el núcleo (su SHA-256 no cambia). No constituye una release formal ni
