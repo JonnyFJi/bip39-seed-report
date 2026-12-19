@@ -551,6 +551,10 @@ acumuló 607 métodos unittest, con inventario del núcleo 112/112, 57 archivos 
 Corresponde al núcleo con SHA-256 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
+Los ensayos manuales de esa revisión (commit `a9e1a4f`) se registran por separado en
+[test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md); no modifican
+`manual_terminal_tests` del resumen automático.
+
 El cierre local posterior al refuerzo registró 413 métodos unittest,
 inventario del núcleo 80/80 y 50 archivos protegidos conservados,
 con código final `0`. Ese resultado pertenece a la corrida
