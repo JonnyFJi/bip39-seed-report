@@ -116,6 +116,8 @@ Desde el 17 de diciembre de 2026 se añade la etapa 30 (`test/test_integridad_au
 auxiliares de entropía): 30 etapas. El 18 de diciembre de 2026 las suites vigentes son: inspector, 71 métodos;
 UX, 22; ejecutor, 34; escritura, 30; integración del CLI de entropy, 18; passphrase generada, 46; legacy BIP32, 41.
 El ejecutor protege además `entropy_helpers.sha256`, el manifiesto de integridad de los auxiliares de entropía.
+Los ensayos manuales del 19 de diciembre de 2026 se registran en
+[RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 
 ### Preparación y nueva ejecución
 

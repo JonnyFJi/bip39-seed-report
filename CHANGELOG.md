@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Registro de ensayos manuales de la revisión a9e1a4f — 19 de diciembre de 2026
+
+Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`. No constituye una release formal ni una
+auditoría independiente.
+
+- `test/RESULTADOS_MANUALES_2026-12-19.md`: siete ensayos manuales sobre testnet: carpeta de salida nueva con 0700 y
+  carpeta existente sin cambios, módulo `entropy_cli_support.py` ausente, generación `redundant` y `current` con el
+  verificador de laboratorio, auxiliar alterado en una copia desechable, inspector (opciones 1, 3 y 4) y passphrase
+  generada en modo interactivo.
+- `manual_terminal_tests` permanece pendiente en el resumen automático, por diseño; este registro no lo modifica.
+- No se repitió la batería: solo cambian documentos.
+
 ### Coherencia documental de las cifras vigentes — 18 de diciembre de 2026
 
 Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores.
