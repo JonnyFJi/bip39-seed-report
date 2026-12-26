@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Corrección documental: el inspector sí verifica el perfil de Bitcoin Core — 26 de diciembre de 2026
+
+Solo documentación. No cambia el núcleo ni su hash y no se repitió la batería.
+
+- `docs/PERFIL_BITCOIN_CORE_LEGACY.md` decía que el inspector no comprueba este perfil. Desde la etapa 6-0b la opción 1
+  lo vuelve a derivar y lo compara; el verificador de laboratorio sigue sin comprobarlo.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 6C: pregunta interactiva por el perfil de pagos silenciosos — 26 de diciembre de 2026
 
 Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
