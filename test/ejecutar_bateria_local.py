@@ -21,7 +21,7 @@ import unittest
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "bip39_seed_report.py"
-EXPECTED_SHA256 = "db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d"
+EXPECTED_SHA256 = "ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c"
 
 STAGES = [
     ("01_vectores", "bip39_seed_report.py", ["--run-tests", "--vectors-file", "test/vectors.json"]),
@@ -49,12 +49,15 @@ STAGES.append(("27_lectura_temporizada", "test/test_lectura_temporizada.py", [])
 STAGES.append(("28_preparar_runtimes", "test/test_preparar_runtimes_entropy.py", []))
 STAGES.append(("29_passphrase_generada", "test/test_passphrase_generada.py", []))
 STAGES.append(("30_integridad_auxiliares", "test/test_integridad_auxiliares.py", []))
+STAGES.append(("31_silent_payments", "test/test_silent_payments.py", []))
 
 PROTECTED_FILES = (
     "bip39_seed_report.py",
     "bip39_seed_report.py.sha256",
     "requirements.txt",
     "test/vectors.json",
+    "test/vectors_bip352.json",
+    "test/vectors_bip352.json.sha256",
     "inspeccionar_reporte_cifrado.py",
     "test/ejecutar_bateria_local.py",
     "test/test_ejecutar_bateria_local.py",

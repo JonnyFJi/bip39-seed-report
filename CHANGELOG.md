@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Etapa 6A: pagos silenciosos (BIP-352), solo funciones — 26 de diciembre de 2026
+
+Cambio funcional del núcleo sin efecto visible: las funciones nuevas todavía no están conectadas al menú, a la CLI, al
+reporte ni al inspector (etapa 6B). No constituye una release formal ni una auditoría independiente.
+
+- Nueve funciones nuevas en `bip39_seed_report.py`, encabezadas por `derive_silent_payment_keys` y
+  `silent_payment_address`: Bech32m sin el límite de 90 caracteres (`bech32m_encode`, `bech32m_decode`), dirección de
+  versión 0 sin etiquetas con prefijos `sp` y `tsp` (`silent_payment_address`, `silent_payment_decode`) y derivación de
+  las claves de escaneo y de gasto desde la raíz BIP32 (`m/352'/coin'/cuenta'/1'/0` y `m/352'/coin'/cuenta'/0'/0`, con
+  el último índice sin endurecer). Solo receptor: no escanea transacciones, no gasta pagos y no consulta la red. No se
+  retira ninguna función.
+- Alcance: sin etiquetas; mnemonic BIP39 y seed BIP32 directa como entradas futuras; las claves públicas se validan por
+  formato, no como puntos de la curva.
+- Pruebas: suite nueva `test/test_silent_payments.py` (14 métodos), etapa 31 de la batería. Contiene las cadenas
+  Bech32m publicadas de BIP-350, el vector 1 de BIP-32 para validar una referencia independiente en Python puro (solo
+  `hashlib` y `hmac`) que contrasta la derivación en dos redes, tres semillas y tres cuentas, y los vectores oficiales
+  de BIP-352 (`test/vectors_bip352.json`): direcciones a partir de claves públicas y de claves privadas. Esos vectores
+  cubren la codificación de la dirección, no la derivación BIP-32.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`. Hash anterior: `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`.
+- La suite del ejecutor pasa a esperar 31 etapas y el ejecutor protege `test/vectors_bip352.json` y su `.sha256`.
+- Documentación: `test/README.md`, `docs/INSTALACION_LINUX.md` y `THIRD_PARTY_NOTICES.md` (origen y licencia de los
+  vectores).
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1 (bloqueo vigente de 21 paquetes). Suites de pagos silenciosos (14
+  métodos) y del ejecutor (34) con `OK`. Batería `output/bateria_local_v20llwcr`: 31 etapas, 621 métodos
+  unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 121/121,
+  60 archivos protegidos sin cambios, código final 0.
+- Límite: la derivación de las rutas se contrasta con una referencia propia y no con otra cartera; ese ensayo manual
+  queda para la etapa 6B.
+
 ### Registro de ensayos manuales de la revisión a9e1a4f — 19 de diciembre de 2026
 
 Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el

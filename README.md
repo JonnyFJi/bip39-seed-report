@@ -544,11 +544,12 @@ diciembre de 2026): se añaden
 Las 26 etapas anteriores son:
 diez iniciales, quince de entropía y una de legacy BIP32.
 Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliares`
-(`test/test_integridad_auxiliares.py`).
+(`test/test_integridad_auxiliares.py`). Desde el 26 de diciembre de 2026 (etapa 6A) planifica 31: se añade
+`31_silent_payments` (`test/test_silent_payments.py`).
 
-La corrida más reciente, `output/bateria_local_ohq8kqhs` (18 de diciembre de 2026), completó las 30 etapas y
-acumuló 607 métodos unittest, con inventario del núcleo 112/112, 57 archivos protegidos conservados y código `0`.
-Corresponde al núcleo con SHA-256 `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`.
+La corrida más reciente, `output/bateria_local_v20llwcr` (26 de diciembre de 2026), completó las 31 etapas y
+acumuló 621 métodos unittest, con inventario del núcleo 121/121, 60 archivos protegidos conservados y código `0`.
+Corresponde al núcleo con SHA-256 `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 Los ensayos manuales de esa revisión (commit `a9e1a4f`) se registran por separado en

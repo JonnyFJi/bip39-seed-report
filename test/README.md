@@ -116,6 +116,10 @@ Desde el 17 de diciembre de 2026 se añade la etapa 30 (`test/test_integridad_au
 auxiliares de entropía): 30 etapas. El 18 de diciembre de 2026 las suites vigentes son: inspector, 71 métodos;
 UX, 22; ejecutor, 34; escritura, 30; integración del CLI de entropy, 18; passphrase generada, 46; legacy BIP32, 41.
 El ejecutor protege además `entropy_helpers.sha256`, el manifiesto de integridad de los auxiliares de entropía.
+Desde el 26 de diciembre de 2026 (etapa 6A) se añade la etapa 31 (`test/test_silent_payments.py`, 14 métodos): codificador
+Bech32m, direcciones de pagos silenciosos (BIP-352) y derivación de claves, contrastada con una referencia independiente
+en Python puro y con los vectores de BIP-352 de `test/vectors_bip352.json` (fijados con su `.sha256`): 31 etapas. El
+ejecutor protege además esos dos archivos y su suite espera 31 etapas. El núcleo cambia (hash nuevo).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 
