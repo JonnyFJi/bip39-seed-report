@@ -29,7 +29,9 @@ compacta solo muestra su primera dirección.
 - `hdseed_wif` equivale a la seed completa: tratarlo como secreto.
 - Las tres codificaciones (P2PKH, P2SH-P2WPKH, P2WPKH) usan la misma clave;
   Core muestra una u otra según su opción de tipo de dirección.
-- El inspector y el verificador no comprueban este perfil.
+- El inspector (opción 1) vuelve a derivar este perfil desde la seed guardada, o desde la clave importada, y lo
+  compara con el reporte, desde la etapa 6-0b; no es una verificación independiente. El verificador de
+  laboratorio no lo comprueba.
 - Con una clave maestra importada (opción 7 del menú) el perfil se genera sin
   `hdseed_wif`, porque no hay seed.
 - Regtest usa los mismos prefijos que testnet salvo el HRP Bech32 (`bcrt`
