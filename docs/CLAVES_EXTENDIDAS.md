@@ -75,6 +75,9 @@ Con `--bitcoin-core-legacy`, el inspector también vuelve a derivar el perfil de
 los demás modos lo hace desde la seed guardada. Un reporte con este perfil generado antes de la etapa 6-0b lleva la
 nota anterior y ya no verifica en ningún modo: se revisa con una versión anterior del programa.
 
+El perfil `SILENT_PAYMENTS` (`--silent-payments`) no se admite con una clave extendida importada: el programa se
+detiene con un mensaje claro antes de derivar y sin incluir la clave.
+
 ## Pruebas y evidencia
 
 Las pruebas usan las claves de cuenta de SLIP-0132 para la mnemonic pública

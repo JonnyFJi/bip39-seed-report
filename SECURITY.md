@@ -151,9 +151,24 @@ La bandera `--bitcoin-core-legacy` añade al reporte privado el perfil
 y, si la seed tiene 32 bytes, el WIF que `sethdseed` de Bitcoin Core
 necesita. Ese WIF equivale a la seed completa: se guarda solo en el reporte
 cifrado y la terminal compacta no lo muestra. El perfil no cambia las cinco
-secciones ni el contenedor; el inspector y el verificador de laboratorio no lo
-comprueban. Con una seed BIP39 de 64 bytes el árbol no coincide con el de una
+secciones ni el contenedor; el inspector vuelve a derivar el perfil desde la seed guardada y lo
+compara (opción 1, desde la etapa 6-0b) y el verificador de laboratorio no lo comprueba. Con una seed BIP39 de 64 bytes el árbol no coincide con el de una
 billetera creada por Core.
+
+## Perfil opcional de pagos silenciosos
+
+La bandera `--silent-payments` añade al reporte el perfil `SILENT_PAYMENTS` (BIP-352, receptor sin etiquetas, cuenta 0)
+con las claves privadas de escaneo y de gasto. La clave privada de escaneo permite detectar los pagos recibidos y la de
+gasto permite gastarlos: el reporte cifrado debe tratarse como secreto. La vista compacta de terminal muestra las rutas
+y la dirección, nunca las claves; la exportación TXT y `--show-all` en el recorrido BIP39 sí las muestran. Con seed BIP32
+directa la vista sigue compacta. No se admite con una clave extendida importada.
+
+La dirección de pagos silenciosos es pública y reutilizable y no revela las claves privadas; según BIP-352, un
+observador de la cadena no puede vincular las transacciones con ella. Quien obtenga la clave privada de escaneo, en
+cambio, puede ver todos los pagos recibidos. El programa no escanea transacciones, no gasta pagos y no consulta la
+red. La
+derivación se contrasta con una referencia propia en Python puro y los vectores publicados de BIP-352 cubren la
+codificación de la dirección; no se ha contrastado con otra cartera.
 
 ## Vectores de derivación y reutilización de direcciones
 

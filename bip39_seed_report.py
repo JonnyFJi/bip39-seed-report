@@ -929,7 +929,8 @@ def derive_addresses_bip32_legacy(seed, network, gap_limit=GAP_LIMIT):
 
 
 BITCOIN_CORE_LEGACY_PROFILE = "BITCOIN_CORE_LEGACY"
-OPTIONAL_PROFILES = (BITCOIN_CORE_LEGACY_PROFILE,)
+SILENT_PAYMENTS_PROFILE = "SILENT_PAYMENTS"
+OPTIONAL_PROFILES = (BITCOIN_CORE_LEGACY_PROFILE, SILENT_PAYMENTS_PROFILE)
 SECP256K1_ORDER = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 BITCOIN_CORE_ENCODING = {
     "mainnet": {"p2sh": b"\x05", "hrp": "bc"},
@@ -999,20 +1000,28 @@ def derive_optional_profiles(seed, network, profiles):
     for profile in profiles:
         if profile == BITCOIN_CORE_LEGACY_PROFILE:
             result[profile] = derive_addresses_bitcoin_core_legacy(seed, network, GAP_LIMIT)
+        elif profile == SILENT_PAYMENTS_PROFILE:
+            result[profile] = derive_silent_payment_profile(bip32_root_node(seed, network), network)
         else:
             raise RuntimeError(f"Error interno: perfil opcional sin implementacion: {profile!r}")
     return result
 
 
 def _requested_profiles(args):
+    profiles = ()
     if getattr(args, "bitcoin_core_legacy", False) is True:
-        return (BITCOIN_CORE_LEGACY_PROFILE,)
-    return ()
+        profiles += (BITCOIN_CORE_LEGACY_PROFILE,)
+    if getattr(args, "silent_payments", False) is True:
+        profiles += (SILENT_PAYMENTS_PROFILE,)
+    return profiles
 
 
 def optional_profile_summary_lines(data):
     lines = []
     for name, item in data.get("optional_profiles", {}).items():
+        if name == SILENT_PAYMENTS_PROFILE:
+            lines.extend(_silent_payment_profile_summary_lines(name, item))
+            continue
         lines.extend([
             "",
             f"[{name} · {item['address_type']}] (perfil opcional)",
@@ -1025,6 +1034,10 @@ def optional_profile_summary_lines(data):
 def optional_profile_report_lines(data, terminal_mode, hide_sensitive):
     lines = []
     for name, item in data.get("optional_profiles", {}).items():
+        if name == SILENT_PAYMENTS_PROFILE:
+            lines.extend(_silent_payment_profile_report_lines(name, item, terminal_mode, hide_sensitive))
+            lines.append("----------------------------------------")
+            continue
         lines.extend([
             f"[{name}] ({item['address_type']}) — perfil opcional",
             f"Path template    : {item['path_template']}",
@@ -1220,6 +1233,59 @@ def derive_silent_payment_keys_from_root(root, network, account=0):
             "Sin etiquetas: B_m es la clave de gasto sin modificar.",
         ],
     }
+
+
+def derive_silent_payment_profile(root, network):
+    """Perfil opcional SILENT_PAYMENTS: receptor BIP-352 sin etiquetas, cuenta 0, desde una raiz BIP32."""
+    keys = derive_silent_payment_keys_from_root(root, network, 0)
+    return {
+        "description": "Receptor de pagos silenciosos BIP-352 sin etiquetas (perfil opcional)",
+        "address_type": "SILENT_PAYMENT_V0",
+        "path_template": keys["scan_path"] + " (escaneo) · " + keys["spend_path"] + " (gasto)",
+        "account": keys["account"],
+        "scan_path": keys["scan_path"],
+        "spend_path": keys["spend_path"],
+        "address": keys["address"],
+        "scan_private_key_hex": keys["scan_private_key_hex"],
+        "scan_public_key_hex": keys["scan_public_key_hex"],
+        "spend_private_key_hex": keys["spend_private_key_hex"],
+        "spend_public_key_hex": keys["spend_public_key_hex"],
+        "notes": list(keys["notes"]) + [
+            "Perfil de la cuenta 0; no hay etiquetas ni búsqueda de otras cuentas.",
+            "El inspector vuelve a derivar este perfil y lo compara con el reporte (opción 1); no es una verificación independiente.",
+        ],
+    }
+
+
+def _silent_payment_profile_summary_lines(name, item):
+    return [
+        "",
+        f"[{name} · {item['address_type']}] (perfil opcional)",
+        f"  Escaneo:   {item['scan_path']}",
+        f"  Gasto:     {item['spend_path']}",
+        f"  Dirección: {item['address']}",
+    ]
+
+
+def _silent_payment_profile_report_lines(name, item, terminal_mode, hide_sensitive):
+    lines = [
+        f"[{name}] ({item['address_type']}) — perfil opcional",
+        f"Ruta de escaneo   : {item['scan_path']}",
+        f"Ruta de gasto     : {item['spend_path']}",
+        f"Address           : {item['address']}",
+    ]
+    if terminal_mode and hide_sensitive:
+        lines.append("Claves de escaneo y gasto: [OCULTO - ver archivo desencriptado]")
+    else:
+        lines.extend([
+            f"Scan private key  : {item['scan_private_key_hex']}",
+            f"Scan public key   : {item['scan_public_key_hex']}",
+            f"Spend private key : {item['spend_private_key_hex']}",
+            f"Spend public key  : {item['spend_public_key_hex']}",
+        ])
+    if not terminal_mode:
+        lines.extend("Nota             : " + note for note in item["notes"])
+    return lines
 
 
 def select_network(network):
@@ -2830,6 +2896,11 @@ def derive_from_extended_key(text, network=None, gap_limit=GAP_LIMIT, profiles=(
     unknown = [profile for profile in profiles if profile not in OPTIONAL_PROFILES]
     if unknown:
         raise ValueError("Perfil opcional no admitido.")
+    if SILENT_PAYMENTS_PROFILE in profiles:
+        raise ExtendedKeyError(
+            "El perfil SILENT_PAYMENTS requiere una mnemonic o una seed BIP32; "
+            "no se admite con una clave extendida importada."
+        )
     info = parse_extended_key(text, network)
     network = info["network"]
     node = _extended_key_node(text, info)
@@ -3726,6 +3797,15 @@ def main():
         help=(
             "Añade al reporte el perfil opcional de billetera HD no descriptor de "
             "Bitcoin Core (m/0'/0'/k' y m/0'/1'/k'); no sustituye las cinco secciones."
+        ),
+    )
+    parser.add_argument(
+        "--silent-payments",
+        action="store_true",
+        help=(
+            "Añade al reporte el perfil opcional de pagos silenciosos BIP-352 (receptor sin etiquetas, cuenta 0): "
+            "dirección en la vista compacta y claves de escaneo y gasto solo en el reporte cifrado. "
+            "Requiere mnemonic o seed BIP32; no se admite con una clave extendida."
         ),
     )
     parser.add_argument("--show-all", action="store_true",

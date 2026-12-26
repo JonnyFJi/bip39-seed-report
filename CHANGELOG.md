@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Etapa 6B: perfil opcional de pagos silenciosos (BIP-352) — 26 de diciembre de 2026
+
+Cambio del núcleo y del inspector. No constituye una release formal ni una auditoría independiente.
+
+- Perfil opcional `SILENT_PAYMENTS` (bandera `--silent-payments`), registrado junto al de Bitcoin Core: receptor BIP-352
+  sin etiquetas, cuenta 0, direcciones `sp` y `tsp`. Se admite con mnemonic y con seed BIP32 directa; con una clave
+  extendida importada el programa se detiene con un mensaje claro.
+- Vista compacta: rutas de escaneo y de gasto y dirección, sin claves. Las claves de escaneo y de gasto quedan en el
+  reporte cifrado y se muestran en la exportación TXT y con `--show-all` en el recorrido BIP39.
+- Núcleo: `derive_silent_payment_profile` y dos funciones de presentación; `_requested_profiles` combina las dos banderas.
+- Inspector: la opción 1 re-deriva el perfil desde la seed guardada (mecanismo de la etapa 6-0b). Un desajuste del perfil
+  produce un mensaje específico (alteración o versión anterior del programa) en lugar del genérico.
+- Pruebas: suite nueva `test/test_perfil_pagos_silenciosos.py` (8 métodos), etapa 33 de la batería.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `4869e6184d7b3892f05dba2693cb4f76adb8f5ce45c02edf44103e9979943832`. Hash anterior: `2846ce04ee36fa14ee45ffaf612272974b8802dbf48a4d0326ea3875d8a06425`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1. Suites de pagos silenciosos (8), coherencia (10) e inspector
+  (71) con `OK`. Batería `output/bateria_local_csjyirqn`: 33 etapas, 639 métodos unittest, sin fallos, errores,
+  omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 126/126, 62 archivos protegidos
+  sin cambios, código final 0.
+- Límite: la derivación se contrasta con una referencia propia en Python puro y los vectores de BIP-352 cubren la
+  codificación de la dirección; falta el ensayo manual con otra implementación.
+- Documentación: `docs/PAGOS_SILENCIOSOS.md` (nuevo), README, SECURITY.md, `test/README.md`, guía Linux y
+  `docs/CLAVES_EXTENDIDAS.md`. En SECURITY.md se corrige que el inspector no comprobaba el perfil de Bitcoin Core.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 6-0b: el inspector verifica los perfiles opcionales — 26 de diciembre de 2026
 
 Cambio del núcleo y del inspector. No constituye una release formal ni una auditoría independiente.

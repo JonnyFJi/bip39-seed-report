@@ -125,6 +125,9 @@ modos de entrada compartido entre el núcleo y el inspector, perfiles opcionales
 nivel de los reportes y derivación de pagos silenciosos desde una raíz: 32 etapas. El núcleo cambia (hash nuevo).
 Desde el 26 de diciembre de 2026 (etapa 6-0b) la suite de la etapa 32 tiene 10 métodos: añade la verificación de los perfiles
 opcionales por el inspector en todos los modos y el texto de las notas del perfil. El núcleo cambia (hash nuevo).
+Desde el 26 de diciembre de 2026 (etapa 6B) se añade la etapa 33 (`test/test_perfil_pagos_silenciosos.py`, 8 métodos): perfil
+opcional `SILENT_PAYMENTS`, su convivencia con el perfil de Bitcoin Core, el rechazo con una clave extendida, la vista
+compacta sin claves, la exportación completa y la verificación del inspector: 33 etapas. El núcleo cambia (hash nuevo).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 

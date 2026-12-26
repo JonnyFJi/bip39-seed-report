@@ -136,7 +136,11 @@ def verify_optional_profiles(data):
     else:
         seed = bytes.fromhex(data["bip39_seed_hex"])
     if profiles != backend.derive_optional_profiles(seed, data["network"], tuple(profiles)):
-        raise ValueError
+        raise InspectionError(
+            "El perfil opcional del reporte no coincide con la derivación actual: el reporte pudo "
+            "alterarse o haberse generado con una versión anterior del programa. "
+            "El archivo se autenticó correctamente; esto no indica una contraseña incorrecta."
+        )
 
 
 def verify_extended_key_report(data, options):
