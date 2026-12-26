@@ -6,6 +6,7 @@ Actualización posterior: 11 de diciembre de 2026 (vectores de derivación BIP44
 Actualización posterior: 12 de diciembre de 2026 (licencia de SLIP-0132 y referencias upstream).
 Actualización posterior: 12 de diciembre de 2026 (cryptography 51.0.1, dependencias fijadas con hashes e inventario del entorno de trabajo).
 Actualización posterior: 14 de diciembre de 2026 (bip-utils 2.14.1, bloqueo de 21 paquetes e inventario del entorno actualizado).
+Actualización posterior: 26 de diciembre de 2026 (vectores de BIP-352 y codificador Bech32m).
 Repositorio revisado: JonnyFJi/bip39-seed-report.
 Commit base de la revisión inicial:
 `c2300751fb56f8a9873612798347c15a47a6ac9a`.
@@ -90,6 +91,23 @@ de archivos; no se deduce únicamente de las reglas de .gitignore.
   la fuente por prudencia. Si el proyecto reprodujera texto o tablas del SLIP, esa parte sería material
   adaptado: debería atribuirse al autor, indicar los cambios y distribuirse bajo CC BY-SA 4.0 o una
   licencia compatible. Esto no es asesoramiento legal.
+
+### Vectores de BIP-352 (pagos silenciosos) y codificador Bech32m
+
+- Ubicación: `test/vectors_bip352.json` (suma en `test/vectors_bip352.json.sha256`).
+- Origen: `bip-0352/send_and_receive_test_vectors.json` del repositorio https://github.com/bitcoin/bips, descargado el
+  26 de diciembre de 2026 cuando `HEAD` de `bitcoin/bips` era `79c931ea252c154f3afee2e2ca2c174f329e97cc` (no es necesariamente el último commit que modificó el
+  archivo).
+- SHA-256 de los bytes locales: `a5ffb35c55829c0bf03a767148781d3e8dbac0a97857b413e9eba036474365a3` (434923 B).
+- Licencia: el propio BIP-352 indica que está licenciado bajo la licencia BSD de 2 cláusulas; conservar su aviso de
+  copyright si se redistribuye el archivo. Autores listados en el índice de BIPs: josibake, Ruben Somsen y Sebastian
+  Falbesoner. No se usa el código de referencia en Python del BIP.
+- Uso: la suite comprueba direcciones y claves de los vectores; no se copia texto de la especificación.
+- Codificador Bech32m: reimplementación propia a partir de BIP-173 y BIP-350, sin código copiado. La suite incluye
+  cadenas de prueba publicadas en esos BIP y los valores publicados del vector 1 de BIP-32 (semilla
+  `000102030405060708090a0b0c0d0e0f`).
+- Pendiente: contrastar la licencia indicada en cada uno de BIP-32, BIP-173 y BIP-350 y registrar el identificador Git
+  del archivo de vectores y del último commit que lo modificó.
 
 ## 2. Texto de licencia upstream de python-mnemonic
 

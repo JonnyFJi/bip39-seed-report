@@ -1060,6 +1060,158 @@ def optional_profile_report_lines(data, terminal_mode, hide_sensitive):
     return lines
 
 
+# ---------------------------------------------------------------------------
+# Pagos silenciosos (BIP-352), etapa 6A: receptor offline. Solo funciones, sin menu,
+# CLI, reporte ni inspector (llegan en la 6B). Deriva las claves de gasto y de
+# escaneo desde la raiz BIP32 y codifica la direccion de version 0 sin etiquetas.
+# No escanea transacciones, no gasta pagos y no consulta la red.
+# ---------------------------------------------------------------------------
+SILENT_PAYMENT_PURPOSE = 352
+SILENT_PAYMENT_VERSION = 0
+SILENT_PAYMENT_HRP = {"mainnet": "sp", "testnet": "tsp"}
+SILENT_PAYMENT_MAX_ADDRESS_CHARS = 1023
+SILENT_PAYMENT_ACCOUNT_LIMIT = 0x80000000
+BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+BECH32M_CONSTANT = 0x2BC830A3
+
+
+def _bech32_polymod(values):
+    generator = (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
+    check = 1
+    for value in values:
+        top = check >> 25
+        check = (check & 0x1FFFFFF) << 5 ^ value
+        for bit in range(5):
+            if (top >> bit) & 1:
+                check ^= generator[bit]
+    return check
+
+
+def _bech32_hrp_expand(hrp):
+    return [ord(ch) >> 5 for ch in hrp] + [0] + [ord(ch) & 31 for ch in hrp]
+
+
+def _convert_bits(data, from_bits, to_bits, pad):
+    """Reagrupa bits (BIP-173); rechaza valores fuera de rango y relleno no nulo."""
+    accumulator = bits = 0
+    result = []
+    maximum = (1 << to_bits) - 1
+    for value in data:
+        if type(value) is not int or not 0 <= value < (1 << from_bits):
+            raise ValueError("Valor fuera de rango.")
+        accumulator = ((accumulator << from_bits) | value) & 0xFFFFFFF
+        bits += from_bits
+        while bits >= to_bits:
+            bits -= to_bits
+            result.append((accumulator >> bits) & maximum)
+    if pad:
+        if bits:
+            result.append((accumulator << (to_bits - bits)) & maximum)
+    elif bits >= from_bits or (accumulator << (to_bits - bits)) & maximum:
+        raise ValueError("Relleno no valido.")
+    return result
+
+
+def bech32m_encode(hrp, data, max_length=SILENT_PAYMENT_MAX_ADDRESS_CHARS):
+    """Codifica Bech32m (BIP-350). El limite de 90 caracteres no aplica a BIP-352."""
+    if (type(hrp) is not str or not 1 <= len(hrp) <= 83
+            or any(not 33 <= ord(ch) <= 126 for ch in hrp) or hrp != hrp.lower()):
+        raise ValueError("HRP no admitido.")
+    if any(type(value) is not int or not 0 <= value < 32 for value in data):
+        raise ValueError("Valores de 5 bits no admitidos.")
+    mod = _bech32_polymod(_bech32_hrp_expand(hrp) + list(data) + [0] * 6) ^ BECH32M_CONSTANT
+    checksum = [(mod >> 5 * (5 - index)) & 31 for index in range(6)]
+    text = hrp + "1" + "".join(BECH32_CHARSET[value] for value in list(data) + checksum)
+    if len(text) > max_length:
+        raise ValueError("Cadena demasiado larga.")
+    return text
+
+
+def bech32m_decode(text, max_length=SILENT_PAYMENT_MAX_ADDRESS_CHARS):
+    """Devuelve (hrp, datos de 5 bits). Rechaza Bech32 clasico y cualquier checksum erroneo."""
+    if type(text) is not str or len(text) > max_length:
+        raise ValueError("Cadena no admitida.")
+    if any(not 33 <= ord(ch) <= 126 for ch in text):
+        raise ValueError("Caracter fuera de rango.")
+    if text != text.lower() and text != text.upper():
+        raise ValueError("Mayusculas y minusculas mezcladas.")
+    text = text.lower()
+    position = text.rfind("1")
+    if position < 1 or position + 7 > len(text):
+        raise ValueError("Separador o checksum ausentes.")
+    hrp = text[:position]
+    try:
+        data = [BECH32_CHARSET.index(ch) for ch in text[position + 1:]]
+    except ValueError:
+        raise ValueError("Caracter de datos no admitido.") from None
+    if _bech32_polymod(_bech32_hrp_expand(hrp) + data) != BECH32M_CONSTANT:
+        raise ValueError("Checksum Bech32m incorrecto.")
+    return hrp, data[:-6]
+
+
+def _silent_payment_public_key(value, label):
+    if type(value) is not bytes or len(value) != 33 or value[0] not in (2, 3):
+        raise ValueError(f"{label}: se esperaba una clave publica comprimida de 33 bytes.")
+    return value
+
+
+def silent_payment_address(scan_public_key, spend_public_key, network):
+    """Direccion BIP-352 version 0 sin etiqueta: Bech32m de q + (B_scan || B_spend)."""
+    if network not in SILENT_PAYMENT_HRP:
+        raise ValueError("La red debe ser mainnet o testnet.")
+    payload = (_silent_payment_public_key(scan_public_key, "Clave de escaneo")
+               + _silent_payment_public_key(spend_public_key, "Clave de gasto"))
+    data = [SILENT_PAYMENT_VERSION] + _convert_bits(payload, 8, 5, True)
+    return bech32m_encode(SILENT_PAYMENT_HRP[network], data)
+
+
+def silent_payment_decode(address):
+    """Devuelve (red, version, clave de escaneo, clave de gasto); solo version 0."""
+    hrp, data = bech32m_decode(address)
+    networks = {value: key for key, value in SILENT_PAYMENT_HRP.items()}
+    if hrp not in networks or not data or data[0] != SILENT_PAYMENT_VERSION:
+        raise ValueError("Direccion de pagos silenciosos no admitida.")
+    payload = bytes(_convert_bits(data[1:], 5, 8, False))
+    if len(payload) != 66:
+        raise ValueError("La carga util debe tener 66 bytes.")
+    scan = _silent_payment_public_key(payload[:33], "Clave de escaneo")
+    spend = _silent_payment_public_key(payload[33:], "Clave de gasto")
+    return networks[hrp], SILENT_PAYMENT_VERSION, scan, spend
+
+
+def derive_silent_payment_keys(seed, network, account=0):
+    """Claves de escaneo y gasto de BIP-352 (rutas endurecidas) y su direccion sin etiqueta."""
+    if type(account) is not int or not 0 <= account < SILENT_PAYMENT_ACCOUNT_LIMIT:
+        raise ValueError("La cuenta debe ser un entero entre 0 y 2147483647.")
+    coin_type = select_network(network)["coin_type"]
+    root = bip32_root_node(seed, network)
+    prefix = f"m/{SILENT_PAYMENT_PURPOSE}'/{coin_type}/{account}'"
+    scan_path = f"{prefix}/1'/0"
+    spend_path = f"{prefix}/0'/0"
+    scan = root.DerivePath(scan_path)
+    spend = root.DerivePath(spend_path)
+    scan_public = scan.PublicKey().RawCompressed().ToBytes()
+    spend_public = spend.PublicKey().RawCompressed().ToBytes()
+    return {
+        "description": "Receptor de pagos silenciosos BIP-352 sin etiquetas (solo derivacion offline)",
+        "version": SILENT_PAYMENT_VERSION,
+        "network": network,
+        "account": account,
+        "scan_path": scan_path,
+        "spend_path": spend_path,
+        "scan_private_key_hex": scan.PrivateKey().Raw().ToBytes().hex(),
+        "scan_public_key_hex": scan_public.hex(),
+        "spend_private_key_hex": spend.PrivateKey().Raw().ToBytes().hex(),
+        "spend_public_key_hex": spend_public.hex(),
+        "address": silent_payment_address(scan_public, spend_public, network),
+        "notes": [
+            "Deriva material receptor offline: no escanea transacciones ni gasta pagos silenciosos.",
+            "La clave privada de escaneo permite detectar los pagos recibidos; la de gasto permite gastarlos.",
+            "Sin etiquetas: B_m es la clave de gasto sin modificar.",
+        ],
+    }
+
+
 def select_network(network):
     if network == "mainnet":
         return {
