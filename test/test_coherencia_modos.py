@@ -111,5 +111,35 @@ class SilentPaymentRootTests(unittest.TestCase):
             core.derive_silent_payment_keys_from_root(root, "regtest")
 
 
+class OptionalProfileVerificationTests(unittest.TestCase):
+    @staticmethod
+    def _options():
+        return argparse.Namespace(format="json", network=None, input_mode=None, words=None)
+
+    def test_09_inspector_verifies_core_profile_and_detects_tampering(self):
+        profile = core.BITCOIN_CORE_LEGACY_PROFILE
+        contexts = (
+            core.build_bip32_direct_context(SEED, "mainnet", (profile,)),
+            core.build_context(_args(mnemonic=PHRASE, bitcoin_core_legacy=True)),
+            core.build_context(_args(mnemonic=PHRASE, passphrase="ficticia", bitcoin_core_legacy=True)),
+        )
+        with mock.patch.object(inspector, "report", core):
+            for index, context in enumerate(contexts):
+                with self.subTest(index=index):
+                    scope = inspector.verify_plain(json.dumps(context), self._options())
+                    self.assertIn("Perfiles opcionales", scope)
+                    tampered = json.loads(json.dumps(context))
+                    tampered["optional_profiles"][profile]["addresses"][0]["address"] = "no-es-la-direccion"
+                    with self.assertRaises(inspector.InspectionError):
+                        inspector.verify_plain(json.dumps(tampered), self._options())
+
+    def test_10_profile_notes_describe_the_inspector_accurately(self):
+        profile = core.BITCOIN_CORE_LEGACY_PROFILE
+        notes = (core.derive_optional_profiles(SEED, "mainnet", (profile,))[profile]["notes"]
+                 + core.derive_from_extended_key(_root_key(), "mainnet", 2, (profile,))["optional_profiles"][profile]["notes"])
+        self.assertFalse(any("no verifica" in note for note in notes))
+        self.assertEqual(sum("vuelve a derivar este perfil" in note for note in notes), 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

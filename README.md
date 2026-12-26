@@ -548,9 +548,9 @@ Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliar
 `31_silent_payments` (`test/test_silent_payments.py`). Desde la etapa 6-0 planifica 32: se añade
 `32_coherencia_modos` (`test/test_coherencia_modos.py`).
 
-La corrida más reciente, `output/bateria_local_ri1xew7y` (26 de diciembre de 2026), completó las 32 etapas y
-acumuló 629 métodos unittest, con inventario del núcleo 123/123, 61 archivos protegidos conservados y código `0`.
-Corresponde al núcleo con SHA-256 `3197a0ca7bfd90ea2f3bbab814089af5a26df305471efbeaf35a7604708c3abe`.
+La corrida más reciente, `output/bateria_local_plq1ug48` (26 de diciembre de 2026), completó las 32 etapas y
+acumuló 631 métodos unittest, con inventario del núcleo 123/123, 61 archivos protegidos conservados y código `0`.
+Corresponde al núcleo con SHA-256 `2846ce04ee36fa14ee45ffaf612272974b8802dbf48a4d0326ea3875d8a06425`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 Los ensayos manuales de esa revisión (commit `a9e1a4f`) se registran por separado en
@@ -1584,6 +1584,16 @@ La ejecución offline no garantiza seguridad del entorno.
 
 El proyecto permanece educativo y no ha sido auditado de forma independiente para custodia o producción.
 La decisión de uso corresponde al usuario. El proyecto no presenta sus resultados ni sus pruebas como una certificación de seguridad para custodiar fondos.
+
+## Uso de inteligencia artificial
+
+El script, sus pruebas, los scripts con los que se aplican los cambios, la documentación y la planificación de este
+repositorio se han creado y desarrollado con la asistencia de un asistente de inteligencia artificial (Perplexity).
+La IA propone código, pruebas y textos; el mantenedor decide el alcance, ejecuta las pruebas en su equipo, revisa los
+cambios y los publica. Los resultados de pruebas descritos aquí provienen de ejecuciones del mantenedor, no de la IA.
+
+El código generado con IA puede contener errores. Las pruebas automáticas y los vectores publicados reducen ese riesgo,
+pero no sustituyen una auditoría independiente: el proyecto es educativo y experimental.
 
 ## Licencia
 

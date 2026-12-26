@@ -71,9 +71,9 @@ el reporte coincide con el resultado (modo, metadatos, claves públicas,
 derivaciones, notas y perfiles). No verifica el origen de la clave ni todas las
 direcciones de forma independiente. `--words` no aplica a este modo.
 
-Con `--bitcoin-core-legacy`, la nota del perfil dice que el inspector no lo verifica. Ese texto es exacto para una
-mnemonic y para una seed BIP32 directa, pero en este modo el inspector sí compara el perfil. Se conserva el texto para
-no invalidar la verificación de los reportes ya generados, que incluyen esa nota.
+Con `--bitcoin-core-legacy`, el inspector también vuelve a derivar el perfil desde la clave importada y lo compara; en
+los demás modos lo hace desde la seed guardada. Un reporte con este perfil generado antes de la etapa 6-0b lleva la
+nota anterior y ya no verifica en ningún modo: se revisa con una versión anterior del programa.
 
 ## Pruebas y evidencia
 

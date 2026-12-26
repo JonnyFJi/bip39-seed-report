@@ -123,6 +123,22 @@ def verify_bip32_extended_keys(data):
         raise ValueError
 
 
+def verify_optional_profiles(data):
+    # Contraste de coherencia con la seed del reporte; no es una implementación independiente.
+    import bip39_seed_report as backend
+    profiles = data.get("optional_profiles", {})
+    if type(profiles) is not dict:
+        raise ValueError
+    if not profiles:
+        return
+    if data.get("input_mode") == backend.BIP32_DIRECT_MODE:
+        seed = backend.parse_bip32_seed_hex(data["bip32_seed_hex"])
+    else:
+        seed = bytes.fromhex(data["bip39_seed_hex"])
+    if profiles != backend.derive_optional_profiles(seed, data["network"], tuple(profiles)):
+        raise ValueError
+
+
 def verify_extended_key_report(data, options):
     # Contraste de coherencia con la clave importada; no es una implementación independiente.
     import bip39_seed_report as backend
@@ -251,6 +267,7 @@ def _verify_plain_checked(plain, options):
                 "El archivo se autenticó correctamente; esto no indica una contraseña incorrecta."
             )
         verify_bip32_extended_keys(data)
+        verify_optional_profiles(data)
         coin = 0 if data["network"] == "mainnet" else 1
         for family, item in data["derivations"].items():
             if type(item) is not dict:
@@ -306,6 +323,8 @@ def verify_plain(plain, options):
     scope = _verify_plain_checked(plain, options)
     actual, data = parse_plain(plain, options.format)
     if actual == "json":
+        if data.get("optional_profiles"):
+            scope += " Perfiles opcionales re-derivados y comparados."
         extra = sorted(str(key).encode("unicode_escape").decode("ascii")[:60]
                        for key in set(data) - KNOWN_REPORT_KEYS)
         if extra:
