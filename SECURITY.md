@@ -164,12 +164,26 @@ y la dirección, nunca las claves; la exportación TXT y `--show-all` en el reco
 directa la vista sigue compacta. No se admite con una clave extendida importada. En el modo interactivo la
 pregunta por este perfil aparece tras elegir la red y, por omisión, la respuesta es no.
 
+La clave de escaneo exportable (`spscan`/`tspscan`) contiene la clave privada de escaneo: es secreta y solo aparece en el
+reporte cifrado, la exportación TXT y `--show-all`; la vista compacta no la muestra.
+
 La dirección de pagos silenciosos es pública y reutilizable y no revela las claves privadas; según BIP-352, un
 observador de la cadena no puede vincular las transacciones con ella. Quien obtenga la clave privada de escaneo, en
 cambio, puede ver todos los pagos recibidos. El programa no escanea transacciones, no gasta pagos y no consulta la
 red. La
 derivación se contrasta con una referencia propia en Python puro y los vectores publicados de BIP-352 cubren la
-codificación de la dirección; no se ha contrastado con otra cartera.
+codificación de la dirección. El 26 de diciembre de 2026 la dirección, la clave de escaneo y la clave pública de
+gasto de una mnemonic pública coincidieron con las de Sparrow 2.5.7 en testnet (véase
+[test/RESULTADOS_SPARROW_2026-12-26.md](test/RESULTADOS_SPARROW_2026-12-26.md)); no se han contrastado con otras
+carteras, mnemonics ni cuentas.
+
+## Huellas (fingerprints) en el reporte
+
+El reporte incluye la huella maestra y las huellas de cuenta: los primeros 32 bits del HASH160 de la clave pública
+comprimida, según BIP32. No son secretos ni una medida de seguridad: son identificadores cortos que pueden colisionar y
+que permiten correlacionar el reporte con descriptores, PSBT y otras herramientas. Tratarlos como datos no anónimos. La
+vista compacta muestra solo la huella maestra; con una clave extendida solo se calculan si la clave es privada de
+profundidad 0. El inspector las vuelve a derivar desde la seed (opción 1); no es una verificación independiente.
 
 ## Vectores de derivación y reutilización de direcciones
 

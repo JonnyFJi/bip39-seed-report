@@ -27,7 +27,7 @@ KNOWN_REPORT_KEYS = frozenset({
     "indicadores_mnemonic", "entropy_generation", "passphrase_generation", "passphrase_audit",
     "bip32_seed_hex", "bip32_root_key", "bip32_master_key", "bip32_chain_code",
     "bip32_extended_keys", "extended_key_input", "extended_key_info", "extended_key_mode",
-    "extended_key_notes", "extended_public_key",
+    "extended_key_notes", "extended_public_key", "fingerprints",
 })
 
 
@@ -143,6 +143,27 @@ def verify_optional_profiles(data):
         )
 
 
+FINGERPRINT_MESSAGE = (
+    "Las huellas del reporte no coinciden con la derivación actual: el reporte pudo alterarse o "
+    "haberse generado con una versión anterior del programa. "
+    "El archivo se autenticó correctamente; esto no indica una contraseña incorrecta."
+)
+
+
+def verify_fingerprints(data):
+    # Contraste de coherencia con la seed del reporte; no es una implementación independiente.
+    import bip39_seed_report as backend
+    if "fingerprints" not in data:
+        return
+    if data.get("input_mode") == backend.BIP32_DIRECT_MODE:
+        seed = backend.parse_bip32_seed_hex(data["bip32_seed_hex"])
+    else:
+        seed = bytes.fromhex(data["bip39_seed_hex"])
+    expected = backend.derive_fingerprints(backend.bip32_root_node(seed, data["network"]), data["derivations"])
+    if data["fingerprints"] != expected:
+        raise InspectionError(FINGERPRINT_MESSAGE)
+
+
 def verify_extended_key_report(data, options):
     # Contraste de coherencia con la clave importada; no es una implementación independiente.
     import bip39_seed_report as backend
@@ -172,6 +193,8 @@ def verify_extended_key_report(data, options):
         or profiles != expected.get("optional_profiles", {})
     ):
         raise ValueError
+    if "fingerprints" in data and data["fingerprints"] != backend.extended_key_fingerprints(key, data["network"], expected):
+        raise InspectionError(FINGERPRINT_MESSAGE)
     return (
         "JSON clave extendida: derivaciones coherentes con la clave importada; no hay seed ni "
         "mnemonic que contrastar y no se verifican independientemente todas las direcciones."
@@ -272,6 +295,7 @@ def _verify_plain_checked(plain, options):
             )
         verify_bip32_extended_keys(data)
         verify_optional_profiles(data)
+        verify_fingerprints(data)
         coin = 0 if data["network"] == "mainnet" else 1
         for family, item in data["derivations"].items():
             if type(item) is not dict:
@@ -329,6 +353,10 @@ def verify_plain(plain, options):
     if actual == "json":
         if data.get("optional_profiles"):
             scope += " Perfiles opcionales re-derivados y comparados."
+        if data.get("fingerprints"):
+            scope += " Huellas re-derivadas y comparadas."
+        elif data.get("input_mode") != "extended_key":
+            scope += " El reporte no incluye huellas (anterior a la etapa 7A)."
         extra = sorted(str(key).encode("unicode_escape").decode("ascii")[:60]
                        for key in set(data) - KNOWN_REPORT_KEYS)
         if extra:

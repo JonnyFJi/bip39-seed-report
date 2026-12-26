@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+### Etapa 7A: huellas (fingerprints) y clave de escaneo exportable — 26 de diciembre de 2026
+
+Cambio del núcleo y del inspector. No constituye una release formal ni una auditoría independiente.
+
+- Reporte: nueva clave de primer nivel `fingerprints` con la huella maestra y, por sección (BIP44, BIP49, BIP84, BIP86 y
+  BIP32_LEGACY), la ruta de cuenta, su origen (por ejemplo `[73c5da0a/84'/1'/0']`) y su huella. Se calcula en mnemonic,
+  seed BIP32 directa y clave extendida privada de profundidad 0; las demás claves extendidas no la llevan.
+- Vista compacta: la línea «Red» añade la huella maestra. El reporte cifrado y la exportación TXT incluyen todas.
+- Huella: primeros 32 bits del HASH160 de la clave pública comprimida (BIP32). RIPEMD-160 usa `hashlib` y, si la OpenSSL
+  del equipo no lo ofrece, una implementación propia en Python puro.
+- Perfil `SILENT_PAYMENTS`: añade `scan_key_export` (`spscan` en mainnet, `tspscan` en testnet): versión 0, clave privada de
+  escaneo y clave pública de gasto. Es secreto: solo en el reporte cifrado, la exportación TXT y `--show-all`.
+- Inspector: vuelve a derivar las huellas y las compara. Un reporte anterior sin huellas verifica y lo indica; un reporte
+  con huellas distintas da un mensaje específico. Los reportes de pagos silenciosos creados antes de esta etapa dejan de
+  verificar con el mensaje de versión anterior, porque el perfil gana un campo (decisión del mantenedor: etapa de prueba).
+- Pruebas: suite nueva `test/test_huellas_y_scan.py` (13 métodos), etapa 35 de la batería. Incluye vectores de RIPEMD-160,
+  el vector 1 de BIP32 y los valores de una mnemonic pública contrastados con Sparrow 2.5.7 y con una derivación BIP32
+  independiente en Python puro. La prueba 09 de `test/test_ux_terminal_report.py` pasa de 20 a 21 claves de primer nivel.
+- Comparación con Sparrow 2.5.7: la dirección, la clave de escaneo y la clave pública de gasto de una mnemonic pública
+  coinciden en testnet; véase [test/RESULTADOS_SPARROW_2026-12-26.md](test/RESULTADOS_SPARROW_2026-12-26.md). Eso cubre
+  parcialmente la limitación anotada en las etapas 6B y 6C («falta el ensayo con otra implementación»).
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `71370c02ace09621cf843e808f1d71b372764ecf314404221e8037f51f015a42`. Hash anterior: `1a199191c5fbfa844ea4697c02a810e7b270059f3e84615177903fbef2f29db9`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1. Suites nueva (13), de UX (22) y del inspector (71) con `OK`. Batería
+  `output/bateria_local_xo4d_jgi`: 35 etapas, 662 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos
+  inesperados, inventario del núcleo 136/136, 64 archivos protegidos sin cambios, código final 0.
+- Límite: las huellas de cuenta se contrastaron con una derivación propia, no con otra implementación; con Sparrow solo
+  se contrastó la huella maestra. No se hizo un ensayo manual de esta etapa en terminal.
+- Documentación: README, SECURITY.md, `test/README.md`, guía Linux, `docs/PAGOS_SILENCIOSOS.md` y el registro nuevo.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Corrección documental: el inspector sí verifica el perfil de Bitcoin Core — 26 de diciembre de 2026
 
 Solo documentación. No cambia el núcleo ni su hash y no se repitió la batería.
