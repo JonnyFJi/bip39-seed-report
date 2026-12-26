@@ -17,10 +17,10 @@ Cambio del núcleo. No constituye una release formal ni una auditoría independi
   menciona la pregunta.
 - Pruebas: suite nueva `test/test_pregunta_pagos_silenciosos.py` (10 métodos), etapa 34 de la batería.
 - Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
-  suite: `31019bd05cf419a65d6c942a5711ada04fa55ac278fad23e4f0fd1174881ad12`. Hash anterior: `4869e6184d7b3892f05dba2693cb4f76adb8f5ce45c02edf44103e9979943832`.
+  suite: `1a199191c5fbfa844ea4697c02a810e7b270059f3e84615177903fbef2f29db9`. Hash anterior: `4869e6184d7b3892f05dba2693cb4f76adb8f5ce45c02edf44103e9979943832`.
 - Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
   cryptography 51.0.1. Suite nueva (10), passphrase generada (46) y
-  legacy BIP32 (41) con `OK`. Batería `output/bateria_local_7i39qebf`: 34 etapas, 649 métodos unittest, sin fallos,
+  legacy BIP32 (41) con `OK`. Batería `output/bateria_local_1azevts6`: 34 etapas, 649 métodos unittest, sin fallos,
   errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 127/127, 63 archivos
   protegidos sin cambios, código final 0.
 - Límite: las pruebas simulan las respuestas del menú; el recorrido real en una terminal se registra por separado en

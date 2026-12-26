@@ -1,6 +1,6 @@
 # Perfil opcional de pagos silenciosos (BIP-352)
 
-Función de la etapa 6B. Proyecto educativo; usar solo material ficticio. Desarrollo asistido por IA (véase la sección
+Funciones de las etapas 6B y 6C. Proyecto educativo; usar solo material ficticio. Desarrollo asistido por IA (véase la sección
 «Uso de inteligencia artificial» del README).
 
 ## Uso

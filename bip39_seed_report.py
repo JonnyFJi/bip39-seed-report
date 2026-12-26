@@ -2319,6 +2319,7 @@ def analizar_indicadores_mnemonic(mnemonic):
         ),
     }
 
+
 SILENT_PAYMENTS_PROMPT = "¿Añadir el perfil de pagos silenciosos? [s/N]: "
 
 

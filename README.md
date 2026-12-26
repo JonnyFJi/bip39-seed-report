@@ -275,7 +275,9 @@ Flujo:
 3. Permite elegir generación o importación del material de entrada,
    incluida una seed BIP32 hexadecimal directa o una clave extendida.
 4. En generación interactiva de mnemonic, permite elegir 12 o 24 palabras.
-5. Solicita la red cuando no se proporcionó `-n`/`--network`.
+5. Solicita la red cuando no se proporcionó `-n`/`--network`. Con mnemonic o
+   seed BIP32 directa, y si no se indicó `--silent-payments`, pregunta después si
+   se añade el perfil de pagos silenciosos (por omisión, no).
 6. En el recorrido BIP39, ofrece un menú de passphrase: ingresar una propia
    (se solicita y confirma sin eco; puede quedar vacía), generar una
    passphrase aleatoria de 6, 8, 10 o 12 palabras BIP39 en inglés, separadas
@@ -554,9 +556,9 @@ Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliar
 `33_perfil_pagos_silenciosos` (`test/test_perfil_pagos_silenciosos.py`). Desde la etapa 6C planifica 34: se añade
 `34_pregunta_pagos_silenciosos` (`test/test_pregunta_pagos_silenciosos.py`).
 
-La corrida más reciente, `output/bateria_local_7i39qebf` (26 de diciembre de 2026), completó las 34 etapas y
+La corrida más reciente, `output/bateria_local_1azevts6` (26 de diciembre de 2026), completó las 34 etapas y
 acumuló 649 métodos unittest, con inventario del núcleo 127/127, 63 archivos protegidos conservados y código `0`.
-Corresponde al núcleo con SHA-256 `31019bd05cf419a65d6c942a5711ada04fa55ac278fad23e4f0fd1174881ad12`.
+Corresponde al núcleo con SHA-256 `1a199191c5fbfa844ea4697c02a810e7b270059f3e84615177903fbef2f29db9`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 Los ensayos manuales de esa revisión (commit `a9e1a4f`) se registran por separado en
