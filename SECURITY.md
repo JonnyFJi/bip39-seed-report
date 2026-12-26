@@ -163,8 +163,10 @@ gasto permite gastarlos: el reporte cifrado debe tratarse como secreto. La vista
 y la dirección, nunca las claves; la exportación TXT y `--show-all` en el recorrido BIP39 sí las muestran. Con seed BIP32
 directa la vista sigue compacta. No se admite con una clave extendida importada.
 
-La dirección de pagos silenciosos es pública y no revela las claves privadas, pero su publicación facilita relacionar
-los pagos recibidos con quien la usa. El programa no escanea transacciones, no gasta pagos y no consulta la red. La
+La dirección de pagos silenciosos es pública y reutilizable y no revela las claves privadas; según BIP-352, un
+observador de la cadena no puede vincular las transacciones con ella. Quien obtenga la clave privada de escaneo, en
+cambio, puede ver todos los pagos recibidos. El programa no escanea transacciones, no gasta pagos y no consulta la
+red. La
 derivación se contrasta con una referencia propia en Python puro y los vectores publicados de BIP-352 cubren la
 codificación de la dirección; no se ha contrastado con otra cartera.
 
