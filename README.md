@@ -565,6 +565,11 @@ acumuló 664 métodos unittest, con inventario del núcleo 137/137, 64 archivos 
 Corresponde al núcleo con SHA-256 `467a17f244452c96393144996db8033a363ebc9e9ab65a432a7d89d336bf24dc`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
+Con el bloqueo de `requirements.txt` (bip-utils 2.14.1), el núcleo anterior pasó la suite de la etapa 35 y la batería
+`output/bateria_local_qnunb79v` (inventario 136/136); el núcleo `467a17f2…` pasó la suite de 15 métodos y la
+batería `output/bateria_local_002b8e4w` (35 etapas, inventario 137/137, archivos protegidos sin cambios, código `0`).
+Las corridas anteriores de la 7A usaron bip-utils 2.9.3. Los ensayos manuales no se repitieron con el bloqueo.
+
 Los ensayos manuales de esa revisión (commit `a9e1a4f`) se registran por separado en
 [test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md); no modifican
 `manual_terminal_tests` del resumen automático.
