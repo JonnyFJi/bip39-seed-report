@@ -32,7 +32,7 @@ La batería planificó 29 etapas hasta el 16 de diciembre de 2026: se añadieron
 (`30_integridad_auxiliares`). Las suites vigentes el 18 de diciembre de 2026 son:
 inspector, 71 métodos; UX, 22; ejecutor, 34; escritura, 30; integración del CLI de entropy, 18;
 passphrase generada, 46; legacy BIP32, 41. La corrida `output/bateria_local_ohq8kqhs` acumuló 607 métodos
-con el núcleo vigente (inventario 112/112, 57 archivos protegidos, código `0`).
+con el núcleo anterior `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d` (inventario 112/112, 57 archivos protegidos, código `0`).
 Las cifras de 26 etapas o de 65 métodos que aparecen
 más adelante pertenecen a corridas históricas de noviembre y no se reescriben.
 Registro de esta verificación, con su alcance y sus límites:

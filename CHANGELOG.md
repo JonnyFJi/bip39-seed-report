@@ -21,7 +21,7 @@ reporte ni al inspector (etapa 6B). No constituye una release formal ni una audi
   de BIP-352 (`test/vectors_bip352.json`): direcciones a partir de claves públicas y de claves privadas. Esos vectores
   cubren la codificación de la dirección, no la derivación BIP-32.
 - Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
-  suite: `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c` Hash anterior: `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`.
+  suite: `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`. Hash anterior: `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`.
 - La suite del ejecutor pasa a esperar 31 etapas y el ejecutor protege `test/vectors_bip352.json` y su `.sha256`.
 - Documentación: `test/README.md`, `docs/INSTALACION_LINUX.md` y `THIRD_PARTY_NOTICES.md` (origen y licencia de los
   vectores).
