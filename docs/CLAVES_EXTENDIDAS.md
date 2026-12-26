@@ -77,6 +77,7 @@ nota anterior y ya no verifica en ningún modo: se revisa con una versión anter
 
 El perfil `SILENT_PAYMENTS` (`--silent-payments`) no se admite con una clave extendida importada: el programa se
 detiene con un mensaje claro antes de derivar y sin incluir la clave.
+En el modo interactivo, la opción 7 no pregunta por ese perfil.
 
 ## Pruebas y evidencia
 

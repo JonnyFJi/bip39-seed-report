@@ -1,6 +1,6 @@
 # Perfil opcional de pagos silenciosos (BIP-352)
 
-Función de la etapa 6B. Proyecto educativo; usar solo material ficticio. Desarrollo asistido por IA (véase la sección
+Funciones de las etapas 6B y 6C. Proyecto educativo; usar solo material ficticio. Desarrollo asistido por IA (véase la sección
 «Uso de inteligencia artificial» del README).
 
 ## Uso
@@ -11,6 +11,11 @@ Función de la etapa 6B. Proyecto educativo; usar solo material ficticio. Desarr
 
 Se admite con una mnemonic BIP39 (con su passphrase opcional) y con una seed BIP32 directa; puede combinarse con
 `--bitcoin-core-legacy`. Con una clave extendida importada el programa se detiene con un mensaje claro.
+
+En el modo interactivo (`-i`), si no se indicó la bandera, el programa pregunta «¿Añadir el perfil de pagos
+silenciosos? [s/N]» después de elegir la red y antes de la passphrase. Solo se pregunta con mnemonic o seed BIP32
+directa; con una clave extendida (opción 7) no se pregunta. La respuesta por omisión es no, una respuesta inválida
+repite la pregunta y el plazo es de 360 segundos.
 
 ## Qué deriva
 
@@ -42,5 +47,6 @@ verificación independiente.
 
 ## Pruebas
 
-`test/test_perfil_pagos_silenciosos.py` (8 métodos) y `test/test_silent_payments.py` (14 métodos, con los vectores
-`test/vectors_bip352.json`). No son una auditoría independiente.
+`test/test_perfil_pagos_silenciosos.py` (8 métodos), `test/test_pregunta_pagos_silenciosos.py` (10 métodos) y
+`test/test_silent_payments.py` (14 métodos, con los vectores `test/vectors_bip352.json`). No son una auditoría
+independiente.

@@ -2319,6 +2319,24 @@ def analizar_indicadores_mnemonic(mnemonic):
         ),
     }
 
+
+SILENT_PAYMENTS_PROMPT = "¿Añadir el perfil de pagos silenciosos? [s/N]: "
+
+
+def ask_silent_payments_profile():
+    """Pregunta, con plazo, si se añade el perfil opcional SILENT_PAYMENTS. Por defecto, no."""
+    print("\nPerfil opcional de pagos silenciosos (BIP-352):")
+    print("  Añade una dirección de receptor (sp1 o tsp1) de la cuenta 0, sin etiquetas.")
+    print("  Las claves de escaneo y gasto solo se guardan en el reporte cifrado.")
+    while True:
+        answer = timed_input(SILENT_PAYMENTS_PROMPT).strip().lower()
+        if answer in ("", "n", "no"):
+            return False
+        if answer in ("s", "si", "sí"):
+            return True
+        print("❌ Opción inválida. Ingresa s o n.")
+
+
 def resolve_input(args, interactive=False):
     args._entropy_generation_metadata = None
     args._passphrase_generation = None
@@ -2427,6 +2445,10 @@ def resolve_input(args, interactive=False):
                     break
                 else:
                     print("Opción inválida. Ingresa 1 o 2.")
+
+        # La CLI siempre define la bandera (False por omisión); un Namespace sin ella no activa la pregunta.
+        if direct_key is None and getattr(args, "silent_payments", None) is False:
+            args.silent_payments = ask_silent_payments_profile()
 
         if direct_seed is not None:
             return direct_seed, None, None, BIP32_DIRECT_MODE
@@ -3805,7 +3827,8 @@ def main():
         help=(
             "Añade al reporte el perfil opcional de pagos silenciosos BIP-352 (receptor sin etiquetas, cuenta 0): "
             "dirección en la vista compacta y claves de escaneo y gasto solo en el reporte cifrado. "
-            "Requiere mnemonic o seed BIP32; no se admite con una clave extendida."
+            "Requiere mnemonic o seed BIP32; no se admite con una clave extendida. "
+            "En el modo interactivo se pregunta si no se indica."
         ),
     )
     parser.add_argument("--show-all", action="store_true",
