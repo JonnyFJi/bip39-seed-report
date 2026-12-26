@@ -120,6 +120,9 @@ Desde el 26 de diciembre de 2026 (etapa 6A) se añade la etapa 31 (`test/test_si
 Bech32m, direcciones de pagos silenciosos (BIP-352) y derivación de claves, contrastada con una referencia independiente
 en Python puro y con los vectores de BIP-352 de `test/vectors_bip352.json` (fijados con su `.sha256`): 31 etapas. El
 ejecutor protege además esos dos archivos y su suite espera 31 etapas. El núcleo cambia (hash nuevo).
+Desde el 26 de diciembre de 2026 (etapa 6-0) se añade la etapa 32 (`test/test_coherencia_modos.py`, 8 métodos): registro de
+modos de entrada compartido entre el núcleo y el inspector, perfiles opcionales sin implementación, claves de primer
+nivel de los reportes y derivación de pagos silenciosos desde una raíz: 32 etapas. El núcleo cambia (hash nuevo).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 

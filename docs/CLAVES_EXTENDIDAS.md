@@ -71,6 +71,10 @@ el reporte coincide con el resultado (modo, metadatos, claves públicas,
 derivaciones, notas y perfiles). No verifica el origen de la clave ni todas las
 direcciones de forma independiente. `--words` no aplica a este modo.
 
+Con `--bitcoin-core-legacy`, la nota del perfil dice que el inspector no lo verifica. Ese texto es exacto para una
+mnemonic y para una seed BIP32 directa, pero en este modo el inspector sí compara el perfil. Se conserva el texto para
+no invalidar la verificación de los reportes ya generados, que incluyen esa nota.
+
 ## Pruebas y evidencia
 
 Las pruebas usan las claves de cuenta de SLIP-0132 para la mnemonic pública

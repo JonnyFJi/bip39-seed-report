@@ -999,6 +999,8 @@ def derive_optional_profiles(seed, network, profiles):
     for profile in profiles:
         if profile == BITCOIN_CORE_LEGACY_PROFILE:
             result[profile] = derive_addresses_bitcoin_core_legacy(seed, network, GAP_LIMIT)
+        else:
+            raise RuntimeError(f"Error interno: perfil opcional sin implementacion: {profile!r}")
     return result
 
 
@@ -1140,6 +1142,8 @@ def bech32m_decode(text, max_length=SILENT_PAYMENT_MAX_ADDRESS_CHARS):
     if position < 1 or position + 7 > len(text):
         raise ValueError("Separador o checksum ausentes.")
     hrp = text[:position]
+    if len(hrp) > 83:
+        raise ValueError("HRP demasiado largo.")
     try:
         data = [BECH32_CHARSET.index(ch) for ch in text[position + 1:]]
     except ValueError:
@@ -1180,11 +1184,17 @@ def silent_payment_decode(address):
 
 
 def derive_silent_payment_keys(seed, network, account=0):
+    """Claves de escaneo y gasto de BIP-352 desde una seed BIP32 (envoltorio de la version con raiz)."""
+    return derive_silent_payment_keys_from_root(bip32_root_node(seed, network), network, account)
+
+
+def derive_silent_payment_keys_from_root(root, network, account=0):
     """Claves de escaneo y gasto de BIP-352 (rutas endurecidas) y su direccion sin etiqueta."""
+    if not hasattr(root, "DerivePath"):
+        raise ValueError("Se esperaba un nodo raiz BIP32.")
     if type(account) is not int or not 0 <= account < SILENT_PAYMENT_ACCOUNT_LIMIT:
         raise ValueError("La cuenta debe ser un entero entre 0 y 2147483647.")
     coin_type = select_network(network)["coin_type"]
-    root = bip32_root_node(seed, network)
     prefix = f"m/{SILENT_PAYMENT_PURPOSE}'/{coin_type}/{account}'"
     scan_path = f"{prefix}/1'/0"
     spend_path = f"{prefix}/0'/0"
@@ -2756,6 +2766,17 @@ def _master_core_legacy_profile(root, network, gap_limit):
     }
 
 
+def _master_optional_profiles(root, network, gap_limit, profiles):
+    """Perfiles opcionales de una raiz importada; un perfil registrado sin rama falla de forma explicita."""
+    result = {}
+    for profile in profiles:
+        if profile == BITCOIN_CORE_LEGACY_PROFILE:
+            result[profile] = _master_core_legacy_profile(root, network, gap_limit)
+        else:
+            raise RuntimeError(f"Error interno: perfil opcional sin implementacion: {profile!r}")
+    return result
+
+
 def _relative_sections(node, info, network, gap_limit):
     private = info["is_private"]
     declared = info["script"]
@@ -2830,10 +2851,7 @@ def derive_from_extended_key(text, network=None, gap_limit=GAP_LIMIT, profiles=(
         sections["BIP32_LEGACY"] = _master_legacy_section(node, network, gap_limit)
         result["sections"] = sections
         if profiles:
-            result["optional_profiles"] = {
-                profile: _master_core_legacy_profile(node, network, gap_limit)
-                for profile in profiles
-            }
+            result["optional_profiles"] = _master_optional_profiles(node, network, gap_limit, profiles)
         notes.append("Clave maestra: se derivan las cinco secciones del reporte desde la raíz importada.")
         if info["script"]:
             notes.append(
@@ -2903,6 +2921,17 @@ def build_bip32_direct_context(seed, network, profiles=()):
     return data
 
 EXTENDED_KEY_MODE = "extended_key"
+
+# Registro unico de modos de entrada: el inspector y las pruebas de coherencia lo contrastan.
+MNEMONIC_INPUT_MODES = ("words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete")
+INPUT_MODES = MNEMONIC_INPUT_MODES + (BIP32_DIRECT_MODE, EXTENDED_KEY_MODE)
+INPUT_MODE_LABELS = {
+    "words": "generación aleatoria",
+    "entropy_hex": "importación de entropy hexadecimal",
+    "entropy_bin": "importación de entropy binaria",
+    "mnemonic": "importación de mnemonic",
+    "mnemonic_incomplete": "reconstrucción de mnemonic",
+}
 
 
 def build_extended_key_context(key_text, network=None, profiles=()):
@@ -3062,13 +3091,7 @@ def build_report_notices(data):
 
 
 def format_terminal_summary(data):
-    modes = {
-        "words": "generación aleatoria",
-        "entropy_hex": "importación de entropy hexadecimal",
-        "entropy_bin": "importación de entropy binaria",
-        "mnemonic": "importación de mnemonic",
-        "mnemonic_incomplete": "reconstrucción de mnemonic",
-    }
+    modes = INPUT_MODE_LABELS
     if data["input_mode"] == BIP32_DIRECT_MODE:
         lines = [
             "=" * 60,

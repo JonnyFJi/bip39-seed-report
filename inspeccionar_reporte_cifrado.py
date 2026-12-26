@@ -16,6 +16,20 @@ ROOT = Path(__file__).resolve().parent
 PROFILE = "BIP39-revision"
 report = None
 
+# Modos de entrada y claves de primer nivel que esta version del inspector conoce. Una clave fuera de
+# KNOWN_REPORT_KEYS no se verifica: se informa en el resultado en lugar de ignorarla en silencio.
+KNOWN_INPUT_MODES = ("words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete",
+                     "bip32_seed_hex", "extended_key")
+KNOWN_REPORT_KEYS = frozenset({
+    "coin_type_label", "network", "input_mode", "gap_limit", "derivations", "report_notices",
+    "optional_profiles", "entropy_bits", "entropy_bin", "entropy_hex", "entropy_checksum",
+    "checksum_valid", "mnemonic", "mnemonic_valid", "passphrase_used", "bip39_seed_hex",
+    "indicadores_mnemonic", "entropy_generation", "passphrase_generation", "passphrase_audit",
+    "bip32_seed_hex", "bip32_root_key", "bip32_master_key", "bip32_chain_code",
+    "bip32_extended_keys", "extended_key_input", "extended_key_info", "extended_key_mode",
+    "extended_key_notes", "extended_public_key",
+})
+
 
 class InspectionError(RuntimeError):
     pass
@@ -144,7 +158,7 @@ def verify_extended_key_report(data, options):
     )
 
 
-def verify_plain(plain, options):
+def _verify_plain_checked(plain, options):
     actual, data = parse_plain(plain, options.format)
     if actual == "txt":
         networks = [line.partition(":")[2].strip() for line in plain.splitlines()
@@ -180,7 +194,7 @@ def verify_plain(plain, options):
                 "(para cinco direcciones por familia: pre-release baseline-5-2026-11-14)."
             )
         if (type(data["input_mode"]) is not str or
-                data["input_mode"] not in {"words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete", "bip32_seed_hex", "extended_key"}):
+                data["input_mode"] not in KNOWN_INPUT_MODES):
             raise ValueError
         if options.network is not None and data["network"] != options.network:
             raise InspectionError("La red no coincide con la esperada.")
@@ -287,6 +301,18 @@ def verify_plain(plain, options):
     if data["passphrase_used"]:
         return "JSON: BIP39 y estructura comprobados; seed no contrastada con la passphrase BIP39 no vacía; claves extendidas coherentes con la seed declarada."
     return "JSON: BIP39, seed con passphrase vacía y estructura comprobados; claves extendidas coherentes con la seed declarada; no se verifican independientemente todas las direcciones."
+
+def verify_plain(plain, options):
+    scope = _verify_plain_checked(plain, options)
+    actual, data = parse_plain(plain, options.format)
+    if actual == "json":
+        extra = sorted(str(key).encode("unicode_escape").decode("ascii")[:60]
+                       for key in set(data) - KNOWN_REPORT_KEYS)
+        if extra:
+            shown = ", ".join(extra[:10]) + (f" y {len(extra) - 10} más" if len(extra) > 10 else "")
+            scope += " Claves no verificadas por esta versión del inspector: " + shown + "."
+    return scope
+
 
 def reveal_here(path, options, *, confirm=True):
     print("ATENCIÓN: mostrará secretos y pueden quedar en scrollback o grabaciones.")
@@ -659,7 +685,7 @@ def main():
     parser.add_argument("--format", choices=("auto", "json", "txt"), default="auto")
     parser.add_argument("--words", type=int, choices=(12, 15, 18, 21, 24))
     parser.add_argument("--network", choices=("mainnet", "testnet"))
-    parser.add_argument("--input-mode", choices=("words", "entropy_hex", "entropy_bin", "mnemonic", "mnemonic_incomplete", "bip32_seed_hex", "extended_key"))
+    parser.add_argument("--input-mode", choices=KNOWN_INPUT_MODES)
     parser.add_argument("--visor-interno", action="store_true", help=argparse.SUPPRESS)
     options = parser.parse_args()
     if not sys.platform.startswith("linux"):
