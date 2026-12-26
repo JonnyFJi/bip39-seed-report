@@ -140,7 +140,8 @@ de privacidad.
   por el menú interactivo, con derivación de direcciones y reporte cifrado.
 - Perfil opcional de pagos silenciosos BIP-352 (`--silent-payments`): receptor sin etiquetas de la cuenta 0, con la
   dirección en la vista compacta y las claves de escaneo y gasto solo en el reporte cifrado (y con `--show-all` en el
-  recorrido BIP39). No se admite con una clave extendida. Véase [Pagos silenciosos](docs/PAGOS_SILENCIOSOS.md).
+  recorrido BIP39). En el modo interactivo se pregunta tras elegir la red (con mnemonic o seed BIP32 directa; la
+  respuesta por omisión es no). No se admite con una clave extendida. Véase [Pagos silenciosos](docs/PAGOS_SILENCIOSOS.md).
 - Derivación de direcciones BIP44, BIP49, BIP84 y BIP86, más una sección
   legacy BIP32 P2PKH basada en `m/0'`.
 - Diez direcciones por cadena de recepción y cambio, con índices del 0
@@ -550,11 +551,12 @@ Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliar
 (`test/test_integridad_auxiliares.py`). Desde el 26 de diciembre de 2026 (etapa 6A) planifica 31: se añade
 `31_silent_payments` (`test/test_silent_payments.py`). Desde la etapa 6-0 planifica 32: se añade
 `32_coherencia_modos` (`test/test_coherencia_modos.py`). Desde la etapa 6B planifica 33: se añade
-`33_perfil_pagos_silenciosos` (`test/test_perfil_pagos_silenciosos.py`).
+`33_perfil_pagos_silenciosos` (`test/test_perfil_pagos_silenciosos.py`). Desde la etapa 6C planifica 34: se añade
+`34_pregunta_pagos_silenciosos` (`test/test_pregunta_pagos_silenciosos.py`).
 
-La corrida más reciente, `output/bateria_local_csjyirqn` (26 de diciembre de 2026), completó las 33 etapas y
-acumuló 639 métodos unittest, con inventario del núcleo 126/126, 62 archivos protegidos conservados y código `0`.
-Corresponde al núcleo con SHA-256 `4869e6184d7b3892f05dba2693cb4f76adb8f5ce45c02edf44103e9979943832`.
+La corrida más reciente, `output/bateria_local_7i39qebf` (26 de diciembre de 2026), completó las 34 etapas y
+acumuló 649 métodos unittest, con inventario del núcleo 127/127, 63 archivos protegidos conservados y código `0`.
+Corresponde al núcleo con SHA-256 `31019bd05cf419a65d6c942a5711ada04fa55ac278fad23e4f0fd1174881ad12`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 Los ensayos manuales de esa revisión (commit `a9e1a4f`) se registran por separado en

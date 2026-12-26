@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Etapa 6C: pregunta interactiva por el perfil de pagos silenciosos — 26 de diciembre de 2026
+
+Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
+
+- Modo interactivo: tras elegir la red, y antes de la passphrase, el programa pregunta «¿Añadir el perfil de pagos
+  silenciosos? [s/N]». Solo se pregunta con mnemonic o seed BIP32 directa, y solo si no se indicó `--silent-payments`.
+  La respuesta por omisión es no; una respuesta inválida repite la pregunta y se aplica el plazo de 360 segundos.
+- Una clave extendida importada (opción 7) nunca activa la pregunta. El perfil de Bitcoin Core no cambia y sigue
+  activándose solo con `--bitcoin-core-legacy`.
+- Compatibilidad: la pregunta solo se hace si `args.silent_payments` existe y vale `False` (la CLI siempre lo define);
+  un `Namespace` sin ese atributo no la activa, de modo que las suites interactivas existentes no cambian.
+- Núcleo: `ask_silent_payments_profile` y la constante `SILENT_PAYMENTS_PROMPT`; la ayuda de `--silent-payments`
+  menciona la pregunta.
+- Pruebas: suite nueva `test/test_pregunta_pagos_silenciosos.py` (10 métodos), etapa 34 de la batería.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `31019bd05cf419a65d6c942a5711ada04fa55ac278fad23e4f0fd1174881ad12`. Hash anterior: `4869e6184d7b3892f05dba2693cb4f76adb8f5ce45c02edf44103e9979943832`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1. Suite nueva (10), passphrase generada (46) y
+  legacy BIP32 (41) con `OK`. Batería `output/bateria_local_7i39qebf`: 34 etapas, 649 métodos unittest, sin fallos,
+  errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 127/127, 63 archivos
+  protegidos sin cambios, código final 0.
+- Límite: las pruebas simulan las respuestas del menú; el recorrido real en una terminal se registra por separado en
+  el ensayo manual, que sigue pendiente.
+- Documentación: README, SECURITY.md, `test/README.md`, guía Linux, `docs/PAGOS_SILENCIOSOS.md` y
+  `docs/CLAVES_EXTENDIDAS.md`.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 6B: perfil opcional de pagos silenciosos (BIP-352) — 26 de diciembre de 2026
 
 Cambio del núcleo y del inspector. No constituye una release formal ni una auditoría independiente.

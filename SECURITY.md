@@ -161,7 +161,8 @@ La bandera `--silent-payments` añade al reporte el perfil `SILENT_PAYMENTS` (BI
 con las claves privadas de escaneo y de gasto. La clave privada de escaneo permite detectar los pagos recibidos y la de
 gasto permite gastarlos: el reporte cifrado debe tratarse como secreto. La vista compacta de terminal muestra las rutas
 y la dirección, nunca las claves; la exportación TXT y `--show-all` en el recorrido BIP39 sí las muestran. Con seed BIP32
-directa la vista sigue compacta. No se admite con una clave extendida importada.
+directa la vista sigue compacta. No se admite con una clave extendida importada. En el modo interactivo la
+pregunta por este perfil aparece tras elegir la red y, por omisión, la respuesta es no.
 
 La dirección de pagos silenciosos es pública y reutilizable y no revela las claves privadas; según BIP-352, un
 observador de la cadena no puede vincular las transacciones con ella. Quien obtenga la clave privada de escaneo, en

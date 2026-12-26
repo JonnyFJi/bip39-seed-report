@@ -128,6 +128,9 @@ opcionales por el inspector en todos los modos y el texto de las notas del perfi
 Desde el 26 de diciembre de 2026 (etapa 6B) se añade la etapa 33 (`test/test_perfil_pagos_silenciosos.py`, 8 métodos): perfil
 opcional `SILENT_PAYMENTS`, su convivencia con el perfil de Bitcoin Core, el rechazo con una clave extendida, la vista
 compacta sin claves, la exportación completa y la verificación del inspector: 33 etapas. El núcleo cambia (hash nuevo).
+Desde el 26 de diciembre de 2026 (etapa 6C) se añade la etapa 34 (`test/test_pregunta_pagos_silenciosos.py`, 10 métodos): la
+pregunta interactiva por el perfil `SILENT_PAYMENTS` (respuestas afirmativas, negativas y inválidas, plazo agotado,
+bandera ya indicada, seed directa, clave extendida y contexto resultante): 34 etapas. El núcleo cambia (hash nuevo).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 
