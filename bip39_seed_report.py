@@ -897,6 +897,142 @@ def build_bip32_extended_keys(seed, network):
     }
 
 
+
+_RIPEMD160_R1 = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+                 7, 4, 13, 1, 10, 6, 15, 3, 12, 0, 9, 5, 2, 14, 11, 8,
+                 3, 10, 14, 4, 9, 15, 8, 1, 2, 7, 0, 6, 13, 11, 5, 12,
+                 1, 9, 11, 10, 0, 8, 12, 4, 13, 3, 7, 15, 14, 5, 6, 2,
+                 4, 0, 5, 9, 7, 12, 2, 10, 14, 1, 3, 8, 11, 6, 15, 13)
+_RIPEMD160_R2 = (5, 14, 7, 0, 9, 2, 11, 4, 13, 6, 15, 8, 1, 10, 3, 12,
+                 6, 11, 3, 7, 0, 13, 5, 10, 14, 15, 8, 12, 4, 9, 1, 2,
+                 15, 5, 1, 3, 7, 14, 6, 9, 11, 8, 12, 2, 10, 0, 4, 13,
+                 8, 6, 4, 1, 3, 11, 15, 0, 5, 12, 2, 13, 9, 7, 10, 14,
+                 12, 15, 10, 4, 1, 5, 8, 7, 6, 2, 13, 14, 0, 3, 9, 11)
+_RIPEMD160_S1 = (11, 14, 15, 12, 5, 8, 7, 9, 11, 13, 14, 15, 6, 7, 9, 8,
+                 7, 6, 8, 13, 11, 9, 7, 15, 7, 12, 15, 9, 11, 7, 13, 12,
+                 11, 13, 6, 7, 14, 9, 13, 15, 14, 8, 13, 6, 5, 12, 7, 5,
+                 11, 12, 14, 15, 14, 15, 9, 8, 9, 14, 5, 6, 8, 6, 5, 12,
+                 9, 15, 5, 11, 6, 8, 13, 12, 5, 12, 13, 14, 11, 8, 5, 6)
+_RIPEMD160_S2 = (8, 9, 9, 11, 13, 15, 15, 5, 7, 7, 8, 11, 14, 14, 12, 6,
+                 9, 13, 15, 7, 12, 8, 9, 11, 7, 7, 12, 7, 6, 15, 13, 11,
+                 9, 7, 15, 11, 8, 6, 6, 14, 12, 13, 5, 14, 13, 13, 7, 5,
+                 15, 5, 8, 11, 14, 14, 6, 14, 6, 9, 12, 9, 12, 5, 15, 8,
+                 8, 5, 12, 9, 12, 5, 14, 6, 8, 13, 6, 5, 15, 13, 11, 11)
+_RIPEMD160_K1 = (0x00000000, 0x5A827999, 0x6ED9EBA1, 0x8F1BBCDC, 0xA953FD4E)
+_RIPEMD160_K2 = (0x50A28BE6, 0x5C4DD124, 0x6D703EF3, 0x7A6D76E9, 0x00000000)
+
+
+def _ripemd160_pure(data):
+    """RIPEMD-160 en Python puro, para equipos cuya OpenSSL no ofrece ese algoritmo."""
+    def rol(value, amount):
+        return ((value << amount) | (value >> (32 - amount))) & 0xFFFFFFFF
+
+    def mix(round_index, x, y, z):
+        if round_index == 0:
+            return x ^ y ^ z
+        if round_index == 1:
+            return (x & y) | (~x & 0xFFFFFFFF & z)
+        if round_index == 2:
+            return (x | (~y & 0xFFFFFFFF)) ^ z
+        if round_index == 3:
+            return (x & z) | (y & (~z & 0xFFFFFFFF))
+        return x ^ (y | (~z & 0xFFFFFFFF))
+
+    message = bytes(data) + b"\x80"
+    message += b"\x00" * ((56 - len(message)) % 64) + (len(data) * 8).to_bytes(8, "little")
+    state = [0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0]
+    for offset in range(0, len(message), 64):
+        words = [int.from_bytes(message[offset + 4 * i:offset + 4 * i + 4], "little") for i in range(16)]
+        a1, b1, c1, d1, e1 = state
+        a2, b2, c2, d2, e2 = state
+        for step in range(80):
+            group = step // 16
+            t = (a1 + mix(group, b1, c1, d1) + words[_RIPEMD160_R1[step]] + _RIPEMD160_K1[group]) & 0xFFFFFFFF
+            t = (rol(t, _RIPEMD160_S1[step]) + e1) & 0xFFFFFFFF
+            a1, e1, d1, c1, b1 = e1, d1, rol(c1, 10), b1, t
+            t = (a2 + mix(4 - group, b2, c2, d2) + words[_RIPEMD160_R2[step]] + _RIPEMD160_K2[group]) & 0xFFFFFFFF
+            t = (rol(t, _RIPEMD160_S2[step]) + e2) & 0xFFFFFFFF
+            a2, e2, d2, c2, b2 = e2, d2, rol(c2, 10), b2, t
+        t = (state[1] + c1 + d2) & 0xFFFFFFFF
+        state[1] = (state[2] + d1 + e2) & 0xFFFFFFFF
+        state[2] = (state[3] + e1 + a2) & 0xFFFFFFFF
+        state[3] = (state[4] + a1 + b2) & 0xFFFFFFFF
+        state[4] = (state[0] + b1 + c2) & 0xFFFFFFFF
+        state[0] = t
+    return b"".join(value.to_bytes(4, "little") for value in state)
+
+
+def _hash160(data):
+    digest = hashlib.sha256(data).digest()
+    try:
+        return hashlib.new("ripemd160", digest).digest()
+    except (ValueError, TypeError):
+        return _ripemd160_pure(digest)
+
+
+def key_fingerprint(public_key):
+    """Huella BIP32 (4 bytes en hexadecimal) de una clave publica comprimida de 33 bytes."""
+    if type(public_key) is not bytes or len(public_key) != 33 or public_key[0] not in (2, 3):
+        raise ValueError("Se esperaba una clave publica comprimida de 33 bytes.")
+    return _hash160(public_key)[:4].hex()
+
+
+def _is_hd_path(path):
+    parts = path.split("/")
+    if parts[0] != "m" or len(parts) < 2:
+        return False
+    for part in parts[1:]:
+        body = part[:-1] if part.endswith("'") else part
+        if not body.isascii() or not body.isdigit():
+            return False
+    return True
+
+
+def derive_fingerprints(root, derivations):
+    """Huella maestra y huellas de cuenta de las secciones del reporte (informacion publica, pero correlacionable)."""
+    master = key_fingerprint(root.PublicKey().RawCompressed().ToBytes())
+    accounts = {}
+    for name, item in derivations.items():
+        template = item.get("path_template") if type(item) is dict else None
+        if type(template) is not str or not template.endswith("/0/i"):
+            continue
+        path = template[:-4]
+        if not _is_hd_path(path):
+            continue
+        account = root.DerivePath(path[2:])
+        accounts[name] = {
+            "path": path,
+            "origin": "[" + master + "/" + path[2:] + "]",
+            "fingerprint": key_fingerprint(account.PublicKey().RawCompressed().ToBytes()),
+        }
+    return {"master": master, "accounts": accounts}
+
+
+def extended_key_fingerprints(key_text, network, result):
+    """Huellas de una clave extendida importada: solo si es una clave privada maestra (profundidad 0)."""
+    if result.get("mode") != "master":
+        return None
+    info = parse_extended_key(key_text, network)
+    return derive_fingerprints(_extended_key_node(key_text, info), result["sections"])
+
+
+def fingerprint_summary_suffix(data):
+    fingerprints = data.get("fingerprints")
+    return " · Huella maestra: " + fingerprints["master"] if fingerprints else ""
+
+
+def fingerprint_report_lines(data):
+    fingerprints = data.get("fingerprints")
+    if not fingerprints:
+        return []
+    lines = [f"Master fingerprint: {fingerprints['master']}"]
+    lines.extend(
+        f"Account origin    : {name} {item['origin']} huella {item['fingerprint']}"
+        for name, item in fingerprints["accounts"].items()
+    )
+    return lines
+
+
 def derive_addresses_bip32_legacy(seed, network, gap_limit=GAP_LIMIT):
     if type(gap_limit) is not int or gap_limit <= 0:
         raise ValueError("La cantidad de direcciones debe ser un entero positivo.")
@@ -1196,6 +1332,20 @@ def silent_payment_decode(address):
     return networks[hrp], SILENT_PAYMENT_VERSION, scan, spend
 
 
+SILENT_PAYMENT_SCAN_HRP = {"mainnet": "spscan", "testnet": "tspscan"}
+
+
+def silent_payment_scan_key(scan_private_key, spend_public_key, network):
+    """Clave de escaneo exportable (spscan/tspscan): version 0, clave privada de escaneo y clave publica de gasto."""
+    if network not in SILENT_PAYMENT_SCAN_HRP:
+        raise ValueError("La red debe ser mainnet o testnet.")
+    if type(scan_private_key) is not bytes or len(scan_private_key) != 32:
+        raise ValueError("La clave privada de escaneo debe tener 32 bytes.")
+    payload = scan_private_key + _silent_payment_public_key(spend_public_key, "Clave de gasto")
+    data = [SILENT_PAYMENT_VERSION] + _convert_bits(payload, 8, 5, True)
+    return bech32m_encode(SILENT_PAYMENT_SCAN_HRP[network], data)
+
+
 def derive_silent_payment_keys(seed, network, account=0):
     """Claves de escaneo y gasto de BIP-352 desde una seed BIP32 (envoltorio de la version con raiz)."""
     return derive_silent_payment_keys_from_root(bip32_root_node(seed, network), network, account)
@@ -1250,8 +1400,12 @@ def derive_silent_payment_profile(root, network):
         "scan_public_key_hex": keys["scan_public_key_hex"],
         "spend_private_key_hex": keys["spend_private_key_hex"],
         "spend_public_key_hex": keys["spend_public_key_hex"],
+        "scan_key_export": silent_payment_scan_key(
+            bytes.fromhex(keys["scan_private_key_hex"]), bytes.fromhex(keys["spend_public_key_hex"]), network),
         "notes": list(keys["notes"]) + [
             "Perfil de la cuenta 0; no hay etiquetas ni búsqueda de otras cuentas.",
+            "La clave de escaneo exportable (spscan/tspscan) contiene la clave privada de escaneo y la clave pública "
+            "de gasto: permite detectar los pagos recibidos, no gastarlos.",
             "El inspector vuelve a derivar este perfil y lo compara con el reporte (opción 1); no es una verificación independiente.",
         ],
     }
@@ -1283,6 +1437,8 @@ def _silent_payment_profile_report_lines(name, item, terminal_mode, hide_sensiti
             f"Spend private key : {item['spend_private_key_hex']}",
             f"Spend public key  : {item['spend_public_key_hex']}",
         ])
+        if "scan_key_export" in item:
+            lines.append(f"Scan key (spscan) : {item['scan_key_export']}")
     if not terminal_mode:
         lines.extend("Nota             : " + note for note in item["notes"])
     return lines
@@ -3008,6 +3164,7 @@ def build_bip32_direct_context(seed, network, profiles=()):
         "derivations": derive_report_sections(seed, network),
         "gap_limit": GAP_LIMIT,
     }
+    data["fingerprints"] = derive_fingerprints(bip32_root_node(seed, network), data["derivations"])
     if profiles:
         data["optional_profiles"] = derive_optional_profiles(seed, network, profiles)
     data["report_notices"] = build_report_notices(data)
@@ -3043,6 +3200,9 @@ def build_extended_key_context(key_text, network=None, profiles=()):
     }
     if "optional_profiles" in result:
         data["optional_profiles"] = result["optional_profiles"]
+    fingerprints = extended_key_fingerprints(key_text, result["network"], result)
+    if fingerprints is not None:
+        data["fingerprints"] = fingerprints
     data["report_notices"] = build_report_notices(data)
     return data
 
@@ -3080,6 +3240,7 @@ def build_context(args, interactive=False):
         "derivations": derivations,
         "gap_limit": GAP_LIMIT,
     }
+    context["fingerprints"] = derive_fingerprints(bip32_root_node(seed, args.network), derivations)
     profiles = _requested_profiles(args)
     if profiles:
         context["optional_profiles"] = derive_optional_profiles(seed, args.network, profiles)
@@ -3191,7 +3352,7 @@ def format_terminal_summary(data):
             "RESUMEN",
             "=" * 60,
             "Entrada: seed BIP32 hexadecimal directa",
-            f"Red: {data['network']} · Moneda: {data['coin_type_label']}",
+            f"Red: {data['network']} · Moneda: {data['coin_type_label']}{fingerprint_summary_suffix(data)}",
             "Seed BIP32: oculta",
             "",
             "Vista de terminal: primera dirección de cada ruta, índice 0",
@@ -3220,7 +3381,7 @@ def format_terminal_summary(data):
             "RESUMEN",
             "=" * 60,
             "Entrada: clave extendida importada",
-            f"Red: {data['network']} · Moneda: {data['coin_type_label']}",
+            f"Red: {data['network']} · Moneda: {data['coin_type_label']}{fingerprint_summary_suffix(data)}",
             f"Clave: {info['prefix']} · {kinds[data['extended_key_mode']]} · profundidad {info['depth']}",
             "Clave extendida importada: oculta" if info["is_private"] else "Clave extendida importada: pública",
         ]
@@ -3255,7 +3416,7 @@ def format_terminal_summary(data):
         "RESUMEN",
         "=" * 60,
         "Entrada: " + modes.get(data["input_mode"], data["input_mode"]),
-        f"Red: {data['network']} · Moneda: {data['coin_type_label']}",
+        f"Red: {data['network']} · Moneda: {data['coin_type_label']}{fingerprint_summary_suffix(data)}",
         f"BIP39: {status} · {count} palabras",
         "Mnemonic: oculta",
         f"Passphrase BIP39: {phrase_status}",
@@ -3340,6 +3501,7 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
         f"Input mode      : {data['input_mode']}",
         f"Network         : {data['network']}",
     ]
+    lines.extend(fingerprint_report_lines(data))
 
     if data["input_mode"] == BIP32_DIRECT_MODE:
         lines.extend([

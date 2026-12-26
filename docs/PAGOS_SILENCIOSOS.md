@@ -31,6 +31,13 @@ repite la pregunta y el plazo es de 360 segundos.
 | `--show-all` (recorrido BIP39) | Sí | Sí |
 | Exportación TXT y JSON cifrados | Sí | Sí |
 
+## Clave de escaneo exportable
+
+Desde la etapa 7A el perfil incluye `scan_key_export`: una cadena Bech32m con prefijo `spscan` (mainnet) o `tspscan`
+(testnet) que contiene la versión 0, la clave privada de escaneo y la clave pública de gasto. Permite a otra herramienta
+detectar los pagos recibidos, pero no gastarlos. Es secreta: solo aparece en el reporte cifrado, la exportación TXT y
+`--show-all`, nunca en la vista compacta. El valor de una mnemonic pública coincide con el de Sparrow 2.5.7.
+
 ## Inspector
 
 La opción 1 vuelve a derivar el perfil desde la seed guardada y lo compara con el reporte. Un desajuste produce un
@@ -41,8 +48,9 @@ verificación independiente.
 
 - Solo receptor: no escanea transacciones, no gasta pagos y no consulta la red.
 - La clave privada de escaneo detecta pagos y la de gasto los gasta: el reporte es secreto.
-- La derivación se contrasta con una referencia propia en Python puro y con los vectores publicados de BIP-352 (que
-  cubren la codificación de la dirección); falta el ensayo con otra implementación.
+- La derivación se contrasta con una referencia propia en Python puro, con los vectores publicados de BIP-352 (que
+  cubren la codificación de la dirección) y, en testnet con una mnemonic pública, con Sparrow 2.5.7
+  ([registro](../test/RESULTADOS_SPARROW_2026-12-26.md)); no se ha contrastado con otras carteras, redes ni cuentas.
 - Sin etiquetas y solo la cuenta 0.
 
 ## Pruebas

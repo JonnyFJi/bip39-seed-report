@@ -131,6 +131,11 @@ compacta sin claves, la exportación completa y la verificación del inspector: 
 Desde el 26 de diciembre de 2026 (etapa 6C) se añade la etapa 34 (`test/test_pregunta_pagos_silenciosos.py`, 10 métodos): la
 pregunta interactiva por el perfil `SILENT_PAYMENTS` (respuestas afirmativas, negativas y inválidas, plazo agotado,
 bandera ya indicada, seed directa, clave extendida y contexto resultante): 34 etapas. El núcleo cambia (hash nuevo).
+Desde el 26 de diciembre de 2026 (etapa 7A) se añade la etapa 35 (`test/test_huellas_y_scan.py`, 13 métodos): RIPEMD-160 y huella BIP32,
+huellas de la mnemonic pública y de una seed directa, contextos, vista compacta y exportación, verificación del inspector y
+clave de escaneo exportable contrastada con Sparrow 2.5.7: 35 etapas. El núcleo cambia (hash nuevo). La prueba 09 de la etapa
+07 cuenta ahora 21 claves de primer nivel. La comparación con Sparrow se registra en
+[RESULTADOS_SPARROW_2026-12-26.md](RESULTADOS_SPARROW_2026-12-26.md).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 Los ensayos manuales de la etapa 6C (26 de diciembre de 2026) se registran en
