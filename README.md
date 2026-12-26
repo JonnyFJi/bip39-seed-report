@@ -144,8 +144,7 @@ de privacidad.
   respuesta por omisión es no). No se admite con una clave extendida. Véase [Pagos silenciosos](docs/PAGOS_SILENCIOSOS.md).
 - Huella maestra y huellas de cuenta (BIP32) en el reporte: la vista compacta muestra la huella maestra y el reporte
   cifrado (en el JSON, justo después de `input_mode`), con el origen de cada sección (`[huella/ruta]`). Con pagos
-  silenciosos, el reporte incluye además la clave de
-  escaneo exportable (`spscan`/`tspscan`), que es secreta.
+  silenciosos, el reporte incluye además la clave de escaneo exportable (`spscan`/`tspscan`), que es secreta.
 - Derivación de direcciones BIP44, BIP49, BIP84 y BIP86, más una sección
   legacy BIP32 P2PKH basada en `m/0'`.
 - Diez direcciones por cadena de recepción y cambio, con índices del 0
