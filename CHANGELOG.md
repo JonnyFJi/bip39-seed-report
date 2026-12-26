@@ -23,8 +23,9 @@ Cambio del núcleo. No constituye una release formal ni una auditoría independi
   legacy BIP32 (41) con `OK`. Batería `output/bateria_local_1azevts6`: 34 etapas, 649 métodos unittest, sin fallos,
   errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 127/127, 63 archivos
   protegidos sin cambios, código final 0.
-- Límite: las pruebas simulan las respuestas del menú; el recorrido real en una terminal se registra por separado en
-  el ensayo manual, que sigue pendiente.
+- Límite: las pruebas simulan las respuestas del menú; el recorrido real en una terminal se registró por separado
+  en [test/RESULTADOS_MANUALES_2026-12-26.md](test/RESULTADOS_MANUALES_2026-12-26.md) (cuatro casos correctos,
+  sin comparación con otra implementación de BIP-352).
 - Documentación: README, SECURITY.md, `test/README.md`, guía Linux, `docs/PAGOS_SILENCIOSOS.md` y
   `docs/CLAVES_EXTENDIDAS.md`.
 - Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor

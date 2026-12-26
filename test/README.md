@@ -133,6 +133,8 @@ pregunta interactiva por el perfil `SILENT_PAYMENTS` (respuestas afirmativas, ne
 bandera ya indicada, seed directa, clave extendida y contexto resultante): 34 etapas. El núcleo cambia (hash nuevo).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
+Los ensayos manuales de la etapa 6C (26 de diciembre de 2026) se registran en
+[RESULTADOS_MANUALES_2026-12-26.md](RESULTADOS_MANUALES_2026-12-26.md).
 
 ### Preparación y nueva ejecución
 
