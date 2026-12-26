@@ -129,6 +129,28 @@ class ContextTests(unittest.TestCase):
                 self.assertNotIn("Master fingerprint", core.format_report(bare, terminal_mode=False, hide_sensitive=False))
 
 
+    def test_14_fingerprints_follow_input_mode_in_json(self):
+        contexts = (core.build_context(_args()), core.build_bip32_direct_context(SEED0, "testnet"),
+                    core.build_extended_key_context(_extended_key()))
+        for context in contexts:
+            with self.subTest(mode=context["input_mode"]):
+                self.assertEqual(list(context)[:4], ["coin_type_label", "network", "input_mode", "fingerprints"])
+                text = json.dumps(context)
+                self.assertLess(text.index('"fingerprints"'), text.index('"derivations"'))
+        child = core.build_extended_key_context(_extended_key(name="legacy_account"))
+        self.assertNotIn("fingerprints", child)
+        self.assertEqual(list(child)[:3], ["coin_type_label", "network", "input_mode"])
+
+    def test_15_insert_after_key_rules(self):
+        data = {"a": 1, "b": 2, "c": 3}
+        result = core._insert_after_key(data, "b", "x", 9)
+        self.assertEqual(list(result), ["a", "b", "x", "c"])
+        self.assertEqual(data, {"a": 1, "b": 2, "c": 3})
+        for after, key in (("z", "x"), ("a", "b")):
+            with self.assertRaises(ValueError):
+                core._insert_after_key(data, after, key, 0)
+
+
 class InspectorTests(unittest.TestCase):
     def test_08_inspector_verifies_and_detects_changes(self):
         with mock.patch.object(inspector, "report", core):

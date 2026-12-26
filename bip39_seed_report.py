@@ -1016,6 +1016,18 @@ def extended_key_fingerprints(key_text, network, result):
     return derive_fingerprints(_extended_key_node(key_text, info), result["sections"])
 
 
+def _insert_after_key(data, after, key, value):
+    """Copia de data con key justo despues de after; el orden de las claves es el orden del JSON del reporte."""
+    if after not in data or key in data:
+        raise ValueError("Clave de referencia ausente o clave ya presente.")
+    result = {}
+    for name, current in data.items():
+        result[name] = current
+        if name == after:
+            result[key] = value
+    return result
+
+
 def fingerprint_summary_suffix(data):
     fingerprints = data.get("fingerprints")
     return " · Huella maestra: " + fingerprints["master"] if fingerprints else ""
@@ -3164,7 +3176,8 @@ def build_bip32_direct_context(seed, network, profiles=()):
         "derivations": derive_report_sections(seed, network),
         "gap_limit": GAP_LIMIT,
     }
-    data["fingerprints"] = derive_fingerprints(bip32_root_node(seed, network), data["derivations"])
+    data = _insert_after_key(
+        data, "input_mode", "fingerprints", derive_fingerprints(bip32_root_node(seed, network), data["derivations"]))
     if profiles:
         data["optional_profiles"] = derive_optional_profiles(seed, network, profiles)
     data["report_notices"] = build_report_notices(data)
@@ -3202,7 +3215,7 @@ def build_extended_key_context(key_text, network=None, profiles=()):
         data["optional_profiles"] = result["optional_profiles"]
     fingerprints = extended_key_fingerprints(key_text, result["network"], result)
     if fingerprints is not None:
-        data["fingerprints"] = fingerprints
+        data = _insert_after_key(data, "input_mode", "fingerprints", fingerprints)
     data["report_notices"] = build_report_notices(data)
     return data
 
@@ -3240,7 +3253,8 @@ def build_context(args, interactive=False):
         "derivations": derivations,
         "gap_limit": GAP_LIMIT,
     }
-    context["fingerprints"] = derive_fingerprints(bip32_root_node(seed, args.network), derivations)
+    context = _insert_after_key(
+        context, "input_mode", "fingerprints", derive_fingerprints(bip32_root_node(seed, args.network), derivations))
     profiles = _requested_profiles(args)
     if profiles:
         context["optional_profiles"] = derive_optional_profiles(seed, args.network, profiles)
