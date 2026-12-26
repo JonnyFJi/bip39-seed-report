@@ -570,8 +570,12 @@ Con el bloqueo de `requirements.txt` (bip-utils 2.14.1), el núcleo anterior pas
 batería `output/bateria_local_002b8e4w` (35 etapas, inventario 137/137, archivos protegidos sin cambios, código `0`).
 Las corridas anteriores de la 7A usaron bip-utils 2.9.3. Los ensayos manuales no se repitieron con el bloqueo.
 
-Los ensayos manuales de esa revisión (commit `a9e1a4f`) se registran por separado en
-[test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md); no modifican
+Los ensayos manuales de la etapa 7A se registran por separado en
+[test/RESULTADOS_MANUALES_2026-12-26_7A.md](test/RESULTADOS_MANUALES_2026-12-26_7A.md) (commit `e0a0837`, núcleo
+`71370c02…`, anterior al ajuste de orden) y la comparación con Sparrow en
+[test/RESULTADOS_SPARROW_2026-12-26.md](test/RESULTADOS_SPARROW_2026-12-26.md). Los del 19 de diciembre de 2026
+(commit `a9e1a4f`) siguen en
+[test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md). Ninguno modifica
 `manual_terminal_tests` del resumen automático.
 
 El cierre local posterior al refuerzo registró 413 métodos unittest,
