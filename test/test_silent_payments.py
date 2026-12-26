@@ -179,6 +179,20 @@ class Bech32mTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     core.bech32m_encode(*args)
 
+        # BIP-173 admite como maximo 83 caracteres de HRP, aunque el checksum sea correcto.
+        data = [0, 1, 2]
+        for length, valid in ((83, True), (84, False)):
+            hrp = "a" * length
+            mod = core._bech32_polymod(core._bech32_hrp_expand(hrp) + data + [0] * 6) ^ core.BECH32M_CONSTANT
+            checksum = [(mod >> 5 * (5 - index)) & 31 for index in range(6)]
+            text = hrp + "1" + "".join(core.BECH32_CHARSET[value] for value in data + checksum)
+            with self.subTest(hrp_length=length):
+                if valid:
+                    self.assertEqual(core.bech32m_decode(text), (hrp, data))
+                else:
+                    with self.assertRaises(ValueError):
+                        core.bech32m_decode(text)
+
     def test_05_convert_bits_is_strict(self):
         self.assertEqual(core._convert_bits(bytes.fromhex("ff"), 8, 5, True), [31, 28])
         self.assertEqual(bytes(core._convert_bits([31, 28], 5, 8, False)), b"\xff")

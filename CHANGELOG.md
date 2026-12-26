@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Etapa 6-0: correcciones preparatorias antes de la etapa 6B — 26 de diciembre de 2026
+
+Cambio del núcleo y del inspector sin efecto en los reportes ya generados ni en su verificación. No añade funciones
+visibles. No constituye una release formal ni una auditoría independiente.
+
+- Perfiles opcionales: un perfil registrado en `OPTIONAL_PROFILES` sin implementación falla con un error interno
+  explícito, tanto en `derive_optional_profiles` como en `derive_from_extended_key` (nuevo `_master_optional_profiles`).
+  Antes el primero lo omitía en silencio y el segundo lo construía con el perfil de Bitcoin Core.
+- Registro de modos de entrada: `MNEMONIC_INPUT_MODES`, `INPUT_MODES` e `INPUT_MODE_LABELS` en el núcleo; el inspector
+  usa `KNOWN_INPUT_MODES` en su verificación y en `--input-mode`. Una prueba contrasta ambos registros.
+- Inspector: la opción 1 informa de las claves de primer nivel de un reporte JSON que esta versión no verifica
+  (`KNOWN_REPORT_KEYS`) en lugar de ignorarlas; no rechaza ningún reporte.
+- Pagos silenciosos: `derive_silent_payment_keys_from_root` deriva desde un nodo raíz; `derive_silent_payment_keys`
+  pasa a ser un envoltorio con la misma salida. `bech32m_decode` rechaza un HRP de más de 83 caracteres.
+- Sin cambio, por decisión: el texto de la nota del perfil de Bitcoin Core de una clave maestra («El inspector no
+  verifica este perfil opcional») no es exacto en el modo de clave extendida, donde el inspector sí lo compara.
+  Cambiarlo invalidaría la verificación de los reportes de ese modo ya generados con el perfil, porque se comparan
+  las notas. Queda documentado en `docs/CLAVES_EXTENDIDAS.md`.
+- Pruebas: suite nueva `test/test_coherencia_modos.py` (8 métodos), etapa 32 de la batería; la prueba 4 de
+  `test/test_silent_payments.py` comprueba el límite del HRP sin cambiar su cantidad de métodos.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `3197a0ca7bfd90ea2f3bbab814089af5a26df305471efbeaf35a7604708c3abe`. Hash anterior: `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1. Suites de coherencia (8), inspector (71) y ejecutor
+  (34) con `OK`. Batería `output/bateria_local_ri1xew7y`: 32 etapas, 629 métodos unittest, sin fallos, errores,
+  omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 123/123, 61 archivos protegidos
+  sin cambios, código final 0.
+
 ### Etapa 6A: pagos silenciosos (BIP-352), solo funciones — 26 de diciembre de 2026
 
 Cambio funcional del núcleo sin efecto visible: las funciones nuevas todavía no están conectadas al menú, a la CLI, al

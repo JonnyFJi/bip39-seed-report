@@ -1,5 +1,12 @@
 # Instalación y ejecución en Linux
 
+Nota de actualización documental — 26 de diciembre de 2026 (etapa 6-0):
+el núcleo cambia (SHA-256 `3197a0ca7bfd90ea2f3bbab814089af5a26df305471efbeaf35a7604708c3abe`, anterior `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`)
+y el inspector informa de las claves de reporte que no verifica. La batería planifica 32 etapas
+(`32_coherencia_modos`); la corrida `output/bateria_local_ri1xew7y` acumuló 629 métodos con el núcleo nuevo
+(inventario 123/123, 61 archivos protegidos, código `0`). La suite `test/test_coherencia_modos.py`
+tiene 8 métodos.
+
 Nota de actualización documental — 26 de diciembre de 2026 (etapa 6A):
 el núcleo cambia (SHA-256 `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`, anterior `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`)
 al añadir las funciones de pagos silenciosos de BIP-352 (solo receptor), todavía sin conectar al menú, a la CLI, al
@@ -25,8 +32,8 @@ y 54 archivos protegidos conservados, con código `0`.
 
 Nota de actualización documental — 5 de diciembre de 2026 (historial de hashes, actualizado el 26 de diciembre de 2026):
 el núcleo vigente tiene SHA-256
-`ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`
-(anterior: `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`; antes: `1504b8ef4d9e5ef11702673261e7b351742b631b08eb33db8a6bde395a8e2ce1`; antes: `0dbfeddae31dafc082166773feadc9ba2d4c26dd01ac75b28ec908ebc27c8935`; antes: `dcab57a9af4b1f12a8c132b48a54cfaf7ec75fd9762c322e56e363e0c251aa68`; antes: `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`; antes: `d33bb10fc10aadd7dc93c027b5af05b876edd901b8871d2226578eb9047a4551`; en la etapa 5A: `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`; antes: `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`; en la etapa 4A-b: `c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`; el 1 de diciembre: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`; el 30 de noviembre: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
+`3197a0ca7bfd90ea2f3bbab814089af5a26df305471efbeaf35a7604708c3abe`
+(anterior: `ec757d26a76c92997798fe6ddeab359a6d37485d5486f32e783a63f676b0123c`; antes: `db649d9e0b3563ea061aa9b6bfa469e0b9328476b60d4380e9455682a2953d8d`; antes: `1504b8ef4d9e5ef11702673261e7b351742b631b08eb33db8a6bde395a8e2ce1`; antes: `0dbfeddae31dafc082166773feadc9ba2d4c26dd01ac75b28ec908ebc27c8935`; antes: `dcab57a9af4b1f12a8c132b48a54cfaf7ec75fd9762c322e56e363e0c251aa68`; antes: `3fb1c607934870f41b76051f132232a2d0d43cbfe7d29a56533eed8f15f7ab75`; antes: `d33bb10fc10aadd7dc93c027b5af05b876edd901b8871d2226578eb9047a4551`; en la etapa 5A: `2e91246bfbdfb807f6896d5ee6f6793be2a1e3a33ff9bf12c2657e22360207c8`; antes: `56f3ad3ce9f571861fc4bf1ad362b7770cfb8081930a464a751c93d569c1d97b`; en la etapa 4A-b: `c370d13ed9f3c503980e105e999d8f3fda9907243ae1109a415071f965fb0bb1`; el 1 de diciembre: `4fb8d071e5892e4035f23c3cfbc00991dcc4bb426dbe8dbeb471cd19b64d3db8`; el 30 de noviembre: `1590598a673144d59f6f9bf1c180d4f9ae31d1d46dc193809281779a1f81a9a8`).
 La batería planificó 29 etapas hasta el 16 de diciembre de 2026: se añadieron `27_lectura_temporizada`,
 `28_preparar_runtimes` y `29_passphrase_generada`. Desde el 17 de diciembre de 2026 planifica 30
 (`30_integridad_auxiliares`). Las suites vigentes el 18 de diciembre de 2026 son:
