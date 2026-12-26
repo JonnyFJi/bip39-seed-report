@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Etapa 7A (verificación): núcleo final con el bloqueo de dependencias — 26 de diciembre de 2026
+
+Solo documentación; no cambia el código ni el hash del núcleo. No constituye una release formal ni una auditoría independiente.
+
+- Motivo: las pruebas de la 7A y su ajuste de orden se habían ejecutado en `.venv-verificacion`, con bip-utils 2.9.3, mientras
+  `requirements.txt` fija bip-utils 2.14.1 (PR #69). `pip check` no detecta esa diferencia, porque no compara con el bloqueo.
+- Entorno de verificación: venv nuevo `.venv-bloqueo` (CPython 3.10), creado con `pip install --require-hashes -r requirements.txt`
+  (21 paquetes, bip-utils 2.14.1, cryptography 51.0.1, mnemonic 0.21); `pip check` sin problemas.
+- Núcleo `71370c02ace09621cf843e808f1d71b372764ecf314404221e8037f51f015a42` (etapa 7A, antes del ajuste de orden): suite de la etapa 35, 13 métodos `OK`; batería
+  `output/bateria_local_qnunb79v` con 35 etapas, inventario 136/136, archivos protegidos sin cambios y código 0.
+- Núcleo `467a17f244452c96393144996db8033a363ebc9e9ab65a432a7d89d336bf24dc` (`main` tras el PR #100, commit `6708b8d`): `sha256sum -c` correcto; suite de la etapa 35, 15 métodos `OK`;
+  batería `output/bateria_local_002b8e4w` con 35 etapas, inventario 137/137, archivos protegidos sin cambios y código 0.
+- Límites: no se repitieron los ensayos manuales con el bloqueo ni tras el ajuste de orden; los registros anteriores
+  conservan bip-utils 2.9.3. No se contrastó otra vez con Sparrow.
+- Desarrollo asistido por IA: este registro se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó
+  las pruebas y publicó los cambios (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 7A (ajuste): fingerprints al principio del JSON y ensayos manuales — 26 de diciembre de 2026
 
 Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
