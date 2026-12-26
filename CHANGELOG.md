@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Etapa 7A (ajuste): fingerprints al principio del JSON y ensayos manuales — 26 de diciembre de 2026
+
+Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
+
+- Orden del reporte: `fingerprints` ocupa ahora el cuarto lugar del contexto y del JSON, justo después de `input_mode`
+  (mnemonic, seed BIP32 directa y clave extendida maestra). En los ensayos manuales el bloque quedaba tras
+  `derivations`, a cientos de líneas del inicio. El contenido no cambia; el inspector compara por contenido y no se modificó.
+- Núcleo: nueva función `_insert_after_key`, que devuelve una copia del contexto con la clave insertada tras otra.
+- Pruebas: `test/test_huellas_y_scan.py` pasa de 13 a 15 métodos (orden en los tres modos, ausencia en una clave no maestra y
+  reglas de la función auxiliar).
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `467a17f244452c96393144996db8033a363ebc9e9ab65a432a7d89d336bf24dc`. Hash anterior: `71370c02ace09621cf843e808f1d71b372764ecf314404221e8037f51f015a42`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.9.3,
+  cryptography 51.0.1. Batería `output/bateria_local_3q5864jr`: 35 etapas, 664 métodos unittest, sin fallos,
+  errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 137/137, 64 archivos protegidos
+  sin cambios, código final 0.
+- Ensayos manuales de la 7A: seis casos con el núcleo `71370c02ace09621cf843e808f1d71b372764ecf314404221e8037f51f015a42`, registrados en
+  [test/RESULTADOS_MANUALES_2026-12-26_7A.md](test/RESULTADOS_MANUALES_2026-12-26_7A.md). Los valores coinciden con los
+  esperados; los reportes anteriores a la etapa se comportan según lo previsto.
+- Límite: el cambio de orden no se repitió en un ensayo manual; lo cubren la suite y la batería. En los ensayos manuales
+  no se capturaron los códigos de salida de cada comando.
+- Documentación: README, `test/README.md`, guía Linux y el registro nuevo.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 7A: huellas (fingerprints) y clave de escaneo exportable — 26 de diciembre de 2026
 
 Cambio del núcleo y del inspector. No constituye una release formal ni una auditoría independiente.
