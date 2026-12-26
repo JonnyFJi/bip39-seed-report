@@ -11,9 +11,9 @@ Cambio del núcleo y del inspector. No constituye una release formal ni una audi
   añade «Perfiles opcionales re-derivados y comparados».
 - Núcleo: las dos notas del perfil de Bitcoin Core dejan de decir que el inspector no lo verifica y pasan a describir
   esa re-derivación, sin presentarla como verificación independiente.
-- Compatibilidad: los reportes con ese perfil generados antes de este cambio llevan la nota anterior; en el modo de clave
-  extendida ya no verifican y en los demás modos se verifican sin incidencias. Decisión del mantenedor: el programa
-  sigue en etapa de prueba y esos reportes se revisan con una versión anterior.
+- Compatibilidad: los reportes con ese perfil generados antes de este cambio llevan la nota anterior y ya no verifican
+  en la opción 1 en ningún modo; en mnemonic y seed directa el inspector no comparaba el perfil hasta ahora. Decisión del
+  mantenedor: el programa sigue en etapa de prueba y esos reportes se revisan con una versión anterior.
 - Pruebas: la suite de la etapa 32 pasa a 10 métodos (verificación del perfil en tres reportes con detección de una
   dirección alterada, y texto de las notas).
 - Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su

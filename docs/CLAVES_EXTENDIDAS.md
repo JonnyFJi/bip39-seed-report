@@ -73,7 +73,7 @@ direcciones de forma independiente. `--words` no aplica a este modo.
 
 Con `--bitcoin-core-legacy`, el inspector también vuelve a derivar el perfil desde la clave importada y lo compara; en
 los demás modos lo hace desde la seed guardada. Un reporte con este perfil generado antes de la etapa 6-0b lleva la
-nota anterior y no verifica en este modo: se revisa con una versión anterior del programa.
+nota anterior y ya no verifica en ningún modo: se revisa con una versión anterior del programa.
 
 ## Pruebas y evidencia
 
