@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Etapa 6-0b: el inspector verifica los perfiles opcionales — 26 de diciembre de 2026
+
+Cambio del núcleo y del inspector. No constituye una release formal ni una auditoría independiente.
+
+- Inspector: en los modos mnemonic y seed BIP32 directa, la opción 1 vuelve a derivar `optional_profiles` desde la seed
+  guardada y compara el resultado (`verify_optional_profiles`); el modo de clave extendida ya lo hacía. El resultado
+  añade «Perfiles opcionales re-derivados y comparados».
+- Núcleo: las dos notas del perfil de Bitcoin Core dejan de decir que el inspector no lo verifica y pasan a describir
+  esa re-derivación, sin presentarla como verificación independiente.
+- Compatibilidad: los reportes con ese perfil generados antes de este cambio llevan la nota anterior; en el modo de clave
+  extendida ya no verifican y en los demás modos se verifican sin incidencias. Decisión del mantenedor: el programa
+  sigue en etapa de prueba y esos reportes se revisan con una versión anterior.
+- Pruebas: la suite de la etapa 32 pasa a 10 métodos (verificación del perfil en tres reportes con detección de una
+  dirección alterada, y texto de las notas).
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `2846ce04ee36fa14ee45ffaf612272974b8802dbf48a4d0326ea3875d8a06425`. Hash anterior: `3197a0ca7bfd90ea2f3bbab814089af5a26df305471efbeaf35a7604708c3abe`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1. Suites de coherencia (10) e inspector (71) con `OK`. Batería
+  `output/bateria_local_plq1ug48`: 32 etapas, 631 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos
+  inesperados, inventario del núcleo 123/123, 61 archivos protegidos sin cambios, código final 0.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 6-0: correcciones preparatorias antes de la etapa 6B — 26 de diciembre de 2026
 
 Cambio del núcleo y del inspector sin efecto en los reportes ya generados ni en su verificación. No añade funciones

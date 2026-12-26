@@ -986,7 +986,7 @@ def derive_addresses_bitcoin_core_legacy(seed, network, gap_limit=GAP_LIMIT):
             "Keypath fijo de Bitcoin Core para billeteras no descriptor: todos los niveles endurecidos.",
             "Core deriva este árbol de una semilla de 32 bytes (clave hdseed); con una seed BIP39 de 64 bytes el árbol no coincide con el de una billetera creada por Core.",
             "Las tres codificaciones comparten la misma clave; el tipo que muestra Core depende de su opción de tipo de dirección.",
-            "El inspector no verifica este perfil opcional.",
+            "El inspector vuelve a derivar este perfil y lo compara con el reporte (opción 1); no es una verificación independiente.",
         ],
     }
 
@@ -2761,7 +2761,7 @@ def _master_core_legacy_profile(root, network, gap_limit):
             "Keypath fijo de Bitcoin Core para billeteras no descriptor: todos los niveles endurecidos.",
             "Core deriva este árbol de una semilla de 32 bytes (clave hdseed); con una seed BIP39 de 64 bytes el árbol no coincide con el de una billetera creada por Core.",
             "Las tres codificaciones comparten la misma clave; el tipo que muestra Core depende de su opción de tipo de dirección.",
-            "El inspector no verifica este perfil opcional.",
+            "El inspector vuelve a derivar este perfil y lo compara con el reporte (opción 1); no es una verificación independiente.",
         ],
     }
 

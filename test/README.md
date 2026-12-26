@@ -123,6 +123,8 @@ ejecutor protege además esos dos archivos y su suite espera 31 etapas. El núcl
 Desde el 26 de diciembre de 2026 (etapa 6-0) se añade la etapa 32 (`test/test_coherencia_modos.py`, 8 métodos): registro de
 modos de entrada compartido entre el núcleo y el inspector, perfiles opcionales sin implementación, claves de primer
 nivel de los reportes y derivación de pagos silenciosos desde una raíz: 32 etapas. El núcleo cambia (hash nuevo).
+Desde el 26 de diciembre de 2026 (etapa 6-0b) la suite de la etapa 32 tiene 10 métodos: añade la verificación de los perfiles
+opcionales por el inspector en todos los modos y el texto de las notas del perfil. El núcleo cambia (hash nuevo).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 
