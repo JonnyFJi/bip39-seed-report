@@ -137,6 +137,11 @@ clave de escaneo exportable contrastada con Sparrow 2.5.7: 35 etapas. El núcleo
 07 cuenta ahora 21 claves de primer nivel. La comparación con Sparrow se registra en
 [RESULTADOS_SPARROW_2026-12-26.md](RESULTADOS_SPARROW_2026-12-26.md). Los ensayos manuales de la etapa se registran en
 [RESULTADOS_MANUALES_2026-12-26_7A.md](RESULTADOS_MANUALES_2026-12-26_7A.md).
+Desde el 27 de diciembre de 2026 (etapa 7B) se añade la etapa 36 (`test/test_entrada_revisable.py`, 34 métodos): filas
+reales de pantalla con ancho Unicode, borrado de la vista temporal con un emulador de terminal, menú V/C/R/Q, validadores de
+entrada, activación solo en una terminal real y tope de respuestas inválidas: 36 etapas. El núcleo cambia (hash nuevo). La
+prueba 44 de `test/test_passphrase_generada.py` espera ahora 8 filas borradas (antes 4) y fija el tamaño de la terminal.
+Los ensayos manuales se registran en [RESULTADOS_MANUALES_2026-12-27_7B.md](RESULTADOS_MANUALES_2026-12-27_7B.md).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 Los ensayos manuales de la etapa 6C (26 de diciembre de 2026) se registran en

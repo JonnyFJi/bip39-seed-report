@@ -104,6 +104,7 @@ from typing import Callable, Collection, TypeVar
 
 
 DEFAULT_DECISION_TIMEOUT_SECONDS = 360
+MAX_INVALID_MENU_ANSWERS = 20
 MAX_TIMED_LINE_BYTES = 4096
 T = TypeVar("T")
 
@@ -245,10 +246,14 @@ def timed_menu_choice(
     if not normalized_choices:
         raise ValueError("Debe proporcionarse al menos una opción válida.")
 
+    invalid_answers = 0
     while True:
         value = _normalize_choice(timed_input(prompt, timeout_seconds))
         if value in normalized_choices:
             return value
+        invalid_answers += 1
+        if invalid_answers >= MAX_INVALID_MENU_ANSWERS:
+            raise InputCancelledError("Demasiadas opciones inválidas seguidas; operación cancelada.")
         print(
             "❌ Opción inválida. Opciones válidas: "
             + ", ".join(sorted(normalized_choices)).upper()
@@ -273,27 +278,75 @@ def clear_sensitive_display(lines: int = 1) -> bool:
         return False
 
 
-def show_sensitive_value_temporarily(value: str, label: str) -> None:
-    """Muestra un valor solo tras decisión explícita y luego intenta ocultarlo."""
-    print("\n⚠️  ADVERTENCIA: se mostrará información sensible en esta terminal.")
-    print("   Puede quedar en scrollback, grabaciones o capturas de pantalla.\n")
-    print(f"{label}:\n{value}")
+def show_sensitive_value_temporarily(value: str, label: str) -> bool:
+    """Muestra un valor solo tras decisión explícita y luego intenta ocultarlo.
+
+    Cuenta las filas reales de pantalla (ancho de columna, caracteres anchos y plazo
+    agotado) para borrar exactamente lo mostrado. Si la ventana es demasiado baja para
+    poder ocultar el valor después, no lo muestra y devuelve False. No borra el
+    scrollback, las grabaciones ni ningún registro externo.
+    """
+    block = [
+        "",
+        "⚠️  ADVERTENCIA: se mostrará información sensible en esta terminal.",
+        "   Puede quedar en scrollback, grabaciones o capturas de pantalla.",
+        "",
+        f"{label}:",
+        value,
+        "",
+    ]
+    prompt = "Presiona Enter para intentar ocultar la vista temporal..."
+    if _terminal_rows(block + [prompt]) + 2 >= _terminal_size()[1]:
+        print(
+            "⚠️  La ventana es demasiado baja para ocultar el valor después. "
+            "Agrándala e inténtalo de nuevo."
+        )
+        return False
+    rows = _print_block(block) + _terminal_rows([prompt])
+    timed_out = False
     try:
-        timed_input("\nPresiona Enter para intentar ocultar la vista temporal...")
+        timed_input(prompt)
     except InputTimeoutError:
-        print("\nTiempo agotado: se oculta la vista temporal.")
-    cleared = clear_sensitive_display(lines=4)
+        timed_out = True
+        sys.stdout.write("\n")
+        sys.stdout.flush()
+    cleared = clear_sensitive_display(lines=rows)
+    if timed_out:
+        print("Tiempo agotado: se oculta la vista temporal.")
     if not cleared:
         print(
             "⚠️  No fue posible limpiar visualmente esta consola. "
             "Limpia el scrollback manualmente si procede."
         )
+    return True
 
 
-def _validated_hidden_value(prompt: str, validator: Callable[[str], T]) -> tuple[str, T]:
-    value = read_hidden_secret(prompt)
-    validated = validator(value)
-    return value, validated
+def _review_choice(
+    display: str,
+    description: str,
+    can_confirm: bool,
+    timeout_seconds: int,
+    allow_visible_review: bool,
+) -> str:
+    """Menú V/C/R/Q (sin C si la entrada no es válida). Devuelve "c" o "r"; "q" cancela."""
+    if can_confirm:
+        menu = "[V] Ver temporalmente  [C] Confirmar y continuar  [R] Reingresar  [Q] Cancelar"
+        prompt, options = "Opción [V/C/R/Q]: ", {"v", "c", "r", "q"}
+    else:
+        menu = "[V] Ver temporalmente  [R] Reingresar  [Q] Cancelar"
+        prompt, options = "Opción [V/R/Q]: ", {"v", "r", "q"}
+    while True:
+        print(menu)
+        print(f"Tienes {timeout_seconds} segundos para seleccionar una opción.")
+        choice = timed_menu_choice(prompt, options, timeout_seconds)
+        if choice == "q":
+            raise InputCancelledError("Operación cancelada por el usuario.")
+        if choice == "r" or (choice == "c" and can_confirm):
+            return choice
+        if allow_visible_review:
+            show_sensitive_value_temporarily(display, description)
+        else:
+            print("❌ La revisión visible no está habilitada para esta entrada.")
 
 
 def get_reviewable_secure_input(
@@ -302,41 +355,36 @@ def get_reviewable_secure_input(
     description: str,
     timeout_seconds: int = DEFAULT_DECISION_TIMEOUT_SECONDS,
     allow_visible_review: bool = True,
+    review_invalid: bool = False,
 ) -> T:
     """Obtiene un valor sin eco y permite Ver, Confirmar, Reingresar o Cancelar.
 
     El validador recibe el texto introducido y devuelve el valor normalizado o
-    procesado. Debe lanzar ValueError si la entrada no es válida.
+    procesado. Debe lanzar ValueError si la entrada no es válida. Con
+    review_invalid=True, una entrada inválida también ofrece Ver, Reingresar o
+    Cancelar; sin él, se vuelve a pedir directamente. Ver no vuelve a pedir el valor.
     """
     while True:
+        raw_value = read_hidden_secret(prompt)
+        validated = None
+        error = None
         try:
-            raw_value, validated = _validated_hidden_value(prompt, validator)
+            validated = validator(raw_value)
         except ValueError as exc:
-            print(f"❌ Entrada inválida: {exc}")
-            continue
-
-        print(f"\nEntrada recibida y validada: {description}.")
-        print("[V] Ver temporalmente  [C] Confirmar y continuar  [R] Reingresar  [Q] Cancelar")
-        print(f"Tienes {timeout_seconds} segundos para seleccionar una opción.")
-        choice = timed_menu_choice(
-            "Opción [V/C/R/Q]: ",
-            {"v", "c", "r", "q"},
-            timeout_seconds,
+            error = str(exc)
+        if error is not None:
+            print(f"❌ Entrada inválida: {error}")
+            if not review_invalid:
+                raw_value = ""
+                continue
+        else:
+            print(f"\nEntrada recibida y validada: {description}.")
+        choice = _review_choice(
+            raw_value, description, error is None, timeout_seconds, allow_visible_review
         )
-
+        raw_value = ""
         if choice == "c":
-            raw_value = ""
             return validated
-        if choice == "r":
-            raw_value = ""
-            continue
-        if choice == "q":
-            raw_value = ""
-            raise InputCancelledError("Operación cancelada por el usuario.")
-        if choice == "v" and allow_visible_review:
-            show_sensitive_value_temporarily(raw_value, description)
-            continue
-        print("❌ La revisión visible no está habilitada para esta entrada.")
 
 
 def get_confirmed_secret(
@@ -2120,14 +2168,119 @@ def get_secure_entropy_bin():
     return get_secure_input("Entropy bin: ").strip()
 
 
-def get_secure_passphrase():
+def get_secure_passphrase(review=False):
     print("\nPassphrase BIP39 opcional; no es la contraseña del reporte.")
     print("Deja ambos campos vacíos para no utilizarla.\n")
 
-    return get_confirmed_secret(
-        prompt="Passphrase: ",
-        confirmation_prompt="Confirmar passphrase: ",
-        normalizer=normalize_text,
+    while True:
+        passphrase = get_confirmed_secret(
+            prompt="Passphrase: ",
+            confirmation_prompt="Confirmar passphrase: ",
+            normalizer=normalize_text,
+        )
+        if not review or not passphrase:
+            return passphrase
+        print("\nPassphrase recibida: las dos escrituras coinciden.")
+        display = f"«{passphrase}»  ({len(passphrase)} caracteres tras la normalización NFKD)"
+        choice = _review_choice(
+            display, "passphrase BIP39", True, DEFAULT_DECISION_TIMEOUT_SECONDS, True
+        )
+        passphrase_to_return = passphrase
+        passphrase = ""
+        if choice == "c":
+            return passphrase_to_return
+
+
+def _review_enabled(interactive):
+    """La revisión V/C/R/Q solo se ofrece en una sesión interactiva con terminal real."""
+    return bool(interactive) and sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def validate_mnemonic_entry(text):
+    return validate_mnemonic_text(text)
+
+
+def validate_incomplete_mnemonic_entry(text):
+    words = " ".join(normalize_text(text).split()).split()
+    if len(words) not in (11, 23):
+        raise ValueError("La mnemonic incompleta debe tener 11 o 23 palabras.")
+    wordlist = set(BIP39_OFFICIAL_WORDLIST)
+    for position, word in enumerate(words, start=1):
+        if word not in wordlist:
+            raise ValueError(f"La palabra {position} no pertenece a la lista BIP39 en inglés.")
+    return " ".join(words)
+
+
+def validate_entropy_hex_entry(text):
+    hex_to_bytes(text)
+    return text.strip()
+
+
+def validate_entropy_bin_entry(text):
+    binary_to_bytes(text)
+    return text.strip()
+
+
+def validate_bip32_seed_entry(text):
+    return parse_bip32_seed_hex(text)
+
+
+def make_extended_key_validator(expected_network):
+    def validate(text):
+        key = text.strip()
+        return key, parse_extended_key(key, expected_network)
+
+    return validate
+
+
+def get_reviewable_mnemonic(incomplete=False):
+    if incomplete:
+        print("\n📝 Ingresa la mnemonic incompleta (las palabras se ocultarán mientras escribes):")
+        print("   Escribe 11 o 23 palabras separadas por espacios.")
+        validator, description = validate_incomplete_mnemonic_entry, "mnemonic incompleta"
+    else:
+        print("\n📝 Ingresa la mnemonic (las palabras se ocultarán mientras escribes):")
+        print("   Escribe todas las palabras separadas por espacios.")
+        validator, description = validate_mnemonic_entry, "mnemonic"
+    print("   Presiona Enter cuando termines.\n")
+    return get_reviewable_secure_input(
+        "Mnemonic: ", validator, description, review_invalid=True
+    )
+
+
+def get_reviewable_entropy_hex():
+    print("\n🔢 Ingresa la entropía hexadecimal (oculto):")
+    print("   Debe ser 32, 40, 48, 56 o 64 caracteres hexadecimales.")
+    print("   Presiona Enter cuando termines.\n")
+    return get_reviewable_secure_input(
+        "Entropy hex: ", validate_entropy_hex_entry, "entropía hexadecimal", review_invalid=True
+    )
+
+
+def get_reviewable_entropy_bin():
+    print("\n🔢 Ingresa la entropía binaria (oculto):")
+    print("   Debe ser 128, 160, 192, 224 o 256 bits (solo 0 y 1).")
+    print("   Presiona Enter cuando termines.\n")
+    return get_reviewable_secure_input(
+        "Entropy bin: ", validate_entropy_bin_entry, "entropía binaria", review_invalid=True
+    )
+
+
+def get_reviewable_bip32_seed():
+    return get_reviewable_secure_input(
+        "Seed BIP32 hexadecimal: ",
+        validate_bip32_seed_entry,
+        "seed BIP32 hexadecimal",
+        review_invalid=True,
+    )
+
+
+def get_reviewable_extended_key(expected_network):
+    return get_reviewable_secure_input(
+        "Clave extendida (xprv, xpub o variante SLIP-132): ",
+        make_extended_key_validator(expected_network),
+        "clave extendida",
+        review_invalid=True,
     )
 
 
@@ -2219,13 +2372,38 @@ def passphrase_generation_metadata(word_count, selection, batches=1):
     }
 
 
-def _terminal_rows(lines):
+def _display_width(text):
+    """Columnas que ocupa un texto: 2 para caracteres anchos y emoji, 0 para combinantes."""
+    total = 0
+    chars = list(text)
+    for index, char in enumerate(chars):
+        if char in "\u200b\u200d\ufe0e\ufe0f" or unicodedata.category(char) in ("Cf", "Mn", "Me"):
+            continue
+        width = 2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
+        if index + 1 < len(chars) and chars[index + 1] == "\ufe0f":
+            width = 2
+        total += width
+    return total
+
+
+def _terminal_size():
+    """(columnas, filas) de la terminal; 80x24 si no se pueden consultar."""
     try:
-        columns = os.get_terminal_size().columns
-    except (OSError, ValueError):
-        columns = 80
-    columns = max(columns, 20)
-    return sum(max(1, -(-len(line) // columns)) for line in lines)
+        size = os.get_terminal_size()
+        columns = max(int(size.columns), 20)
+        height = getattr(size, "lines", 24)
+        return columns, max(height if type(height) is int else 24, 5)
+    except (OSError, ValueError, TypeError):
+        return 80, 24
+
+
+def _terminal_rows(lines):
+    columns = _terminal_size()[0]
+    return sum(
+        max(1, -(-_display_width(part) // columns))
+        for line in lines
+        for part in str(line).split("\n")
+    )
 
 
 def _print_block(lines):
@@ -2391,7 +2569,7 @@ def get_generated_passphrase(*, read_random=os.urandom):
             show = True
 
 
-def select_passphrase_source():
+def select_passphrase_source(review=False):
     """Menú interactivo; devuelve (passphrase normalizada, metadatos o None)."""
     print("\n" + "-" * 60)
     print("PASSPHRASE BIP39")
@@ -2403,7 +2581,7 @@ def select_passphrase_source():
     print("  [3] No usar passphrase")
     choice, _ = _timed_choice_with_rows("Opción [1-3]: ", {"1", "2", "3"})
     if choice == "1":
-        return get_secure_passphrase(), None
+        return (get_secure_passphrase(review=True) if review else get_secure_passphrase()), None
     if choice == "2":
         return get_generated_passphrase()
     return "", None
@@ -2512,6 +2690,7 @@ def resolve_input(args, interactive=False):
     direct_key = None
 
     if interactive:
+        review = getattr(args, "review_entries", False) is True
         has_words = args.words is not None
         has_entropy_bin = bool(args.entropy_bin)
         has_entropy_hex = bool(args.entropy_hex)
@@ -2552,16 +2731,18 @@ def resolve_input(args, interactive=False):
                             print("❌ Opción inválida. Ingresa 1 o 2.")
                     break
                 elif choice == '2':
-                    args.entropy_hex = get_secure_entropy_hex()
+                    args.entropy_hex = get_reviewable_entropy_hex() if review else get_secure_entropy_hex()
                     break
                 elif choice == '3':
-                    args.entropy_bin = get_secure_entropy_bin()
+                    args.entropy_bin = get_reviewable_entropy_bin() if review else get_secure_entropy_bin()
                     break
                 elif choice == '4':
-                    args.mnemonic = get_secure_mnemonic()
+                    args.mnemonic = get_reviewable_mnemonic() if review else get_secure_mnemonic()
                     break
                 elif choice == '5':
-                    args.mnemonic_incomplete = get_secure_mnemonic()
+                    args.mnemonic_incomplete = (
+                        get_reviewable_mnemonic(incomplete=True) if review else get_secure_mnemonic()
+                    )
                     break
                 elif choice == "6":
                     supplied = getattr(args, "_sensitive_cli_options", ())
@@ -2573,9 +2754,12 @@ def resolve_input(args, interactive=False):
                         raise ValueError(
                             "La entrada BIP32 directa no admite opciones de passphrase BIP39."
                         )
-                    direct_seed = parse_bip32_seed_hex(
-                        read_hidden_secret("Seed BIP32 hexadecimal: ")
-                    )
+                    if review:
+                        direct_seed = get_reviewable_bip32_seed()
+                    else:
+                        direct_seed = parse_bip32_seed_hex(
+                            read_hidden_secret("Seed BIP32 hexadecimal: ")
+                        )
                     break
                 elif choice == "7":
                     supplied = getattr(args, "_sensitive_cli_options", ())
@@ -2587,10 +2771,13 @@ def resolve_input(args, interactive=False):
                         raise ValueError(
                             "La entrada de clave extendida no admite opciones de passphrase BIP39."
                         )
-                    direct_key = read_hidden_secret(
-                        "Clave extendida (xprv, xpub o variante SLIP-132): "
-                    ).strip()
-                    detected = parse_extended_key(direct_key, args.network)
+                    if review:
+                        direct_key, detected = get_reviewable_extended_key(args.network)
+                    else:
+                        direct_key = read_hidden_secret(
+                            "Clave extendida (xprv, xpub o variante SLIP-132): "
+                        ).strip()
+                        detected = parse_extended_key(direct_key, args.network)
                     if args.network is None:
                         args.network = detected["network"]
                     break
@@ -2625,7 +2812,10 @@ def resolve_input(args, interactive=False):
             return direct_key, None, None, EXTENDED_KEY_MODE
 
         if not args.passphrase:
-            args.passphrase, args._passphrase_generation = select_passphrase_source()
+            if review:
+                args.passphrase, args._passphrase_generation = select_passphrase_source(review=True)
+            else:
+                args.passphrase, args._passphrase_generation = select_passphrase_source()
 
     if args.network is None:
         args.network = "mainnet"
@@ -4012,6 +4202,7 @@ def main():
                               "dirección por familia. Con seed BIP32 directa o clave extendida la vista "
                               "sigue compacta."))
     args = parser.parse_args()
+    args.review_entries = _review_enabled(args.interactive)
 
     supplied_secret_options = set(
         getattr(args, "_sensitive_cli_options", ())

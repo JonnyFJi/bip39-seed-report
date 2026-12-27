@@ -547,10 +547,13 @@ class MenusConPlazoTests(unittest.TestCase):
                 salida = io.StringIO()
                 with patch.object(report, "timed_input", side_effect=[efecto]) as espera, \
                      patch.object(report, "clear_sensitive_display", return_value=True) as limpieza, \
+                     patch.object(report.os, "get_terminal_size",
+                                  return_value=report.os.terminal_size((100, 40))), \
                      contextlib.redirect_stdout(salida):
                     report.show_sensitive_value_temporarily("DATO FICTICIO", "Laboratorio")
                 espera.assert_called_once()
-                limpieza.assert_called_once_with(lines=4)
+                # 7 filas del bloque y 1 del aviso con 100 columnas; antes se borraban 4 y quedaba texto sensible
+                limpieza.assert_called_once_with(lines=8)
                 self.assertEqual("Tiempo agotado" in salida.getvalue(), avisa)
 
     def test_45_el_encabezado_admite_vistas_adicionales(self):

@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### Etapa 7B: entrada revisable de material sensible (V/C/R/Q) — 27 de diciembre de 2026
+
+Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
+
+- Modo interactivo: las entradas ocultas de las opciones 2 a 7 (entropía hexadecimal y binaria, mnemonic, mnemonic
+  incompleta, seed BIP32 hexadecimal y clave extendida) y la passphrase BIP39 propia ofrecen, tras escribirlas, un menú
+  V/C/R/Q: ver temporalmente, confirmar, reingresar o cancelar. «Ver» no vuelve a pedir el valor. Con una entrada inválida
+  se muestra el motivo y se puede ver, reingresar o cancelar, pero no confirmar. La passphrase se muestra entre
+  marcadores con su longitud tras NFKD. La contraseña de exportación no se puede ver. Véase
+  [docs/ENTRADA_REVISABLE.md](docs/ENTRADA_REVISABLE.md).
+- Vista temporal (`show_sensitive_value_temporarily`): cuenta las filas reales de pantalla (ancho de columna, caracteres
+  anchos, saltos de línea y aviso de plazo), borra exactamente lo mostrado, no muestra el valor si la ventana es demasiado
+  baja para ocultarlo después y avisa si no pudo limpiar. Antes borraba siempre 4 filas y dejaba parte del valor a la vista.
+- Activación: `main` fija `args.review_entries` solo con `-i` y con stdin y stdout en una terminal real
+  (`_review_enabled`). Un `Namespace` sin ese atributo conserva la lectura oculta anterior, de modo que las suites
+  interactivas existentes no cambian. `get_secure_passphrase` y `select_passphrase_source` aceptan `review`.
+- Tope contra bucles: `timed_menu_choice` cancela tras 20 respuestas inválidas seguidas (`MAX_INVALID_MENU_ANSWERS`).
+  Motivo: en una primera versión de este cambio, una prueba que simulaba una respuesta fija inválida dejó un bucle sin fin
+  que consumió toda la memoria del equipo; se corrigió activando la revisión solo en una terminal real y con este tope.
+- Núcleo: 15 funciones nuevas (`_display_width`, `_terminal_size`, `_review_choice`, `_review_enabled`, seis validadores
+  y cinco lectores revisables) y una retirada (`_validated_hidden_value`); `get_reviewable_secure_input` se reescribe.
+- Pruebas: suite nueva `test/test_entrada_revisable.py` (34 métodos), etapa 36 de la batería, con un emulador de
+  terminal para comprobar el borrado. La prueba 44 de `test/test_passphrase_generada.py` fijaba 4 filas borradas y ahora
+  espera 8, con el tamaño de la terminal fijado; las suites restantes no cambian.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `bd061aa9b46a274d09c860c2c2c45e3f5bf1008d536bbfba9171ca6254037912`. Hash anterior: `467a17f244452c96393144996db8033a363ebc9e9ab65a432a7d89d336bf24dc`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1. Suite nueva (34) y passphrase generada (46) con `OK`. Batería
+  `output/bateria_local_66cnut4t`: 36 etapas, 698 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos
+  inesperados, inventario del núcleo 151/151, 65 archivos protegidos sin cambios, código final 0.
+- Ensayos manuales: 22 casos en GNOME Terminal 3.44.0, registrados en
+  [test/RESULTADOS_MANUALES_2026-12-27_7B.md](test/RESULTADOS_MANUALES_2026-12-27_7B.md).
+- Límites: la limpieza usa secuencias ANSI y no borra el historial de la terminal ni capturas; redimensionar la ventana con
+  el valor a la vista puede dejar líneas solapadas. La contraseña de exportación no tiene plazo (se lee con `getpass`);
+  ya era así. No se repitió la comparación con Sparrow: la derivación no cambia. La sesión en ventana temporal queda para
+  la etapa 7C.
+- Documentación: README, SECURITY.md, `docs/ENTRADA_REVISABLE.md` (nuevo), `test/README.md`, guía Linux y el registro nuevo.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 7A (verificación): núcleo final con el bloqueo de dependencias — 26 de diciembre de 2026
 
 Solo documentación; no cambia el código ni el hash del núcleo. No constituye una release formal ni una auditoría independiente.

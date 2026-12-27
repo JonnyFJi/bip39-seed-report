@@ -144,6 +144,23 @@ agotarse, cancelan la operación sin exportar. Esos menús exigen una terminal
 real. La única lectura con `input()` sin plazo es la de entrada visible de
 texto, que el flujo principal no utiliza.
 
+## Entrada revisable de material sensible
+
+Desde la etapa 7B, el modo interactivo (`-i`, con la entrada y la salida estándar en una terminal real) ofrece, tras
+escribir una entrada oculta (opciones 2 a 7 del menú y passphrase BIP39 propia), un menú para verla temporalmente,
+confirmarla, reingresarla o cancelarla. Sin terminal real se conserva la lectura oculta anterior, sin revisión. Véase
+[docs/ENTRADA_REVISABLE.md](docs/ENTRADA_REVISABLE.md).
+
+Ver un valor lo expone en la pantalla de la terminal. La limpieza posterior usa secuencias ANSI sobre las filas que el
+programa calcula (ancho de columna, caracteres anchos y saltos de línea); no borra el historial de desplazamiento ya
+generado, capturas, grabaciones ni copias externas, y cambiar el tamaño de la ventana con el valor a la vista puede dejar
+líneas solapadas. Si la ventana es demasiado baja para ocultar el valor después, la vista no se muestra. Una entrada
+inválida puede verse, para corregir un error de tecleo, pero no confirmarse; los mensajes de error no incluyen el valor
+(la mnemonic incompleta indica solo la posición de la palabra que no pertenece a la lista).
+
+La contraseña de exportación del reporte no se puede ver. Se lee con `getpass`, sin plazo. Cada espera del menú tiene su
+propio plazo de 360 segundos, y tras 20 respuestas inválidas seguidas en un menú la operación se cancela sin exportar.
+
 ## Perfil opcional de Bitcoin Core
 
 La bandera `--bitcoin-core-legacy` añade al reporte privado el perfil
