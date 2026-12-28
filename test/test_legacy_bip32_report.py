@@ -859,7 +859,7 @@ class ExtendedKeyReportTests(unittest.TestCase):
         args, result, menu, hidden, text = self.choose_seven(" " + EXT_ZPRV + "\n")
         self.assertEqual(result, (EXT_ZPRV, None, None, "extended_key"))
         self.assertEqual(args.network, "mainnet")
-        menu.assert_called_once_with("Opción [1-7]: ")
+        menu.assert_called_once_with("Opción [1-8]: ")
         self.assertIn("[7] Importar clave extendida", text)
         self.assertIn("Clave extendida", hidden.call_args.args[0])
         self.assertEqual(self.choose_seven(EXT_ZPRV, network="mainnet")[1][3], "extended_key")
@@ -886,7 +886,7 @@ class ExtendedKeyReportTests(unittest.TestCase):
                 patch.object(r, "select_passphrase_source", side_effect=AssertionError("sin passphrase")), \
                 contextlib.redirect_stdout(invalid):
             r.resolve_input(interactive_args(), True)
-        self.assertIn("entre 1 y 7", invalid.getvalue())
+        self.assertIn("entre 1 y 8", invalid.getvalue())
 
     def test_39_context_views_and_exports_for_a_private_account_key(self):
         data = r.build_extended_key_context(EXT_ZPRV, "mainnet")
