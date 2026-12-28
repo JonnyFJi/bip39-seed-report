@@ -165,6 +165,44 @@ Lo que esa ejecución cambia en las instrucciones de esta guía:
 Esta ejecución no valida la generación, el modo redundante ni el inspector
 en Windows.
 
+### Ejecución Windows Server del 28 de diciembre de 2026 (etapa 7C)
+
+Se ejecutó la batería con la revisión
+`62c55218ac78193878c36aadc55cf278905a0b6b` (núcleo
+`67af96742bbe0d0f23796411a068aa0c3f834326e6ae4df48f5154fa92a5d278`,
+pre-release `baseline-62c5521-2026-12-28`) en Windows Server 2025 Standard
+Evaluation 10.0.26100, x64, con Python 3.10.11, instalado desde
+`requirements.txt` con pip 26.3.1. No se modificó ninguna prueba ni archivo
+del proyecto. Tabla de suites, causas y límites:
+[test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md](../test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md).
+
+Lo que esa ejecución confirma o añade a lo ya anotado para el 15 de
+diciembre:
+
+- Las dos suites del bloque de la sección 4 siguen terminando con código 1
+  en Windows, por los mismos dos motivos: el inspector (71 métodos) falla en
+  `test_64_external_editor_permissions_and_cleanup` por el modo `0o600`, y
+  el ejecutor (34 métodos) en `test_25_unsafe_target_rejected` por
+  `Path('/outside.py')`. Registrar el resultado real y no modificar las
+  pruebas para eliminarlos.
+- En Windows la edición del valor en la misma terminal (etapa 7C) no está
+  activada: `V` sigue siendo de solo lectura. La comprobación
+  correspondiente y las suites de la entrada revisable pasan, pero no
+  ejercitan una consola real de Windows.
+- `test_integridad_auxiliares.py` (16 fallos) y
+  `test_preparar_runtimes_entropy.py` (17) terminan con código 1. La causa
+  probable es que sus ejecutables ficticios de estilo Linux no se pueden
+  lanzar en Windows y que la configuración fija rutas de Linux; en esta
+  máquina no se instalaron Java ni Node.
+- Las suites de proveedores reales y `lectura_temporizada` siguen sin
+  aportar evidencia, y la batería integrada se detiene tras 7 etapas.
+- Si el script de recopilación falla al copiar a una unidad extraíble (`The
+  path is not of a legal form`), indique la unidad con barra final, por
+  ejemplo `E:\`.
+
+Esta ejecución no valida la generación, el modo redundante ni el inspector
+en Windows.
+
 ### Generación redundante y preparación pendiente
 
 La integración local utiliza redundant de forma predeterminada para

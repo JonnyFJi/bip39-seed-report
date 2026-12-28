@@ -1190,3 +1190,9 @@ con suposiciones de POSIX. Los detalles, la tabla de suites y los límites
 están en
 [RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md).
 Windows sigue fuera del alcance activo y una omisión no es una aprobación.
+
+El 28 de diciembre de 2026 se ejecutó de nuevo la batería en Windows Server
+2025 con la revisión de la etapa 7C (435 métodos pasan y 47 fallan de forma
+estable, con las mismas limitaciones del código y suposiciones de POSIX).
+Detalles y límites en
+[RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md](RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md).

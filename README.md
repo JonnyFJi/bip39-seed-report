@@ -256,6 +256,11 @@ El 15 de diciembre de 2026 se registró una ejecución de la batería en
 Windows Server 2025, con fallos y causas documentados en
 [test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md](test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-15.md);
 no cambia el alcance activo.
+El 28 de diciembre de 2026 se registró una segunda ejecución en Windows
+Server 2025, con la revisión de la etapa 7C, los mismos fallos de fondo y
+causas documentadas en
+[test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md](test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md);
+no cambia el alcance activo.
 
 Límite conocido, sin cambio previsto: el lector temporizado de Windows
 (`msvcrt`) no aplica a la respuesta el límite de 4096 bytes que sí aplica el
