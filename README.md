@@ -164,6 +164,9 @@ de privacidad.
   [Entrada revisable](docs/ENTRADA_REVISABLE.md).
 - Edición del valor en la misma terminal (`V` = «Ver y editar», solo Linux): véase
   [Entrada revisable](docs/ENTRADA_REVISABLE.md).
+- Claves hijas BIP-85 (opción `[8]` del menú o `--bip85`): mnemonic BIP39 de 12, 18 o 24 palabras, seed HD en WIF o
+  xprv, derivadas de una mnemonic existente que no se guarda; el inspector valida el bloque y puede re-derivar el hijo.
+  Véase [BIP-85](docs/BIP85.md).
 - Confirmación doble de passphrase BIP39 y cancelación controlada.
 - Bloqueo predeterminado de secretos por argumentos CLI.
 - Comprobación local de la wordlist embebida y de la lista efectiva
