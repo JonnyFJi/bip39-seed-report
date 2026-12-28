@@ -1748,6 +1748,80 @@ def derive_silent_payment_keys(seed, network, account=0):
     return derive_silent_payment_keys_from_root(bip32_root_node(seed, network), network, account)
 
 
+BIP85_PURPOSE = 83696968
+BIP85_INDEX_LIMIT = 2 ** 31
+BIP85_HMAC_KEY = b"bip-entropy-from-k"
+BIP85_APPLICATION_WIF = 2
+BIP85_APPLICATION_MNEMONIC = 39
+BIP85_APPLICATION_XPRV = 32
+BIP85_MNEMONIC_ENTROPY_BYTES = {12: 16, 18: 24, 24: 32}
+BIP85_XPRV_VERSIONS = {"mainnet": bytes.fromhex("0488ade4"), "testnet": bytes.fromhex("04358394")}
+
+
+def bip85_path(application, parameters, index):
+    """Ruta endurecida de BIP-85: m/83696968'/aplicacion'/parametros'/indice'."""
+    numbers = (application, *parameters, index)
+    for number in numbers:
+        if type(number) is not int or not 0 <= number < BIP85_INDEX_LIMIT:
+            raise ValueError("Cada nivel de la ruta BIP-85 debe ser un entero entre 0 y 2147483647.")
+    return f"m/{BIP85_PURPOSE}'/" + "/".join(f"{number}'" for number in numbers)
+
+
+def bip85_entropy(root, path):
+    """Clave derivada (32 bytes) y entropia de 64 bytes de una ruta BIP-85 desde un nodo raiz BIP32."""
+    if not hasattr(root, "DerivePath"):
+        raise ValueError("Se esperaba un nodo raiz BIP32.")
+    key = root.DerivePath(path).PrivateKey().Raw().ToBytes()
+    return key, hmac.new(BIP85_HMAC_KEY, key, hashlib.sha512).digest()
+
+
+def _bip85_secret(candidate):
+    """32 bytes validos como exponente secreto de secp256k1; si no, el indice no sirve."""
+    if not 0 < int.from_bytes(candidate, "big") < SECP256K1_ORDER:
+        raise ValueError("BIP-85 produjo una clave invalida para este indice; usa otro indice.")
+    return candidate
+
+
+def bip85_mnemonic(root, words, index=0):
+    """Mnemonic BIP39 inglesa hija (aplicacion 39'; 12, 18 o 24 palabras) de una raiz BIP32."""
+    if type(words) is not int or words not in BIP85_MNEMONIC_ENTROPY_BYTES:
+        raise ValueError("BIP-85 admite 12, 18 o 24 palabras.")
+    path = bip85_path(BIP85_APPLICATION_MNEMONIC, (0, words), index)
+    _, entropy = bip85_entropy(root, path)
+    child = entropy[:BIP85_MNEMONIC_ENTROPY_BYTES[words]]
+    return {
+        "application": "bip39", "path": path, "index": index, "language": "english", "words": words,
+        "entropy_hex": child.hex(), "mnemonic": entropy_to_mnemonic(child),
+    }
+
+
+def bip85_hd_seed_wif(root, network, index=0):
+    """WIF comprimido hijo (aplicacion 2'): los 256 bits mas significativos como exponente secreto."""
+    parameters = bip32_network_parameters(network)
+    path = bip85_path(BIP85_APPLICATION_WIF, (), index)
+    _, entropy = bip85_entropy(root, path)
+    secret = _bip85_secret(entropy[:32])
+    return {
+        "application": "hd-seed-wif", "path": path, "index": index, "network": network,
+        "entropy_hex": secret.hex(), "wif": WifEncoder.Encode(secret, net_ver=parameters["wif"]),
+    }
+
+
+def bip85_xprv(root, network, index=0):
+    """xprv (tprv en testnet) hija (aplicacion 32'): codigo de cadena en los primeros 32 bytes y clave en los siguientes."""
+    if network not in BIP85_XPRV_VERSIONS:
+        raise ValueError("La red debe ser mainnet o testnet.")
+    path = bip85_path(BIP85_APPLICATION_XPRV, (), index)
+    _, entropy = bip85_entropy(root, path)
+    chain_code, secret = entropy[:32], _bip85_secret(entropy[32:64])
+    payload = BIP85_XPRV_VERSIONS[network] + bytes(9) + chain_code + b"\x00" + secret
+    return {
+        "application": "xprv", "path": path, "index": index, "network": network,
+        "chain_code_hex": chain_code.hex(), "private_key_hex": secret.hex(),
+        "xprv": _base58check_encode(payload),
+    }
+
+
 def derive_silent_payment_keys_from_root(root, network, account=0):
     """Claves de escaneo y gasto de BIP-352 (rutas endurecidas) y su direccion sin etiqueta."""
     if not hasattr(root, "DerivePath"):
