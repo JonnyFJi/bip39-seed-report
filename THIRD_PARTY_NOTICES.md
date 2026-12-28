@@ -347,3 +347,9 @@ No se incluyen como sustituto de las fuentes o de sus avisos.
   la etiqueta v2.14.1 de `bip-utils` y los repositorios de los dos paquetes «fork».
 
 No atribuir a JonnyFJi la autoría del material de terceros ni eliminar sus avisos. Las referencias a estándares no implican patrocinio, aprobación ni auditoría por sus autores.
+
+## BIP-85 (etapas 8A y 8B)
+
+- Origen: BIP-85, «Deterministic Entropy From BIP32 Keychains», versión 2.1.0 (changelog del 2 de agosto de 2026), repositorio `bitcoin/bips`, archivo `bip-0085.mediawiki`. Licencia indicada en el documento: BSD-2-Clause OR OPUBL-1.0.
+- Uso: `test/test_bip85.py` incluye como constantes los vectores publicados (casos 1 y 2 de entropía, mnemonics de 12, 18 y 24 palabras, WIF y xprv) y la xprv maestra de prueba del BIP. No se copia el texto de la especificación.
+- Referencia independiente: implementación propia en Python puro (`hashlib` y `hmac`), validada con esos vectores.

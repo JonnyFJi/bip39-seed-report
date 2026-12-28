@@ -22,6 +22,42 @@ auditoría independiente, y no cambia el alcance activo (Linux).
 - Sin evidencia: los ensayos manuales, el lector con plazo de Windows en una consola real, Java, Node y la generación
   redundante. Pendiente, sin fecha: un diagnóstico con Java y Node reales o con ejecutables ficticios aptos para Windows.
 
+### Etapas 8A y 8B: BIP-85, claves hijas de una mnemonic — 28 de diciembre de 2026
+
+Cambio del núcleo y del inspector. No constituye una release formal ni una auditoría independiente.
+
+- Funciones (8A): `bip85_path`, `bip85_entropy`, `bip85_mnemonic` (12, 18 o 24 palabras, inglés), `bip85_hd_seed_wif` y `bip85_xprv`
+  (`tprv` en testnet), más `_bip85_secret`, que rechaza con un error una clave cero o mayor o igual que el orden de la curva
+  (el BIP pide fallar y usar otro índice). Ruta `m/83696968'/aplicación'/parámetros'/índice'` y HMAC-SHA512 con la clave
+  `bip-entropy-from-k`. Véase [docs/BIP85.md](docs/BIP85.md).
+- Interfaz (8B-1): opción `[8]` del menú y las banderas `--bip85 {bip39,hd-seed-wif,xprv}`, `--bip85-words {12,18,24}` y
+  `--bip85-index` (0 a 2147483647). El padre es una mnemonic existente (entrada oculta con revisión y edición) con passphrase
+  opcional escrita por el usuario; no se genera ni se guarda. La mnemonic hija se crea sin passphrase propia. Con `xprv` no se hace
+  la pregunta de pagos silenciosos. Las banderas se rechazan junto con `-w`, entropía, mnemonic incompleta y `--audit-passphrase`.
+  El prompt del menú pasa de `Opción [1-7]` a `Opción [1-8]` y se ajustan dos pruebas existentes (`test_legacy_bip32_report.py` y
+  `test_passphrase_generada.py`).
+- Reporte: el hijo conserva su modo de entrada (mnemonic, seed BIP32 directa o clave extendida maestra) y el JSON gana la clave
+  `bip85` con aplicación, índice, ruta, red, parámetros, huella maestra del padre y si usó passphrase; con la seed HD, también su
+  WIF. No guarda la mnemonic, la passphrase ni la seed del padre. Se añaden tres notas a los avisos del reporte, un bloque en la
+  vista compacta (sin el valor hijo) y la sección «CLAVE HIJA BIP-85» en el TXT.
+- Inspector (8B-2): `bip85` pasa a ser una clave conocida; `verify_bip85_block` comprueba la coherencia del bloque con el hijo y
+  `verify_bip85_parent` vuelve a derivar el hijo desde la mnemonic padre (y su passphrase), que la opción 1 del menú pide, de forma
+  opcional, por entrada oculta. Los mensajes de error no repiten lo escrito.
+- Pruebas: suites nuevas `test/test_bip85.py` (12 métodos; vectores publicados de BIP-85 y una referencia independiente en Python
+  puro), `test/test_bip85_interfaz.py` (22) y `test/test_bip85_inspector.py` (10), etapas 38, 39 y 40 de la batería.
+- Núcleo: SHA-256 `39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4` (tras la 8A: `e26320491c9fa5661a2a95cad159e2750f03ddcdab9ddd0a5e511240cb7e61f8`; anterior: `67af96742bbe0d0f23796411a068aa0c3f834326e6ae4df48f5154fa92a5d278`), actualizado en `bip39_seed_report.py.sha256`, en
+  `EXPECTED_SHA256` de la batería y en su suite. La 8B-2 no cambia el núcleo.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1, cryptography 51.0.1. Batería `output/bateria_local_odbmgg2r`:
+  40 etapas, 787 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos inesperados,
+  inventario del núcleo 184/184, 69 archivos protegidos sin cambios, código final 0.
+- Límites: sin ensayos manuales de la opción 8 del menú en este registro; sin contraste con otra implementación de BIP-85 (solo
+  vectores publicados y una referencia propia); mnemonics de 15 y 21 palabras, HEX, contraseñas, RSA, DICE y Nostr fuera de
+  alcance; un hijo es tan secreto como el padre y comprometer al padre compromete a todos; el verificador de laboratorio no
+  reconoce el bloque `bip85`; Windows y macOS no probados para esta función.
+- Documentación: `docs/BIP85.md` (nuevo), README, SECURITY.md, THIRD_PARTY_NOTICES.md, `test/README.md` y guía Linux.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó las
+  pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 7C: edición del valor en la misma terminal (V = «Ver y editar») — 28 de diciembre de 2026
 
 Cambio del núcleo. No constituye una release formal ni una auditoría independiente.

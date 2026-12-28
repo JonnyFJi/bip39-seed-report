@@ -471,3 +471,11 @@ independiente para custodia o producción.
 Los reportes se revisarán según la disponibilidad del mantenedor.
 No se garantiza un plazo de respuesta o corrección ni soporte de
 versiones antiguas.
+
+## BIP-85: claves hijas (etapas 8A y 8B)
+
+- Un hijo BIP-85 (mnemonic, seed HD en WIF o xprv) es material privado, tan secreto como cualquier mnemonic o clave privada. Comprometer al padre compromete a todos sus hijos, y repetir aplicación e índice regenera el mismo secreto.
+- El reporte guarda la huella maestra del padre, que es información pública pero permite reconocer el padre. No guarda la mnemonic, la passphrase ni la seed del padre.
+- La mnemonic padre se escribe con las mismas protecciones y límites que cualquier entrada sensible (entrada oculta, revisión y edición, scrollback y grabaciones fuera de alcance). El modo `--mnemonic` con `--allow-insecure-cli-secrets` deja el padre en el historial del shell y en la lista de procesos; es solo para pruebas con datos ficticios.
+- La re-derivación del hijo desde el padre en el inspector reutiliza el código del programa: no es una verificación independiente.
+- No hay contraste con otra implementación de BIP-85 ni auditoría independiente. Véase [docs/BIP85.md](docs/BIP85.md).
