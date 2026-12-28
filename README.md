@@ -162,6 +162,8 @@ de privacidad.
 - Entrada oculta centralizada con comprobación de TTY.
 - Revisión de las entradas ocultas del modo interactivo (menú V/C/R/Q con vista temporal): véase
   [Entrada revisable](docs/ENTRADA_REVISABLE.md).
+- Edición del valor en la misma terminal (`V` = «Ver y editar», solo Linux): véase
+  [Entrada revisable](docs/ENTRADA_REVISABLE.md).
 - Confirmación doble de passphrase BIP39 y cancelación controlada.
 - Bloqueo predeterminado de secretos por argumentos CLI.
 - Comprobación local de la wordlist embebida y de la lista efectiva
@@ -331,6 +333,11 @@ ofrecen, tras escribirlas, un menú para verlas temporalmente, confirmarlas, rei
 Una entrada inválida también se puede ver, pero no confirmar. La contraseña de exportación no se puede ver. La vista
 temporal intenta ocultar lo mostrado y no borra el historial de la terminal. Detalle y límites:
 [Entrada revisable](docs/ENTRADA_REVISABLE.md).
+
+Desde la etapa 7C, en Linux, `V` es «Ver y editar»: permite corregir el valor en una línea editable de la misma terminal
+(flechas, Inicio, Fin, Retroceso, Supr y pegado), y Enter sin escribir nada abre el menú para escribirlo viendo el texto.
+En Windows y macOS la edición no está activada y `V` sigue siendo de solo lectura. Cada pulsación redibuja el valor completo,
+por lo que una grabación de la terminal puede recogerlo varias veces.
 
 Esto no protege contra malware, keyloggers, capturas, registros externos
 o un sistema comprometido. Los menús son visibles; no toda la entrada
@@ -567,11 +574,12 @@ Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliar
 `33_perfil_pagos_silenciosos` (`test/test_perfil_pagos_silenciosos.py`). Desde la etapa 6C planifica 34: se añade
 `34_pregunta_pagos_silenciosos` (`test/test_pregunta_pagos_silenciosos.py`). Desde la etapa 7A planifica 35: se añade
 `35_huellas_y_scan` (`test/test_huellas_y_scan.py`). Desde la etapa 7B planifica 36: se añade
-`36_entrada_revisable` (`test/test_entrada_revisable.py`).
+`36_entrada_revisable` (`test/test_entrada_revisable.py`). Desde la etapa 7C planifica 37: se añade
+`37_edicion_en_terminal` (`test/test_edicion_en_terminal.py`).
 
-La corrida más reciente, `output/bateria_local_66cnut4t` (27 de diciembre de 2026), completó las 36 etapas y
-acumuló 698 métodos unittest, con inventario del núcleo 151/151, 65 archivos protegidos conservados y código `0`.
-Corresponde al núcleo con SHA-256 `bd061aa9b46a274d09c860c2c2c45e3f5bf1008d536bbfba9171ca6254037912`.
+La corrida más reciente, `output/bateria_local_7_ewyasj` (28 de diciembre de 2026), completó las 37 etapas y
+acumuló 743 métodos unittest, con inventario del núcleo 169/169, 66 archivos protegidos conservados y código `0`.
+Corresponde al núcleo con SHA-256 `67af96742bbe0d0f23796411a068aa0c3f834326e6ae4df48f5154fa92a5d278`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 Con el bloqueo de `requirements.txt` (bip-utils 2.14.1), el núcleo anterior pasó la suite de la etapa 35 y la batería

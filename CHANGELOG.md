@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Etapa 7C: edición del valor en la misma terminal (V = «Ver y editar») — 28 de diciembre de 2026
+
+Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
+
+- Solo en Linux, con `-i` y una terminal real: la opción `V` del menú V/C/R/Q pasa a ser «Ver y editar». Muestra el aviso y
+  el valor en una línea editable (flechas, Inicio/Fin, Retroceso, Supr, Ctrl+A/E/K/U/W y pegado); Enter acepta, Esc o
+  Ctrl+C cancelan, y al terminar se borra todo lo mostrado. El valor editado se valida de nuevo sin volver a pedirlo; si
+  sigue siendo inválido, el menú no ofrece `C`. En la passphrase, el valor se normaliza (NFKD), se informa su longitud y, si
+  queda vacío, no se usa ninguna. Véase [docs/ENTRADA_REVISABLE.md](docs/ENTRADA_REVISABLE.md).
+- Antes del prompt oculto de las opciones 2 a 7 se imprime una ayuda breve (solo si la edición está activa). Pulsar Enter sin
+  escribir nada abre el menú con un aviso neutro, y `V` permite escribir el valor viendo el texto.
+- Editor de línea propio, solo con la biblioteca estándar: `termios` en modo cbreak, lectura de teclas con secuencias CSI y
+  SS3, pegado entre marcadores (los saltos de línea se convierten en un espacio), redibujo completo del bloque en cada tecla
+  con secuencias ANSI estándar y plazo de 360 segundos. No usa `readline`, por lo que no hay historial que limpiar.
+- Alcance: `main` fija `args.edit_entries` solo si la revisión está activa y `_editing_available()` es verdadero (Linux, stdin y
+  stdout en una terminal real, `TERM` distinto de `dumb`). En Windows y macOS `V` sigue siendo de solo lectura, como en la
+  7B; no se incluye un lector de teclas para esos sistemas y queda pendiente de pruebas por quien los use. Si la ventana es
+  demasiado baja, `V` vuelve a la vista de solo lectura. La contraseña de exportación sigue sin poder verse ni editarse.
+- Núcleo: `_review_choice` devuelve ahora una pareja (`"c"`, `"r"` o `"e"` con el texto editado); cambian
+  `get_reviewable_secure_input`, `get_secure_passphrase`, `resolve_input` y `main`. Funciones nuevas: `_line_layout`,
+  `LineEditor`, `_parse_editor_keys`, `_EditorKeys`, `_editing_available`, `_editing_active`, `_entry_help_lines`,
+  `_make_editor_keys`, `edit_line_in_place` y `edit_sensitive_value_temporarily`.
+- Pruebas: suite nueva `test/test_edicion_en_terminal.py` (45 métodos), etapa 37 de la batería: emulador de terminal
+  para el dibujo y el borrado, lector de teclas real sobre un seudoterminal dentro del proceso, y pruebas de la activación solo
+  en Linux. Las suites existentes no cambian.
+- Nuevo SHA-256 del núcleo, actualizado en `bip39_seed_report.py.sha256`, en `EXPECTED_SHA256` de la batería y en su
+  suite: `67af96742bbe0d0f23796411a068aa0c3f834326e6ae4df48f5154fa92a5d278`. Hash anterior: `bd061aa9b46a274d09c860c2c2c45e3f5bf1008d536bbfba9171ca6254037912`.
+- Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1,
+  cryptography 51.0.1. Suite nueva (45) y entrada revisable (34) con `OK`. Batería
+  `output/bateria_local_7_ewyasj`: 37 etapas, 743 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos
+  inesperados, inventario del núcleo 169/169, 66 archivos protegidos sin cambios, código final 0.
+- Ensayos manuales: registrados en [test/RESULTADOS_MANUALES_2026-12-28_7C.md](test/RESULTADOS_MANUALES_2026-12-28_7C.md).
+  El diseño se ensayó antes con scripts desechables (GNOME Terminal, 40 y 169 columnas, caracteres anchos, pegado, Esc y plazo).
+- Límites: cada pulsación redibuja el valor completo, de modo que una grabación de la terminal, un registro de tmux o una
+  captura lo recogen varias veces; el texto vive en memoria de Python sin borrado garantizado; redimensionar la ventana
+  durante la edición puede desordenar el dibujo; Ctrl con una flecha se trata como una flecha simple y las teclas con Alt se ignoran; el prompt oculto inicial sigue usando
+  `getpass`, sin plazo. La ventana de terminal externa se descartó. Windows y macOS no están probados para esta función.
+- Documentación: README, SECURITY.md, `docs/ENTRADA_REVISABLE.md`, `test/README.md`, guía Linux y el registro nuevo.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Etapa 7B: entrada revisable de material sensible (V/C/R/Q) — 27 de diciembre de 2026
 
 Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
@@ -36,8 +77,8 @@ Cambio del núcleo. No constituye una release formal ni una auditoría independi
   [test/RESULTADOS_MANUALES_2026-12-27_7B.md](test/RESULTADOS_MANUALES_2026-12-27_7B.md).
 - Límites: la limpieza usa secuencias ANSI y no borra el historial de la terminal ni capturas; redimensionar la ventana con
   el valor a la vista puede dejar líneas solapadas. La contraseña de exportación no tiene plazo (se lee con `getpass`);
-  ya era así. No se repitió la comparación con Sparrow: la derivación no cambia. La sesión en ventana temporal queda para
-  la etapa 7C.
+  ya era así. No se repitió la comparación con Sparrow: la derivación no cambia. La sesión en ventana temporal se descartó
+  en la etapa 7C, que añade la edición en la misma terminal.
 - Documentación: README, SECURITY.md, `docs/ENTRADA_REVISABLE.md` (nuevo), `test/README.md`, guía Linux y el registro nuevo.
 - Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
   ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).

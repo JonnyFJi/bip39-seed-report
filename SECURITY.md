@@ -161,6 +161,13 @@ inválida puede verse, para corregir un error de tecleo, pero no confirmarse; lo
 La contraseña de exportación del reporte no se puede ver. Se lee con `getpass`, sin plazo. Cada espera del menú tiene su
 propio plazo de 360 segundos, y tras 20 respuestas inválidas seguidas en un menú la operación se cancela sin exportar.
 
+Desde la etapa 7C, en Linux con una terminal real, `V` abre el valor en una línea editable de la misma terminal. El editor
+es propio, usa solo la biblioteca estándar y redibuja el valor completo en cada tecla; por eso una grabación de la
+terminal, un registro de tmux o una captura pueden recogerlo varias veces, no solo una. El texto vive en la memoria de
+Python sin borrado garantizado. Al terminar se borra el bloque con secuencias ANSI; no se borra el historial de
+desplazamiento ya generado ni copias externas. En Windows y macOS la edición no está activada y `V` sigue siendo de solo
+lectura. El prompt oculto inicial sigue usando `getpass`, sin plazo. Véase [docs/ENTRADA_REVISABLE.md](docs/ENTRADA_REVISABLE.md).
+
 ## Perfil opcional de Bitcoin Core
 
 La bandera `--bitcoin-core-legacy` añade al reporte privado el perfil

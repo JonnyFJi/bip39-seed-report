@@ -321,19 +321,336 @@ def show_sensitive_value_temporarily(value: str, label: str) -> bool:
     return True
 
 
+_EDITING = {"enabled": False}
+
+
+class EditorUnsupported(Exception):
+    """El editor de línea no se puede usar aquí; no se mostró ningún valor."""
+
+
+def _line_layout(chars, columns):
+    """Posición (fila, columna) de cada carácter y del cursor tras el último, y si el último llena la fila."""
+    row = column = 0
+    positions, full = [], False
+    for char in chars:
+        width = _display_width(char)
+        if width and column + width > columns:
+            row, column = row + 1, 0
+        positions.append((row, column))
+        column += width
+        full = False
+        if column >= columns:
+            row, column, full = row + 1, 0, True
+    positions.append((row, column))
+    return positions, full
+
+
+class LineEditor:
+    """Editor de una línea: estado (texto y cursor) y secuencias ANSI para dibujarlo y borrarlo."""
+
+    def __init__(self, prompt, text, columns, max_rows):
+        self.prompt, self.text = prompt, list(text)
+        self.columns, self.max_rows = columns, max_rows
+        self.cursor = len(self.text)
+        self.cursor_row = 0
+
+    def _layout(self):
+        return _line_layout(list(self.prompt) + self.text, self.columns)
+
+    def rows(self):
+        return self._layout()[0][-1][0] + 1
+
+    def apply(self, key):
+        """Aplica una tecla. Devuelve 'enter', 'cancel' o None."""
+        text = self.text
+        if key in ("ENTER", "CANCEL"):
+            return key.lower()
+        if key == "LEFT":
+            self.cursor = max(0, self.cursor - 1)
+        elif key == "RIGHT":
+            self.cursor = min(len(text), self.cursor + 1)
+        elif key == "HOME":
+            self.cursor = 0
+        elif key == "END":
+            self.cursor = len(text)
+        elif key == "BACKSPACE" and self.cursor:
+            del text[self.cursor - 1]
+            self.cursor -= 1
+        elif key == "DELETE" and self.cursor < len(text):
+            del text[self.cursor]
+        elif key == "KILL_EOL":
+            del text[self.cursor:]
+        elif key == "KILL_BOL":
+            del text[:self.cursor]
+            self.cursor = 0
+        elif key == "KILL_WORD":
+            start = self.cursor
+            while start and text[start - 1] == " ":
+                start -= 1
+            while start and text[start - 1] != " ":
+                start -= 1
+            del text[start:self.cursor]
+            self.cursor = start
+        elif len(key) == 1 and unicodedata.category(key)[0] != "C":
+            text.insert(self.cursor, key)
+            if self.rows() > self.max_rows:
+                del text[self.cursor]
+            else:
+                self.cursor += 1
+        return None
+
+    def frame(self):
+        """Secuencia que redibuja todo el bloque y deja el cursor en su sitio."""
+        positions, full = self._layout()
+        target_row, target_column = positions[len(self.prompt) + self.cursor]
+        end_row = positions[-1][0]
+        out = []
+        if self.cursor_row:
+            out.append(f"\x1b[{self.cursor_row}A")
+        out.append("\r\x1b[J" + self.prompt + "".join(self.text))
+        if full:
+            out.append(" \r")
+        if end_row > target_row:
+            out.append(f"\x1b[{end_row - target_row}A")
+        out.append(f"\x1b[{target_column + 1}G")
+        self.cursor_row = target_row
+        return "".join(out)
+
+    def erase(self):
+        """Secuencia que borra el bloque entero y deja el cursor donde empezaba."""
+        out = (f"\x1b[{self.cursor_row}A" if self.cursor_row else "") + "\r\x1b[J"
+        self.cursor_row = 0
+        return out
+
+
+_EDITOR_CONTROL_KEYS = {
+    "\r": "ENTER", "\n": "ENTER", "\x7f": "BACKSPACE", "\x08": "BACKSPACE", "\x01": "HOME", "\x05": "END",
+    "\x02": "LEFT", "\x06": "RIGHT", "\x0b": "KILL_EOL", "\x15": "KILL_BOL", "\x17": "KILL_WORD",
+    "\x04": "DELETE", "\x03": "CANCEL",
+}
+_EDITOR_FINAL_KEYS = {"C": "RIGHT", "D": "LEFT", "H": "HOME", "F": "END"}
+_EDITOR_TILDE_KEYS = {"1": "HOME", "7": "HOME", "4": "END", "8": "END", "3": "DELETE"}
+
+
+def _parse_editor_keys(buffer):
+    """Convierte bytes ya decodificados en teclas. Devuelve (teclas, resto sin completar)."""
+    tokens, index = [], 0
+    while index < len(buffer):
+        char = buffer[index]
+        if char != "\x1b":
+            tokens.append(_EDITOR_CONTROL_KEYS.get(char, char))
+            index += 1
+            continue
+        rest = buffer[index:]
+        if rest.startswith("\x1b[200~"):
+            end = rest.find("\x1b[201~")
+            if end < 0:
+                break
+            lines = rest[6:end].replace("\r", "\n").split("\n")
+            tokens.extend(" ".join(line for line in lines if line))
+            index += end + 6
+        elif rest.startswith("\x1b["):
+            stop = 2
+            while stop < len(rest) and rest[stop] in "0123456789;?":
+                stop += 1
+            if stop >= len(rest):
+                break
+            parameters, final = rest[2:stop], rest[stop]
+            key = (_EDITOR_TILDE_KEYS.get(parameters.split(";")[0]) if final == "~"
+                   else _EDITOR_FINAL_KEYS.get(final))
+            if key:
+                tokens.append(key)
+            index += stop + 1
+        elif rest.startswith("\x1bO"):
+            if len(rest) < 3:
+                break
+            key = _EDITOR_FINAL_KEYS.get(rest[2])
+            if key:
+                tokens.append(key)
+            index += 3
+        elif len(rest) == 1:
+            break
+        else:
+            index += 2
+    return tokens, buffer[index:]
+
+
+class _EditorKeys:
+    """Lectura de teclas sin eco en Linux (termios, modo cbreak, pegado entre marcadores)."""
+
+    def __init__(self, fd=None):
+        self.fd = fd
+        self.buffer = ""
+
+    def __enter__(self):
+        import codecs
+        import termios
+        import tty
+
+        if self.fd is None:
+            self.fd = sys.stdin.fileno()
+        self._termios = termios
+        self._saved = termios.tcgetattr(self.fd)
+        tty.setcbreak(self.fd)
+        self._decoder = codecs.getincrementaldecoder("utf-8")("replace")
+        self.buffer = ""
+        sys.stdout.write("\x1b[?2004h")
+        sys.stdout.flush()
+        return self
+
+    def __exit__(self, *exc_info):
+        sys.stdout.write("\x1b[?2004l")
+        sys.stdout.flush()
+        self._termios.tcsetattr(self.fd, self._termios.TCSADRAIN, self._saved)
+        self.buffer = ""
+        return False
+
+    def read(self, deadline):
+        """Espera teclas hasta el plazo (instante de time.monotonic). Una tecla Esc sola cancela."""
+        import select
+
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise InputTimeoutError("Tiempo agotado durante la edición.")
+            ready, _, _ = select.select([self.fd], [], [], 0.05 if self.buffer else min(remaining, 0.5))
+            if ready:
+                data = os.read(self.fd, 4096)
+                if not data:
+                    raise InputCancelledError("La entrada se cerró durante la edición.")
+                self.buffer += self._decoder.decode(data)
+            elif self.buffer == "\x1b":
+                self.buffer = ""
+                return ["CANCEL"]
+            tokens, self.buffer = _parse_editor_keys(self.buffer)
+            if tokens:
+                return tokens
+
+
+def _editing_available():
+    """La edición en la misma terminal solo se ofrece en Linux, con terminal real y no 'dumb'."""
+    return (
+        sys.platform.startswith("linux")
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+        and os.environ.get("TERM", "dumb") != "dumb"
+    )
+
+
+def _editing_active():
+    """Edición habilitada por la sesión interactiva y disponible en esta terminal."""
+    return bool(_EDITING["enabled"] and _editing_available())
+
+
+def _entry_help_lines():
+    """Ayuda previa al prompt oculto; vacía si la edición no está activa."""
+    if not _editing_active():
+        return []
+    return [
+        "Cómo introducir el valor:",
+        "  · Pégalo o escríbelo: no se verá en pantalla.",
+        "  · Pulsa Enter sin escribir nada para abrir el menú y usa V",
+        "    para escribirlo viendo el texto, con flechas para corregir.",
+        "  · Tras escribirlo, el menú te deja revisarlo y editarlo con V.",
+    ]
+
+
+def _make_editor_keys():
+    if not _editing_available():
+        raise EditorUnsupported("La edición en la terminal solo está disponible en Linux con una terminal real.")
+    return _EditorKeys()
+
+
+def edit_line_in_place(prompt, initial, timeout_seconds=DEFAULT_DECISION_TIMEOUT_SECONDS,
+                       *, keys=None, write=None, reserved_rows=0):
+    """Edita `initial` en una línea de la terminal y borra todo al terminar.
+
+    Devuelve el texto aceptado con Enter, o None si se cancela (Esc o Ctrl+C). Lanza EditorUnsupported, sin
+    haber mostrado nada, si no se puede, e InputTimeoutError, tras borrar el bloque, si vence el plazo.
+    """
+    columns, rows = _terminal_size()
+    editor = LineEditor(prompt, initial, columns, max(rows - 3 - reserved_rows, 1))
+    if editor.rows() > editor.max_rows:
+        raise EditorUnsupported("La ventana es demasiado baja para editar el valor.")
+    keys = keys if keys is not None else _make_editor_keys()
+    write = write or (lambda text: (sys.stdout.write(text), sys.stdout.flush()))
+    deadline = time.monotonic() + timeout_seconds
+    result = None
+    with keys:
+        write(editor.frame())
+        try:
+            while True:
+                outcome = None
+                for key in keys.read(deadline):
+                    outcome = editor.apply(key)
+                    if outcome:
+                        break
+                if outcome == "enter":
+                    result = "".join(editor.text)
+                    break
+                if outcome == "cancel":
+                    break
+                write(editor.frame())
+        except KeyboardInterrupt:
+            result = None
+        finally:
+            write(editor.erase())
+    return result
+
+
+def edit_sensitive_value_temporarily(value: str, label: str, timeout_seconds: int = DEFAULT_DECISION_TIMEOUT_SECONDS):
+    """Muestra el valor en una línea editable, con aviso, y lo oculta al terminar.
+
+    Devuelve el texto aceptado, o None si se cancela o vence el plazo. Lanza EditorUnsupported, sin mostrar
+    nada, si la terminal o la altura de la ventana no lo permiten. No borra el scrollback ni capturas.
+    """
+    block = [
+        "",
+        "⚠️  ADVERTENCIA: se mostrará información sensible en esta terminal.",
+        "   Puede quedar en scrollback, grabaciones o capturas de pantalla.",
+        "",
+        f"{label}: edítalo con las flechas; Enter acepta y Esc cancela.",
+    ]
+    prompt = "Valor> "
+    if not _editing_available():
+        raise EditorUnsupported("La edición en la terminal no está disponible.")
+    columns, rows = _terminal_size()
+    reserved = _terminal_rows(block)
+    if LineEditor(prompt, value, columns, 0).rows() > max(rows - 3 - reserved, 1):
+        raise EditorUnsupported("La ventana es demasiado baja para editar el valor.")
+    printed = _print_block(block)
+    timed_out = False
+    try:
+        edited = edit_line_in_place(prompt, value, timeout_seconds, reserved_rows=reserved)
+    except InputTimeoutError:
+        edited, timed_out = None, True
+    finally:
+        _hide_rows(printed)
+    if timed_out:
+        print("Tiempo agotado: se oculta la vista temporal.")
+    return edited
+
+
 def _review_choice(
     display: str,
     description: str,
     can_confirm: bool,
     timeout_seconds: int,
     allow_visible_review: bool,
-) -> str:
-    """Menú V/C/R/Q (sin C si la entrada no es válida). Devuelve "c" o "r"; "q" cancela."""
+    edit_text=None,
+):
+    """Menú V/C/R/Q (sin C si la entrada no es válida).
+
+    Devuelve ("c", None) o ("r", None); ("e", texto) si la persona editó el valor en la misma terminal
+    (solo con edición habilitada y disponible); "q" cancela.
+    """
+    editable = bool(allow_visible_review and edit_text is not None and _editing_active())
+    view = "Ver y editar" if editable else "Ver temporalmente"
     if can_confirm:
-        menu = "[V] Ver temporalmente  [C] Confirmar y continuar  [R] Reingresar  [Q] Cancelar"
+        menu = f"[V] {view}  [C] Confirmar y continuar  [R] Reingresar  [Q] Cancelar"
         prompt, options = "Opción [V/C/R/Q]: ", {"v", "c", "r", "q"}
     else:
-        menu = "[V] Ver temporalmente  [R] Reingresar  [Q] Cancelar"
+        menu = f"[V] {view}  [R] Reingresar  [Q] Cancelar"
         prompt, options = "Opción [V/R/Q]: ", {"v", "r", "q"}
     while True:
         print(menu)
@@ -342,11 +659,19 @@ def _review_choice(
         if choice == "q":
             raise InputCancelledError("Operación cancelada por el usuario.")
         if choice == "r" or (choice == "c" and can_confirm):
-            return choice
-        if allow_visible_review:
-            show_sensitive_value_temporarily(display, description)
-        else:
+            return choice, None
+        if not allow_visible_review:
             print("❌ La revisión visible no está habilitada para esta entrada.")
+        elif editable:
+            try:
+                edited = edit_sensitive_value_temporarily(edit_text, description, timeout_seconds)
+            except EditorUnsupported:
+                show_sensitive_value_temporarily(display, description)
+            else:
+                if edited is not None and edited != edit_text:
+                    return "e", edited
+        else:
+            show_sensitive_value_temporarily(display, description)
 
 
 def get_reviewable_secure_input(
@@ -364,27 +689,39 @@ def get_reviewable_secure_input(
     review_invalid=True, una entrada inválida también ofrece Ver, Reingresar o
     Cancelar; sin él, se vuelve a pedir directamente. Ver no vuelve a pedir el valor.
     """
+    help_lines = _entry_help_lines()
+    if help_lines:
+        print("\n".join(help_lines) + "\n")
     while True:
         raw_value = read_hidden_secret(prompt)
-        validated = None
-        error = None
-        try:
-            validated = validator(raw_value)
-        except ValueError as exc:
-            error = str(exc)
-        if error is not None:
-            print(f"❌ Entrada inválida: {error}")
-            if not review_invalid:
-                raw_value = ""
+        while True:
+            validated = None
+            error = None
+            try:
+                validated = validator(raw_value)
+            except ValueError as exc:
+                error = str(exc)
+            if error is not None:
+                if help_lines and review_invalid and raw_value.strip() == "":
+                    print("No escribiste nada. Elige V para escribir el valor viendo el texto,")
+                    print("R para volver a intentarlo a ciegas o Q para cancelar.")
+                else:
+                    print(f"❌ Entrada inválida: {error}")
+                if not review_invalid:
+                    raw_value = ""
+                    break
+            else:
+                print(f"\nEntrada recibida y validada: {description}.")
+            choice, edited = _review_choice(
+                raw_value, description, error is None, timeout_seconds, allow_visible_review, edit_text=raw_value
+            )
+            if choice == "e":
+                raw_value = edited
                 continue
-        else:
-            print(f"\nEntrada recibida y validada: {description}.")
-        choice = _review_choice(
-            raw_value, description, error is None, timeout_seconds, allow_visible_review
-        )
-        raw_value = ""
-        if choice == "c":
-            return validated
+            raw_value = ""
+            if choice == "c":
+                return validated
+            break
 
 
 def get_confirmed_secret(
@@ -2181,10 +2518,18 @@ def get_secure_passphrase(review=False):
         if not review or not passphrase:
             return passphrase
         print("\nPassphrase recibida: las dos escrituras coinciden.")
-        display = f"«{passphrase}»  ({len(passphrase)} caracteres tras la normalización NFKD)"
-        choice = _review_choice(
-            display, "passphrase BIP39", True, DEFAULT_DECISION_TIMEOUT_SECONDS, True
-        )
+        while True:
+            display = f"«{passphrase}»  ({len(passphrase)} caracteres tras la normalización NFKD)"
+            choice, edited = _review_choice(
+                display, "passphrase BIP39", True, DEFAULT_DECISION_TIMEOUT_SECONDS, True, edit_text=passphrase
+            )
+            if choice != "e":
+                break
+            passphrase = normalize_text(edited)
+            if not passphrase:
+                print("La passphrase quedó vacía: no se utilizará ninguna.")
+                return ""
+            print(f"Passphrase editada: {len(passphrase)} caracteres tras la normalización NFKD.")
         passphrase_to_return = passphrase
         passphrase = ""
         if choice == "c":
@@ -2691,6 +3036,7 @@ def resolve_input(args, interactive=False):
 
     if interactive:
         review = getattr(args, "review_entries", False) is True
+        _EDITING["enabled"] = review and getattr(args, "edit_entries", False) is True
         has_words = args.words is not None
         has_entropy_bin = bool(args.entropy_bin)
         has_entropy_hex = bool(args.entropy_hex)
@@ -4203,6 +4549,7 @@ def main():
                               "sigue compacta."))
     args = parser.parse_args()
     args.review_entries = _review_enabled(args.interactive)
+    args.edit_entries = args.review_entries and _editing_available()
 
     supplied_secret_options = set(
         getattr(args, "_sensitive_cli_options", ())
