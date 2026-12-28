@@ -33,6 +33,30 @@ marcadores `«…»` con su longitud tras la normalización NFKD, para distingui
 Después de 20 respuestas inválidas seguidas en un menú, la operación se cancela. Cada espera tiene su propio plazo de
 360 segundos.
 
+## Ver y editar (etapa 7C, solo Linux)
+
+Desde la etapa 7C (28 de diciembre de 2026), en Linux y con una terminal real, la opción `V` se muestra como «Ver y
+editar». Abre, tras un aviso, una línea con el valor que se puede corregir sin volver a escribirlo todo:
+
+- Flechas izquierda y derecha, Inicio y Fin, Retroceso y Supr; Ctrl+A y Ctrl+E (inicio y fin), Ctrl+K (borra hasta el
+  final), Ctrl+U (borra hasta el inicio) y Ctrl+W (borra una palabra).
+- Pegar texto: los saltos de línea se convierten en un espacio.
+- Enter acepta el valor editado; Esc o Ctrl+C cancelan y dejan el valor anterior. Al terminar se borra todo lo mostrado, y
+  el plazo es de 360 segundos.
+- El valor aceptado se valida de nuevo sin volver a pedirlo. Si sigue siendo inválido, el menú no ofrece `C`. En la
+  passphrase se normaliza (NFKD), se indica su longitud y, si queda vacía, no se usa ninguna.
+
+Antes del prompt oculto de las opciones 2 a 7 se imprime una ayuda breve. Si pulsas solo Enter sin escribir nada, aparece el
+menú con un aviso neutro y `V` permite escribir el valor viendo el texto, con las flechas para corregir.
+
+Si la ventana es demasiado baja, `V` vuelve a ser una vista de solo lectura, con su aviso. En Windows y macOS la edición
+no está activada: `V` sigue siendo de solo lectura hasta que alguien pruebe el lector de teclas en esos sistemas.
+
+Límites propios de la edición: cada pulsación redibuja el valor completo, de modo que una grabación de la terminal o un
+registro de tmux lo recogen repetidamente; el valor existe en la memoria de Python sin borrado garantizado; redimensionar
+la ventana durante la edición puede desordenar el dibujo; Ctrl con una flecha se trata como una flecha simple y las teclas con Alt se ignoran. El prompt oculto
+inicial sigue usando `getpass` y la contraseña de exportación no se puede ver ni editar.
+
 ## Cuándo se activa
 
 Solo con `-i` y con la entrada y la salida estándar en una terminal real. Sin eso, el programa conserva la lectura oculta
@@ -46,6 +70,8 @@ la ventana.
   solapadas.
 - Ver un valor lo expone en pantalla; hazlo solo en una sesión local de confianza y con material ficticio en las pruebas.
 - La contraseña de exportación se lee con `getpass` y no tiene plazo.
-- La sesión completa en una ventana temporal con entrada visible está prevista para una etapa posterior.
+- La sesión completa en una ventana temporal con entrada visible se descartó en la etapa 7C; la edición se hace en la
+  misma terminal y solo en Linux.
 
-Ensayos: [test/RESULTADOS_MANUALES_2026-12-27_7B.md](../test/RESULTADOS_MANUALES_2026-12-27_7B.md).
+Ensayos: [test/RESULTADOS_MANUALES_2026-12-27_7B.md](../test/RESULTADOS_MANUALES_2026-12-27_7B.md) y
+[test/RESULTADOS_MANUALES_2026-12-28_7C.md](../test/RESULTADOS_MANUALES_2026-12-28_7C.md).

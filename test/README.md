@@ -142,6 +142,10 @@ reales de pantalla con ancho Unicode, borrado de la vista temporal con un emulad
 entrada, activación solo en una terminal real y tope de respuestas inválidas: 36 etapas. El núcleo cambia (hash nuevo). La
 prueba 44 de `test/test_passphrase_generada.py` espera ahora 8 filas borradas (antes 4) y fija el tamaño de la terminal.
 Los ensayos manuales se registran en [RESULTADOS_MANUALES_2026-12-27_7B.md](RESULTADOS_MANUALES_2026-12-27_7B.md).
+Desde el 28 de diciembre de 2026 (etapa 7C) se añade la etapa 37 (`test/test_edicion_en_terminal.py`, 45 métodos): editor de línea
+propio con un emulador de terminal para el dibujo y el borrado, lector de teclas real sobre un seudoterminal, ayuda previa
+al prompt, Enter vacío y activación solo en Linux: 37 etapas. El núcleo cambia (hash nuevo); las suites existentes no cambian.
+Los ensayos manuales se registran en [RESULTADOS_MANUALES_2026-12-28_7C.md](RESULTADOS_MANUALES_2026-12-28_7C.md).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 Los ensayos manuales de la etapa 6C (26 de diciembre de 2026) se registran en

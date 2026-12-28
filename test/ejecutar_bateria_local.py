@@ -21,7 +21,7 @@ import unittest
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "bip39_seed_report.py"
-EXPECTED_SHA256 = "bd061aa9b46a274d09c860c2c2c45e3f5bf1008d536bbfba9171ca6254037912"
+EXPECTED_SHA256 = "67af96742bbe0d0f23796411a068aa0c3f834326e6ae4df48f5154fa92a5d278"
 
 STAGES = [
     ("01_vectores", "bip39_seed_report.py", ["--run-tests", "--vectors-file", "test/vectors.json"]),
@@ -55,6 +55,7 @@ STAGES.append(("33_perfil_pagos_silenciosos", "test/test_perfil_pagos_silencioso
 STAGES.append(("34_pregunta_pagos_silenciosos", "test/test_pregunta_pagos_silenciosos.py", []))
 STAGES.append(("35_huellas_y_scan", "test/test_huellas_y_scan.py", []))
 STAGES.append(("36_entrada_revisable", "test/test_entrada_revisable.py", []))
+STAGES.append(("37_edicion_en_terminal", "test/test_edicion_en_terminal.py", []))
 
 PROTECTED_FILES = (
     "bip39_seed_report.py",
