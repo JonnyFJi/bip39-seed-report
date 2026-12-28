@@ -58,6 +58,7 @@ STAGES.append(("36_entrada_revisable", "test/test_entrada_revisable.py", []))
 STAGES.append(("37_edicion_en_terminal", "test/test_edicion_en_terminal.py", []))
 STAGES.append(("38_bip85", "test/test_bip85.py", []))
 STAGES.append(("39_bip85_interfaz", "test/test_bip85_interfaz.py", []))
+STAGES.append(("40_bip85_inspector", "test/test_bip85_inspector.py", []))
 
 PROTECTED_FILES = (
     "bip39_seed_report.py",
