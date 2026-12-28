@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Documentación: ejecución de la batería en Windows Server 2025 — 28 de diciembre de 2026
+
+Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
+SHA-256 `67af96742bbe0d0f23796411a068aa0c3f834326e6ae4df48f5154fa92a5d278`. No constituye una release formal ni una
+auditoría independiente, y no cambia el alcance activo (Linux).
+
+- Registro nuevo `test/RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md` con la ejecución de la batería con la revisión
+  `62c55218ac78193878c36aadc55cf278905a0b6b` (etapa 7C, conservada en el pre-release `baseline-62c5521-2026-12-28`) en
+  Windows Server 2025 Standard Evaluation 10.0.26100, x64, máquina virtual, con CPython 3.10.11. Siete fases, 36 suites,
+  y ninguna prueba ni archivo del proyecto modificado (54 archivos `.py` sin cambios).
+- Resultado: 435 métodos pasan, 47 fallan de forma estable, 12 métodos omitidos fallan al forzarlos y 3 pasan. Los 47
+  corresponden a dos limitaciones del código en Windows ya conocidas (validación de rutas de la batería y modo `0o600`)
+  y a suposiciones de POSIX en pruebas y configuración. La batería integrada se detiene tras 7 etapas.
+- La edición en la misma terminal (7C) no está activada en Windows y sus comprobaciones pasan; no se ejercitó una
+  consola real.
+- `ANALISIS_COMPATIBILIDAD_SO.md`, `docs/INSTALACION_WINDOWS.md`, `README.md` y `test/README.md`: sección, fila y
+  enlaces nuevos.
+- Sin evidencia: los ensayos manuales, el lector con plazo de Windows en una consola real, Java, Node y la generación
+  redundante. Pendiente, sin fecha: un diagnóstico con Java y Node reales o con ejecutables ficticios aptos para Windows.
+
 ### Etapa 7C: edición del valor en la misma terminal (V = «Ver y editar») — 28 de diciembre de 2026
 
 Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
