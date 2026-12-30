@@ -27,7 +27,7 @@ KNOWN_REPORT_KEYS = frozenset({
     "indicadores_mnemonic", "entropy_generation", "passphrase_generation", "passphrase_audit",
     "bip32_seed_hex", "bip32_root_key", "bip32_master_key", "bip32_chain_code",
     "bip32_extended_keys", "extended_key_input", "extended_key_info", "extended_key_mode",
-    "extended_key_notes", "extended_public_key", "fingerprints",
+    "extended_key_notes", "extended_public_key", "fingerprints", "bip85",
 })
 
 
@@ -143,6 +143,115 @@ def verify_optional_profiles(data):
         )
 
 
+BIP85_CHILD_MODES = {"bip39": "mnemonic", "hd-seed-wif": "bip32_seed_hex", "xprv": "extended_key"}
+BIP85_PARENT_MESSAGE = (
+    "El hijo BIP-85 del reporte no coincide con el derivado del padre indicado: la mnemonic o la passphrase del padre no son las "
+    "usadas, o el reporte pudo alterarse. El archivo se autenticó correctamente; esto no indica una contraseña de exportación incorrecta."
+)
+
+
+def verify_bip85_block(data):
+    # Coherencia del bloque BIP-85 con el hijo del reporte; el padre no está en el reporte, así que no se re-deriva aquí.
+    import bip39_seed_report as backend
+    if "bip85" not in data:
+        return
+    block = data["bip85"]
+    if type(block) is not dict or block.get("application") not in BIP85_CHILD_MODES:
+        raise ValueError
+    application = block["application"]
+    keys = {"version", "application", "index", "path", "network", "parameters", "parent"}
+    if application == "hd-seed-wif":
+        keys = keys | {"output"}
+    index, parameters = block["index"], block["parameters"]
+    if (set(block) != keys or type(block["version"]) is not int or block["version"] != 1
+            or type(index) is not int or not 0 <= index < backend.BIP85_INDEX_LIMIT
+            or block["network"] != data["network"] or data["input_mode"] != BIP85_CHILD_MODES[application]):
+        raise ValueError
+    if application == "bip39":
+        if (type(parameters) is not dict or set(parameters) != {"language", "words"} or parameters["language"] != "english"
+                or type(parameters["words"]) is not int or parameters["words"] not in backend.BIP85_MNEMONIC_ENTROPY_BYTES):
+            raise ValueError
+        words = parameters["words"]
+        path = backend.bip85_path(backend.BIP85_APPLICATION_MNEMONIC, (0, words), index)
+        if len(data["mnemonic"].split()) != words or data["passphrase_used"] is not False:
+            raise ValueError
+    elif application == "hd-seed-wif":
+        if parameters != {"entropy_bytes": 32}:
+            raise ValueError
+        path = backend.bip85_path(backend.BIP85_APPLICATION_WIF, (), index)
+        output = block["output"]
+        seed = backend.parse_bip32_seed_hex(data["bip32_seed_hex"])
+        if (type(output) is not dict or set(output) != {"hd_seed_wif"} or len(seed) != 32
+                or output["hd_seed_wif"] != backend.bitcoin_core_hdseed_wif(seed, data["network"])):
+            raise ValueError
+    else:
+        if parameters != {}:
+            raise ValueError
+        path = backend.bip85_path(backend.BIP85_APPLICATION_XPRV, (), index)
+        body = backend._base58check_decode(data["extended_key_input"])
+        if (data["extended_key_mode"] != "master" or data["extended_key_info"]["depth"] != 0 or len(body) != 78
+                or body[:4] != backend.BIP85_XPRV_VERSIONS[data["network"]] or body[4:13] != bytes(9) or body[45] != 0):
+            raise ValueError
+    parent = block["parent"]
+    fingerprint = parent["fingerprint"] if type(parent) is dict else None
+    if (block["path"] != path or type(parent) is not dict or set(parent) != {"fingerprint", "input", "passphrase_used"}
+            or type(fingerprint) is not str or len(fingerprint) != 8 or any(ch not in "0123456789abcdef" for ch in fingerprint)
+            or parent["input"] != "mnemonic" or type(parent["passphrase_used"]) is not bool):
+        raise ValueError
+    notes = data["report_notices"]["input"]
+    if any(note not in notes for note in backend.BIP85_REPORT_NOTES):
+        raise ValueError
+
+
+def verify_bip85_parent(data, parent_mnemonic, parent_passphrase):
+    # Vuelve a derivar el hijo desde el padre que aporta el usuario; no es una implementación independiente.
+    import bip39_seed_report as backend
+    block = data["bip85"]
+    try:
+        mnemonic = backend.validate_mnemonic_text(parent_mnemonic)
+    except ValueError:
+        raise InspectionError("La mnemonic padre no es una mnemonic BIP39 válida; no se comprobó el hijo.") from None
+    network = data["network"]
+    root = backend.bip32_root_node(backend.mnemonic_seed(mnemonic, parent_passphrase), network)
+    parent = block["parent"]
+    if (backend.key_fingerprint(root.PublicKey().RawCompressed().ToBytes()) != parent["fingerprint"]
+            or bool(parent_passphrase) != parent["passphrase_used"]):
+        raise InspectionError(BIP85_PARENT_MESSAGE)
+    application, index = block["application"], block["index"]
+    if application == "bip39":
+        matches = backend.bip85_mnemonic(root, block["parameters"]["words"], index)["mnemonic"] == data["mnemonic"]
+    elif application == "hd-seed-wif":
+        child = backend.bip85_hd_seed_wif(root, network, index)
+        matches = child["entropy_hex"] == data["bip32_seed_hex"] and child["wif"] == block["output"]["hd_seed_wif"]
+    else:
+        matches = backend.bip85_xprv(root, network, index)["xprv"] == data["extended_key_input"]
+    if not matches:
+        raise InspectionError(BIP85_PARENT_MESSAGE)
+
+
+def offer_bip85_parent_check(data, options):
+    # Solo en el menú interactivo: ofrece volver a derivar el hijo desde la mnemonic padre (entrada oculta).
+    if not getattr(options, "ask_bip85_parent", False):
+        return " El padre no se comprobó: el reporte no lo contiene."
+    try:
+        answer = report.timed_input(
+            "¿Re-derivar el hijo BIP-85 desde su mnemonic padre? [s/N]: ",
+            timeout_seconds=report.DEFAULT_DECISION_TIMEOUT_SECONDS,
+        )
+    except report.InputTimeoutError:
+        print("Tiempo de confirmación agotado. No se comprobó el padre.")
+        return " El padre no se comprobó."
+    if answer.strip().lower() not in ("s", "si", "sí"):
+        return " El padre no se comprobó."
+    parent = report.read_hidden_secret("Mnemonic padre: ")
+    passphrase = report.read_hidden_secret("Passphrase del padre (Enter si no usó ninguna): ")
+    try:
+        verify_bip85_parent(data, parent, passphrase)
+    finally:
+        parent = passphrase = None
+    return " Hijo BIP-85 re-derivado desde el padre indicado y comparado."
+
+
 FINGERPRINT_MESSAGE = (
     "Las huellas del reporte no coinciden con la derivación actual: el reporte pudo alterarse o "
     "haberse generado con una versión anterior del programa. "
@@ -244,6 +353,7 @@ def _verify_plain_checked(plain, options):
         if options.input_mode is not None and data["input_mode"] != options.input_mode:
             raise InspectionError("El modo de entrada no coincide con el esperado.")
 
+        verify_bip85_block(data)
         if data["input_mode"] == "extended_key":
             return verify_extended_key_report(data, options)
 
@@ -357,6 +467,9 @@ def verify_plain(plain, options):
             scope += " Huellas re-derivadas y comparadas."
         elif data.get("input_mode") != "extended_key":
             scope += " El reporte no incluye huellas (anterior a la etapa 7A)."
+        if data.get("bip85"):
+            scope += " Bloque BIP-85 comprobado por coherencia."
+            scope += offer_bip85_parent_check(data, options)
         extra = sorted(str(key).encode("unicode_escape").decode("ascii")[:60]
                        for key in set(data) - KNOWN_REPORT_KEYS)
         if extra:
@@ -661,6 +774,7 @@ def launch_external_editor(path, options):
 
 
 def menu(path, options):
+    options.ask_bip85_parent = True
     timeout = report.DEFAULT_DECISION_TIMEOUT_SECONDS
 
     while True:

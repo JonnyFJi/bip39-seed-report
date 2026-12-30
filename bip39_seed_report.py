@@ -1748,6 +1748,283 @@ def derive_silent_payment_keys(seed, network, account=0):
     return derive_silent_payment_keys_from_root(bip32_root_node(seed, network), network, account)
 
 
+BIP85_PURPOSE = 83696968
+BIP85_INDEX_LIMIT = 2 ** 31
+BIP85_HMAC_KEY = b"bip-entropy-from-k"
+BIP85_APPLICATION_WIF = 2
+BIP85_APPLICATION_MNEMONIC = 39
+BIP85_APPLICATION_XPRV = 32
+BIP85_MNEMONIC_ENTROPY_BYTES = {12: 16, 18: 24, 24: 32}
+BIP85_XPRV_VERSIONS = {"mainnet": bytes.fromhex("0488ade4"), "testnet": bytes.fromhex("04358394")}
+
+
+def bip85_path(application, parameters, index):
+    """Ruta endurecida de BIP-85: m/83696968'/aplicacion'/parametros'/indice'."""
+    numbers = (application, *parameters, index)
+    for number in numbers:
+        if type(number) is not int or not 0 <= number < BIP85_INDEX_LIMIT:
+            raise ValueError("Cada nivel de la ruta BIP-85 debe ser un entero entre 0 y 2147483647.")
+    return f"m/{BIP85_PURPOSE}'/" + "/".join(f"{number}'" for number in numbers)
+
+
+def bip85_entropy(root, path):
+    """Clave derivada (32 bytes) y entropia de 64 bytes de una ruta BIP-85 desde un nodo raiz BIP32."""
+    if not hasattr(root, "DerivePath"):
+        raise ValueError("Se esperaba un nodo raiz BIP32.")
+    key = root.DerivePath(path).PrivateKey().Raw().ToBytes()
+    return key, hmac.new(BIP85_HMAC_KEY, key, hashlib.sha512).digest()
+
+
+def _bip85_secret(candidate):
+    """32 bytes validos como exponente secreto de secp256k1; si no, el indice no sirve."""
+    if not 0 < int.from_bytes(candidate, "big") < SECP256K1_ORDER:
+        raise ValueError("BIP-85 produjo una clave invalida para este indice; usa otro indice.")
+    return candidate
+
+
+def bip85_mnemonic(root, words, index=0):
+    """Mnemonic BIP39 inglesa hija (aplicacion 39'; 12, 18 o 24 palabras) de una raiz BIP32."""
+    if type(words) is not int or words not in BIP85_MNEMONIC_ENTROPY_BYTES:
+        raise ValueError("BIP-85 admite 12, 18 o 24 palabras.")
+    path = bip85_path(BIP85_APPLICATION_MNEMONIC, (0, words), index)
+    _, entropy = bip85_entropy(root, path)
+    child = entropy[:BIP85_MNEMONIC_ENTROPY_BYTES[words]]
+    return {
+        "application": "bip39", "path": path, "index": index, "language": "english", "words": words,
+        "entropy_hex": child.hex(), "mnemonic": entropy_to_mnemonic(child),
+    }
+
+
+def bip85_hd_seed_wif(root, network, index=0):
+    """WIF comprimido hijo (aplicacion 2'): los 256 bits mas significativos como exponente secreto."""
+    parameters = bip32_network_parameters(network)
+    path = bip85_path(BIP85_APPLICATION_WIF, (), index)
+    _, entropy = bip85_entropy(root, path)
+    secret = _bip85_secret(entropy[:32])
+    return {
+        "application": "hd-seed-wif", "path": path, "index": index, "network": network,
+        "entropy_hex": secret.hex(), "wif": WifEncoder.Encode(secret, net_ver=parameters["wif"]),
+    }
+
+
+def bip85_xprv(root, network, index=0):
+    """xprv (tprv en testnet) hija (aplicacion 32'): codigo de cadena en los primeros 32 bytes y clave en los siguientes."""
+    if network not in BIP85_XPRV_VERSIONS:
+        raise ValueError("La red debe ser mainnet o testnet.")
+    path = bip85_path(BIP85_APPLICATION_XPRV, (), index)
+    _, entropy = bip85_entropy(root, path)
+    chain_code, secret = entropy[:32], _bip85_secret(entropy[32:64])
+    payload = BIP85_XPRV_VERSIONS[network] + bytes(9) + chain_code + b"\x00" + secret
+    return {
+        "application": "xprv", "path": path, "index": index, "network": network,
+        "chain_code_hex": chain_code.hex(), "private_key_hex": secret.hex(),
+        "xprv": _base58check_encode(payload),
+    }
+
+
+BIP85_MODE = "bip85"
+BIP85_CLI_APPLICATIONS = ("bip39", "hd-seed-wif", "xprv")
+BIP85_APPLICATION_LABELS = {
+    "bip39": "mnemonic BIP39 hija",
+    "hd-seed-wif": "seed HD hija en WIF",
+    "xprv": "clave extendida privada hija",
+}
+BIP85_REPORT_NOTES = (
+    "Clave hija BIP-85: se derivó de una mnemonic padre que no se guarda en el reporte. El hijo no sustituye un respaldo del padre.",
+    "Para regenerar el hijo hacen falta la mnemonic padre, su passphrase (si se usó), la aplicación, sus parámetros y el índice; el reporte registra todo salvo el padre.",
+    "Repetir aplicación e índice regenera el mismo secreto; comprometer al padre compromete a todos sus hijos.",
+)
+
+
+def _bip85_index_text(text):
+    text = text.strip() if isinstance(text, str) else ""
+    if not text or len(text) > 10 or not text.isascii() or not text.isdigit() or int(text) >= BIP85_INDEX_LIMIT:
+        return None
+    return int(text)
+
+
+def parse_bip85_index(text):
+    value = _bip85_index_text(text)
+    if value is None:
+        raise argparse.ArgumentTypeError("El índice BIP-85 debe ser un entero entre 0 y 2147483647.")
+    return value
+
+
+def validate_bip85_arguments(args):
+    """Coherencia de --bip85, --bip85-words y --bip85-index con el resto de las opciones."""
+    application = getattr(args, "bip85", None)
+    words, index = getattr(args, "bip85_words", None), getattr(args, "bip85_index", None)
+    if application is None:
+        if words is not None or index is not None:
+            raise ValueError("--bip85-words y --bip85-index requieren --bip85.")
+        return
+    if application not in BIP85_CLI_APPLICATIONS:
+        raise ValueError("Aplicación BIP-85 no admitida.")
+    if words is not None and application != "bip39":
+        raise ValueError("--bip85-words solo aplica a --bip85 bip39.")
+    others = [
+        label for label, present in (
+            ("-w/--words", getattr(args, "words", None) is not None),
+            ("--entropy-bin", bool(getattr(args, "entropy_bin", ""))),
+            ("--entropy-hex", bool(getattr(args, "entropy_hex", ""))),
+            ("--mnemonic-incomplete", bool(getattr(args, "mnemonic_incomplete", ""))),
+        ) if present
+    ]
+    if others:
+        raise ValueError("--bip85 deriva de una mnemonic existente y no se combina con " + ", ".join(others) + ".")
+    if getattr(args, "audit_passphrase", False):
+        raise ValueError("--bip85 no admite --audit-passphrase.")
+
+
+def _bip85_menu_parameters():
+    print("\n" + "-" * 60)
+    print("CLAVE HIJA BIP-85")
+    print("-" * 60)
+    print("Deriva una clave hija de una mnemonic existente (el padre). El padre no se guarda en el reporte;")
+    print("Para regenerar el hijo hacen falta el padre, la aplicación, sus parámetros y el índice.")
+    print("  [1] Mnemonic BIP39 hija (12, 18 o 24 palabras)")
+    print("  [2] Seed HD en WIF (para sethdseed de Bitcoin Core)")
+    print("  [3] Clave extendida privada hija (xprv, o tprv en testnet)")
+    application, words = None, None
+    while application is None:
+        choice = timed_input("Aplicación [1-3]: ").strip()
+        if choice in ("1", "2", "3"):
+            application = BIP85_CLI_APPLICATIONS[int(choice) - 1]
+        else:
+            print("❌ Opción inválida. Ingresa un número entre 1 y 3.")
+    if application == "bip39":
+        print("\nPalabras de la mnemonic hija:")
+        print("  [1] 12 palabras")
+        print("  [2] 18 palabras")
+        print("  [3] 24 palabras")
+        while words is None:
+            choice = timed_input("Opción [1-3]: ").strip()
+            if choice in ("1", "2", "3"):
+                words = (12, 18, 24)[int(choice) - 1]
+            else:
+                print("❌ Opción inválida. Ingresa un número entre 1 y 3.")
+    index = None
+    while index is None:
+        answer = timed_input("Índice BIP-85 [0-2147483647, Enter = 0]: ").strip()
+        index = 0 if answer == "" else _bip85_index_text(answer)
+        if index is None:
+            print("❌ Índice inválido. Ingresa un entero entre 0 y 2147483647.")
+    return application, words, index
+
+
+def collect_bip85_selection(args, review):
+    """Aplicación, parámetros, índice y mnemonic padre; la passphrase del padre se pide después de la red."""
+    application = getattr(args, "bip85", None)
+    if application is None:
+        application, words, index = _bip85_menu_parameters()
+    else:
+        words = getattr(args, "bip85_words", None)
+        words = (12 if words is None else words) if application == "bip39" else None
+        index = getattr(args, "bip85_index", None)
+        index = 0 if index is None else index
+    if getattr(args, "mnemonic", ""):
+        parent = args.mnemonic
+    elif getattr(args, "interactive", False) or review:
+        parent = get_reviewable_mnemonic() if review else get_secure_mnemonic()
+    else:
+        raise ValueError(
+            "--bip85 requiere la mnemonic del padre: usa -i o, solo para pruebas con datos ficticios, "
+            "--mnemonic con --allow-insecure-cli-secrets."
+        )
+    return {
+        "application": application, "words": words, "index": index,
+        "parent_mnemonic": validate_mnemonic_text(parent), "parent_passphrase": "",
+    }
+
+
+def _bip85_parent_passphrase(args, review):
+    if args.passphrase:
+        return args.passphrase
+    print("\nPassphrase de la mnemonic PADRE (opcional). El hijo se genera sin passphrase propia.")
+    return get_secure_passphrase(review=True) if review else get_secure_passphrase()
+
+
+def build_bip85_context(args, selection):
+    """Contexto de reporte de una clave hija BIP-85. El padre (mnemonic y passphrase) no se guarda."""
+    network = args.network
+    application, index = selection["application"], selection["index"]
+    seed = mnemonic_seed(selection["parent_mnemonic"], selection["parent_passphrase"])
+    root = bip32_root_node(seed, network)
+    parent = {
+        "fingerprint": key_fingerprint(root.PublicKey().RawCompressed().ToBytes()),
+        "input": "mnemonic",
+        "passphrase_used": bool(selection["parent_passphrase"]),
+    }
+    profiles = _requested_profiles(args)
+    output = None
+    if application == "bip39":
+        child = bip85_mnemonic(root, selection["words"], index)
+        child_args = argparse.Namespace(**vars(args))
+        child_args.words, child_args.entropy_bin, child_args.entropy_hex = None, "", ""
+        child_args.mnemonic, child_args.mnemonic_incomplete, child_args.passphrase = child["mnemonic"], "", ""
+        child_args.bip85, child_args.audit_passphrase = None, False
+        child_args._entropy_generation_metadata = None
+        child_args._passphrase_generation = None
+        data = build_context(child_args, interactive=False)
+        parameters = {"language": child["language"], "words": child["words"]}
+    elif application == "hd-seed-wif":
+        child = bip85_hd_seed_wif(root, network, index)
+        data = build_bip32_direct_context(bytes.fromhex(child["entropy_hex"]), network, profiles)
+        parameters = {"entropy_bytes": 32}
+        output = {"hd_seed_wif": child["wif"]}
+    elif application == "xprv":
+        child = bip85_xprv(root, network, index)
+        data = build_extended_key_context(child["xprv"], network, profiles)
+        parameters = {}
+    else:
+        raise ValueError("Aplicación BIP-85 no admitida.")
+    block = {
+        "version": 1, "application": application, "index": index, "path": child["path"],
+        "network": network, "parameters": parameters, "parent": parent,
+    }
+    if output is not None:
+        block["output"] = output
+    data = _insert_after_key(data, "fingerprints" if "fingerprints" in data else "input_mode", "bip85", block)
+    data["report_notices"] = build_report_notices(data)
+    return data
+
+
+def bip85_summary_lines(data):
+    block = data.get("bip85")
+    if not block:
+        return []
+    return [
+        "",
+        "[BIP-85 · clave hija]",
+        f"  Aplicación:       {BIP85_APPLICATION_LABELS.get(block['application'], block['application'])}",
+        f"  Ruta:             {block['path']}",
+        f"  Índice:           {block['index']}",
+        f"  Huella del padre: {block['parent']['fingerprint']}",
+        "  El padre no se guarda; el valor hijo queda oculto y se consulta en el reporte cifrado.",
+    ]
+
+
+def bip85_report_lines(data, hide_sensitive):
+    block = data.get("bip85")
+    if not block:
+        return []
+    lines = [
+        "----------------------------------------",
+        "CLAVE HIJA BIP-85",
+        "----------------------------------------",
+        f"Application      : {block['application']}",
+        f"Path             : {block['path']}",
+        f"Index            : {block['index']}",
+        f"Parameters       : {json.dumps(block['parameters'], sort_keys=True)}",
+        f"Parent fingerprint: {block['parent']['fingerprint']}",
+        f"Parent passphrase: {'used' if block['parent']['passphrase_used'] else 'not used'}",
+        "El padre (mnemonic y passphrase) no se guarda en el reporte.",
+    ]
+    if "output" in block:
+        lines.append("HD seed WIF      : " + ("oculta" if hide_sensitive else block["output"]["hd_seed_wif"]))
+    return lines
+
+
 def derive_silent_payment_keys_from_root(root, network, account=0):
     """Claves de escaneo y gasto de BIP-352 (rutas endurecidas) y su direccion sin etiqueta."""
     if not hasattr(root, "DerivePath"):
@@ -3044,8 +3321,11 @@ def resolve_input(args, interactive=False):
         has_mnemonic_incomplete = bool(args.mnemonic_incomplete)
 
         input_count = sum([has_words, has_entropy_bin, has_entropy_hex, has_mnemonic, has_mnemonic_incomplete])
+        bip85_selection = None
+        if getattr(args, "bip85", None) is not None:
+            bip85_selection = collect_bip85_selection(args, review)
 
-        if input_count == 0:
+        if input_count == 0 and bip85_selection is None:
             print("\n" + "-" * 60)
             print("ENTRADA")
             print("-" * 60)
@@ -3056,10 +3336,11 @@ def resolve_input(args, interactive=False):
             print("  [5] Completar última palabra: 11 → 12 o 23 → 24")
             print("  [6] Importar seed BIP32 hexadecimal (sin mnemonic)")
             print("  [7] Importar clave extendida (xprv, xpub y variantes SLIP-132)")
+            print("  [8] Derivar una clave hija BIP-85 de una mnemonic existente")
             print()
 
             while True:
-                choice = timed_input("Opción [1-7]: ").strip()
+                choice = timed_input("Opción [1-8]: ").strip()
                 if choice == '1':
                     print("\nLongitud:")
                     print("  [1] 12 palabras")
@@ -3127,8 +3408,11 @@ def resolve_input(args, interactive=False):
                     if args.network is None:
                         args.network = detected["network"]
                     break
+                elif choice == "8":
+                    bip85_selection = collect_bip85_selection(args, review)
+                    break
                 else:
-                    print("❌ Opción inválida. Ingresa un número entre 1 y 7.")
+                    print("❌ Opción inválida. Ingresa un número entre 1 y 8.")
 
         if args.network is None:
             print("\nRed:")
@@ -3148,7 +3432,11 @@ def resolve_input(args, interactive=False):
                     print("Opción inválida. Ingresa 1 o 2.")
 
         # La CLI siempre define la bandera (False por omisión); un Namespace sin ella no activa la pregunta.
-        if direct_key is None and getattr(args, "silent_payments", None) is False:
+        if (
+            direct_key is None
+            and getattr(args, "silent_payments", None) is False
+            and not (bip85_selection is not None and bip85_selection["application"] == "xprv")
+        ):
             args.silent_payments = ask_silent_payments_profile()
 
         if direct_seed is not None:
@@ -3156,6 +3444,10 @@ def resolve_input(args, interactive=False):
 
         if direct_key is not None:
             return direct_key, None, None, EXTENDED_KEY_MODE
+
+        if bip85_selection is not None:
+            bip85_selection["parent_passphrase"] = _bip85_parent_passphrase(args, review)
+            return bip85_selection, None, None, BIP85_MODE
 
         if not args.passphrase:
             if review:
@@ -3166,6 +3458,11 @@ def resolve_input(args, interactive=False):
     if args.network is None:
         args.network = "mainnet"
 
+
+    if getattr(args, "bip85", None) is not None:
+        selection = collect_bip85_selection(args, False)
+        selection["parent_passphrase"] = args.passphrase
+        return selection, None, None, BIP85_MODE
 
     if sum(1 for x in [args.words, args.entropy_bin, args.entropy_hex, args.mnemonic, args.mnemonic_incomplete] if x) != 1:
         raise ValueError("Debes proporcionar exactamente una entrada entre -w/--words, --entropy-bin, --entropy-hex, --mnemonic o --mnemonic-incomplete.")
@@ -3762,6 +4059,8 @@ def build_context(args, interactive=False):
         return build_bip32_direct_context(entropy, args.network, _requested_profiles(args))
     if input_mode == EXTENDED_KEY_MODE:
         return build_extended_key_context(entropy, args.network, _requested_profiles(args))
+    if input_mode == BIP85_MODE:
+        return build_bip85_context(args, entropy)
     seed = mnemonic_seed(mnemonic, args.passphrase)
 
     bip32_master, bip32_chain_code = bip32_master_key(seed)
@@ -3872,6 +4171,8 @@ def build_report_notices(data):
             "La passphrase fue generada por el script con os.urandom y no se almacena en el reporte; sin ella no se puede reconstruir la seed.",
             "La estimación de entropía de la passphrase supone palabras BIP39 uniformes; elegir entre candidatos o pedir otros lotes puede reducirla, y el reporte registra el mínimo estimado.",
         ])
+    if data.get("bip85"):
+        input_notices.extend(BIP85_REPORT_NOTES)
     return {
         "version": 1,
         "general": [
@@ -3918,6 +4219,7 @@ def format_terminal_summary(data):
                     lines.append(f"  Extendida: {item[key]}")
             lines.append(f"  Dirección: {item['addresses'][0]['address']}")
         lines.extend(optional_profile_summary_lines(data))
+        lines.extend(bip85_summary_lines(data))
         return "\n".join(lines)
     if data["input_mode"] == EXTENDED_KEY_MODE:
         info = data["extended_key_info"]
@@ -3953,6 +4255,7 @@ def format_terminal_summary(data):
                     lines.append(f"  Extendida: {item[key]}")
             lines.append(f"  Dirección: {item['addresses'][0]['address']}")
         lines.extend(optional_profile_summary_lines(data))
+        lines.extend(bip85_summary_lines(data))
         return "\n".join(lines)
     valid = bool(data["mnemonic_valid"] and data["checksum_valid"])
     valid = valid and data.get("indicadores_mnemonic", {}).get("valid", True)
@@ -3985,6 +4288,7 @@ def format_terminal_summary(data):
                 lines.append(f"  Extendida: {item[key]}")
         lines.append(f"  Dirección: {item['addresses'][0]['address']}")
     lines.extend(optional_profile_summary_lines(data))
+    lines.extend(bip85_summary_lines(data))
     return "\n".join(lines)
 
 
@@ -4052,6 +4356,7 @@ def format_report(data, terminal_mode=True, hide_sensitive=True, show_all=False)
         f"Network         : {data['network']}",
     ]
     lines.extend(fingerprint_report_lines(data))
+    lines.extend(bip85_report_lines(data, hide_sensitive))
 
     if data["input_mode"] == BIP32_DIRECT_MODE:
         lines.extend([
@@ -4543,11 +4848,39 @@ def main():
             "En el modo interactivo se pregunta si no se indica."
         ),
     )
+    parser.add_argument(
+        "--bip85",
+        choices=BIP85_CLI_APPLICATIONS,
+        default=None,
+        help=(
+            "Deriva una clave hija BIP-85 de una mnemonic existente (el padre, que no se guarda): mnemonic BIP39, "
+            "seed HD en WIF o xprv. El padre se pide sin eco en el modo interactivo; para pruebas con datos ficticios, "
+            "--mnemonic con --allow-insecure-cli-secrets. La passphrase del padre es opcional."
+        ),
+    )
+    parser.add_argument(
+        "--bip85-words",
+        type=int,
+        choices=sorted(BIP85_MNEMONIC_ENTROPY_BYTES),
+        default=None,
+        help="Palabras de la mnemonic hija (12, 18 o 24; predeterminado 12). Solo con --bip85 bip39.",
+    )
+    parser.add_argument(
+        "--bip85-index",
+        type=parse_bip85_index,
+        default=None,
+        metavar="INDICE",
+        help="Índice BIP-85 de 0 a 2147483647 (predeterminado 0). Requiere --bip85.",
+    )
     parser.add_argument("--show-all", action="store_true",
                         help=("Revela secretos y detalles de la vista de terminal del recorrido BIP39; mantiene la primera "
                               "dirección por familia. Con seed BIP32 directa o clave extendida la vista "
                               "sigue compacta."))
     args = parser.parse_args()
+    try:
+        validate_bip85_arguments(args)
+    except ValueError as exc:
+        parser.error(str(exc))
     args.review_entries = _review_enabled(args.interactive)
     args.edit_entries = args.review_entries and _editing_available()
 

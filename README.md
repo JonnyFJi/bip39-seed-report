@@ -164,6 +164,9 @@ de privacidad.
   [Entrada revisable](docs/ENTRADA_REVISABLE.md).
 - Edición del valor en la misma terminal (`V` = «Ver y editar», solo Linux): véase
   [Entrada revisable](docs/ENTRADA_REVISABLE.md).
+- Claves hijas BIP-85 (opción `[8]` del menú o `--bip85`): mnemonic BIP39 de 12, 18 o 24 palabras, seed HD en WIF o
+  xprv, derivadas de una mnemonic existente que no se guarda; el inspector valida el bloque y puede re-derivar el hijo.
+  Véase [BIP-85](docs/BIP85.md).
 - Confirmación doble de passphrase BIP39 y cancelación controlada.
 - Bloqueo predeterminado de secretos por argumentos CLI.
 - Comprobación local de la wordlist embebida y de la lista efectiva
@@ -580,11 +583,17 @@ Desde el 17 de diciembre de 2026 planifica 30: se añade `30_integridad_auxiliar
 `34_pregunta_pagos_silenciosos` (`test/test_pregunta_pagos_silenciosos.py`). Desde la etapa 7A planifica 35: se añade
 `35_huellas_y_scan` (`test/test_huellas_y_scan.py`). Desde la etapa 7B planifica 36: se añade
 `36_entrada_revisable` (`test/test_entrada_revisable.py`). Desde la etapa 7C planifica 37: se añade
-`37_edicion_en_terminal` (`test/test_edicion_en_terminal.py`).
+`37_edicion_en_terminal` (`test/test_edicion_en_terminal.py`). Desde la etapa 8A planifica 38: se añade
+`38_bip85` (`test/test_bip85.py`). Desde la etapa 8B planifica 40: se añaden `39_bip85_interfaz`
+(`test/test_bip85_interfaz.py`) y `40_bip85_inspector` (`test/test_bip85_inspector.py`).
 
-La corrida más reciente, `output/bateria_local_7_ewyasj` (28 de diciembre de 2026), completó las 37 etapas y
-acumuló 743 métodos unittest, con inventario del núcleo 169/169, 66 archivos protegidos conservados y código `0`.
-Corresponde al núcleo con SHA-256 `67af96742bbe0d0f23796411a068aa0c3f834326e6ae4df48f5154fa92a5d278`.
+Las etapas 8A y 8B añaden claves hijas BIP-85 (mnemonic BIP39, seed HD en WIF y xprv) derivadas de una mnemonic existente,
+con la opción `[8]` del menú y las banderas `--bip85`, `--bip85-words` y `--bip85-index`. El padre no se guarda. Véase
+[docs/BIP85.md](docs/BIP85.md).
+
+La corrida más reciente, `output/bateria_local_odbmgg2r` (28 de diciembre de 2026), completó las 40 etapas y
+acumuló 787 métodos unittest, con inventario del núcleo 184/184, 69 archivos protegidos conservados y código `0`.
+Corresponde al núcleo con SHA-256 `39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`.
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 Con el bloqueo de `requirements.txt` (bip-utils 2.14.1), el núcleo anterior pasó la suite de la etapa 35 y la batería
