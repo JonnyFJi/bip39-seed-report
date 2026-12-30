@@ -288,7 +288,8 @@ Flujo:
 1. Verifica localmente la wordlist.
 2. Solicita y confirma la contraseña del reporte cifrado.
 3. Permite elegir generación o importación del material de entrada,
-   incluida una seed BIP32 hexadecimal directa o una clave extendida.
+   incluida una seed BIP32 hexadecimal directa o una clave extendida, o derivar una clave hija BIP-85 de una
+   mnemonic existente (opción 8).
 4. En generación interactiva de mnemonic, permite elegir 12 o 24 palabras.
 5. Solicita la red cuando no se proporcionó `-n`/`--network`. Con mnemonic o
    seed BIP32 directa, y si no se indicó `--silent-payments`, pregunta después si
@@ -507,6 +508,16 @@ PYTHONPATH="$PWD" "$PY" test/test_lectura_temporizada.py
 PYTHONPATH="$PWD" "$PY" test/test_passphrase_generada.py
 PYTHONPATH="$PWD" "$PY" test/test_integridad_auxiliares.py
 PYTHONPATH="$PWD" "$PY" test/test_legacy_bip32_report.py
+PYTHONPATH="$PWD" "$PY" test/test_silent_payments.py
+PYTHONPATH="$PWD" "$PY" test/test_coherencia_modos.py
+PYTHONPATH="$PWD" "$PY" test/test_perfil_pagos_silenciosos.py
+PYTHONPATH="$PWD" "$PY" test/test_pregunta_pagos_silenciosos.py
+PYTHONPATH="$PWD" "$PY" test/test_huellas_y_scan.py
+PYTHONPATH="$PWD" "$PY" test/test_entrada_revisable.py
+PYTHONPATH="$PWD" "$PY" test/test_edicion_en_terminal.py
+PYTHONPATH="$PWD" "$PY" test/test_bip85.py
+PYTHONPATH="$PWD" "$PY" test/test_bip85_interfaz.py
+PYTHONPATH="$PWD" "$PY" test/test_bip85_inspector.py
 ```
 
 Ejecuta esos comandos desde la raíz y compruébalos en una descarga limpia.
@@ -606,7 +617,11 @@ Los ensayos manuales de la etapa 7A se registran por separado en
 `71370c02…`, anterior al ajuste de orden) y la comparación con Sparrow en
 [test/RESULTADOS_SPARROW_2026-12-26.md](test/RESULTADOS_SPARROW_2026-12-26.md). Los del 19 de diciembre de 2026
 (commit `a9e1a4f`) siguen en
-[test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md). Ninguno modifica
+[test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md).
+Los de las etapas 7B, 7C y 8B (opción 8, 27 casos) se registran en
+[test/RESULTADOS_MANUALES_2026-12-27_7B.md](test/RESULTADOS_MANUALES_2026-12-27_7B.md),
+[test/RESULTADOS_MANUALES_2026-12-28_7C.md](test/RESULTADOS_MANUALES_2026-12-28_7C.md) y
+[test/RESULTADOS_MANUALES_2026-12-29_8B.md](test/RESULTADOS_MANUALES_2026-12-29_8B.md). Ninguno modifica
 `manual_terminal_tests` del resumen automático.
 
 El cierre local posterior al refuerzo registró 413 métodos unittest,
@@ -944,7 +959,7 @@ Entradas disponibles:
 - --mnemonic-incomplete: enumera candidatos para 11 o 23 palabras.
 
 Debe resolverse una sola entrada. El modo -i ofrece un menú cuando
-no se proporcionó una entrada.
+no se proporcionó una entrada. Con `--bip85`, la entrada es la mnemonic padre.
 
 Opciones generales:
 
@@ -955,6 +970,15 @@ Opciones generales:
 - -n/--network: mainnet o testnet.
 - -f/--format: contenido interno JSON o texto.
 - -o/--output: destino; por defecto output/bip39_seed_report.json.
+- --bitcoin-core-legacy: añade el perfil opcional de Bitcoin Core al reporte privado; véase «Perfil opcional de
+  Bitcoin Core».
+- --silent-payments: añade el perfil opcional de pagos silenciosos BIP-352 (con mnemonic o seed BIP32 directa; no con una
+  clave extendida). Véase [Pagos silenciosos](docs/PAGOS_SILENCIOSOS.md).
+- --bip85 {bip39,hd-seed-wif,xprv}: deriva una clave hija BIP-85 de una mnemonic existente (el padre, que no se guarda).
+  Con `-i` el padre se pide sin eco; por argumento exige `--mnemonic` y `--allow-insecure-cli-secrets`. Se rechaza junto
+  con `-w`, la entropía, la mnemonic incompleta y `--audit-passphrase`. Véase [BIP-85](docs/BIP85.md).
+- --bip85-words {12,18,24}: palabras de la mnemonic hija; solo con `--bip85 bip39`.
+- --bip85-index: índice del hijo, de 0 a 2147483647; requiere `--bip85`.
 - --audit-passphrase: incluye el análisis descriptivo en el reporte;
   la vista compacta indica su inclusión y --show-all muestra sus detalles.
   No estima la entropy real de la passphrase.
@@ -1030,7 +1054,7 @@ Para introducirla sin eco, utiliza el modo -i.
 **Flujo:**
 1. Pide contraseña
 2. Muestra menú interactivo:
-   - Seleccionar tipo de entrada (1-5)
+   - Seleccionar tipo de entrada (1-8; la 8 deriva una clave hija BIP-85)
    - Seleccionar longitud (12 o 24 palabras)
    - Seleccionar red (mainnet o testnet)
    - Passphrase: ingresar una propia, generar una aleatoria de palabras
@@ -1196,6 +1220,30 @@ Upub, Vpub) se rechazan.
 - No existe opción de CLI: la clave no queda en el historial ni en los argumentos.
 
 Reglas, límites y pruebas: [Importación de claves extendidas](docs/CLAVES_EXTENDIDAS.md).
+
+#### 12. Derivar una clave hija BIP-85
+
+```bash
+"$PY" bip39_seed_report.py -i -n testnet
+```
+
+En el menú ENTRADA, elige la opción 8. El programa pide la aplicación (mnemonic BIP39 hija de 12, 18 o 24 palabras, seed HD
+en WIF o xprv), el índice, la mnemonic padre sin eco (con el menú V/C/R/Q) y la passphrase opcional del padre. El resumen
+muestra la ruta, el índice y la huella maestra del padre; el valor hijo queda solo en el reporte cifrado (opciones 2 a 5 del
+inspector). El padre y su passphrase no se guardan en el reporte.
+
+El equivalente por argumentos, solo con material público de prueba:
+
+```bash
+"$PY" bip39_seed_report.py \
+  --bip85 bip39 --bip85-words 12 --bip85-index 0 \
+  --allow-insecure-cli-secrets \
+  --mnemonic "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about" \
+  -n testnet
+```
+
+Un hijo es tan secreto como el padre: comprometer al padre compromete a todos sus hijos. Aplicaciones, límites y pruebas:
+[BIP-85](docs/BIP85.md).
 
 ## Flujo de trabajo de prueba recomendado
 
@@ -1403,6 +1451,11 @@ constantes no estándar como `NaN` e infinitos.
   expresamente `--input-mode bip32_seed_hex`, también exige que la
   etiqueta de modo del TXT coincida y rechaza `--words` para ese modo.
   No reconstruye la seed ni verifica las derivaciones del TXT.
+- En un JSON con el bloque `bip85` (clave hija BIP-85), comprueba la coherencia del bloque con el hijo del reporte y ofrece,
+  de forma opcional (por omisión no), volver a derivar el hijo desde la mnemonic padre y su passphrase, que se piden sin eco.
+  Si no coinciden, informa de que el archivo se autenticó pero el hijo no corresponde a ese padre; si no se re-deriva, el
+  resultado indica que el padre no se comprobó. La re-derivación reutiliza el código del programa y no es una verificación
+  independiente. En un TXT no se comprueba el bloque. Véase [BIP-85](docs/BIP85.md).
 
 Las expectativas de red, modo y número de palabras se aplican según
 el formato y el modo de entrada. Estos controles no constituyen una

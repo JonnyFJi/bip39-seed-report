@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Documentación: README al día con BIP-85 y las suites de las etapas 31 a 40 — 29 de diciembre de 2026
+
+Solo documentación; no cambia el código ni el hash del núcleo (`39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`) y no se repitió la batería.
+No constituye una release formal ni una auditoría independiente.
+
+- README: las opciones `--bitcoin-core-legacy`, `--silent-payments`, `--bip85`, `--bip85-words` y `--bip85-index` en
+  «Opciones generales»; el menú del ejemplo 3 (1-8) y el paso 3 del flujo interactivo; el ejemplo 12 (clave hija BIP-85); el
+  alcance de la opción 1 del inspector con el bloque `bip85` y la re-derivación; las suites de las etapas 31 a 40 en la lista
+  de pruebas; y los enlaces a los registros manuales de las etapas 7B, 7C y 8B.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor revisó los
+  cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Documentación: ejecución de la batería en Windows Server 2025 — 28 de diciembre de 2026
 
 Cambio exclusivamente documental, sin cambios de código, pruebas, dependencias o proveedores. El núcleo conserva el
