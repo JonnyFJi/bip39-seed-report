@@ -14,6 +14,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import hashlib
 
 from entropy_policy import PROVIDER_ORDER
@@ -280,9 +281,17 @@ def class_problem(class_dir, expected_source=None):
 
     recorded = entries.get(JAVA_SOURCE)
 
+    if expected_source is not None and recorded is None:
+        return (
+            "el registro de las clases no incluye el hash de "
+            + JAVA_SOURCE
+            + "; revise las clases, borre "
+            + CLASS_RECORD_NAME
+            + " y ejecute python3 entropy_integrity.py --registrar-clases"
+        )
+
     if (
         expected_source is not None
-        and recorded is not None
         and recorded != expected_source
     ):
         return (
@@ -321,21 +330,30 @@ def write_class_record(class_dir, sources=None):
 
     parse_hash_file(text)
 
-    flags = (
-        os.O_WRONLY
-        | os.O_CREAT
-        | os.O_EXCL
-        | getattr(os, "O_NOFOLLOW", 0)
+    final = class_record_path(class_dir)
+
+    # Se publica desde un temporal completo con un enlace duro: no sobrescribe un registro existente
+    # (FileExistsError) y un fallo de escritura no deja un registro parcial.
+    descriptor, temporary = tempfile.mkstemp(
+        prefix=".classes-",
+        suffix=".tmp",
+        dir=str(class_dir),
     )
 
-    descriptor = os.open(
-        class_record_path(class_dir),
-        flags,
-        0o644,
-    )
+    try:
+        with os.fdopen(descriptor, "w", encoding="ascii", newline="\n") as handle:
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
 
-    with os.fdopen(descriptor, "w", encoding="ascii") as handle:
-        handle.write(text)
+        os.chmod(temporary, 0o644)
+        os.link(temporary, final)
+
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
 
     return entries
 

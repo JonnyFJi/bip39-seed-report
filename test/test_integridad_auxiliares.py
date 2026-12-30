@@ -90,7 +90,15 @@ class Project:
         for name in (integrity.PROBE_CLASS, integrity.PROVIDER_CLASS):
             (self.class_dir / name).write_bytes(b"falso-" + name.encode())
 
-        integrity.write_class_record(self.class_dir)
+        integrity.write_class_record(
+            self.class_dir,
+            sources={
+                integrity.JAVA_SOURCE: integrity.file_sha256(
+                    self.root / integrity.JAVA_SOURCE,
+                    integrity.MAX_SOURCE_BYTES,
+                )
+            },
+        )
 
         make_tool(self.java, java_body())
         make_tool(self.node, node_body())
@@ -318,6 +326,16 @@ class IntegrityTests(unittest.TestCase):
         with self.assertRaises(OSError):
             integrity.write_class_record(empty)
 
+        partial = pathlib.Path(self.tmp.name) / "parciales"
+        partial.mkdir()
+        (partial / integrity.PROVIDER_CLASS).write_bytes(b"falso")
+
+        with patch("entropy_integrity.os.fsync", side_effect=OSError("simulado")):
+            with self.assertRaises(OSError):
+                integrity.write_class_record(partial)
+
+        self.assertEqual([p.name for p in partial.iterdir()], [integrity.PROVIDER_CLASS])
+
     def test_17_manifest_roundtrip_is_sha256sum_compatible(self):
         text = (self.project.root / integrity.MANIFEST_NAME).read_text(encoding="ascii")
 
@@ -512,11 +530,18 @@ class RecordedSourceTests(unittest.TestCase):
         for provider in (OS, JS, SECRETS):
             self.assertIsNotNone(checked[provider])
 
-    def test_30_record_without_source_entry_stays_valid(self):
+    def test_30_record_without_source_entry_disables_java(self):
+        self.record.unlink()
+        integrity.write_class_record(self.project.class_dir)
+
         checked, notices = self.project.check()
 
-        self.assertEqual(notices, [])
-        self.assertIsNone(integrity.class_problem(self.project.class_dir, self.source))
+        self.assertEqual({provider for provider, _ in notices}, {JAVA})
+        self.assertIn("no incluye el hash", notices[0][1])
+        self.assertIn("--registrar-clases", notices[0][1])
+        self.assertIsNone(checked[JAVA])
+        self.assertIn("no incluye el hash", integrity.class_problem(self.project.class_dir, self.source))
+        self.assertIsNone(integrity.class_problem(self.project.class_dir))
 
     def test_31_matching_source_hash_is_accepted(self):
         self.register(self.source)
@@ -603,6 +628,12 @@ class CliHintTests(unittest.TestCase):
                     self.run_redundant(generate=Mock(side_effect=original))
 
                 self.assertEqual(str(caught.exception), str(original))
+
+        with self.assertRaises(RuntimeError) as caught:
+            self.run_redundant(generate=Mock(side_effect=ImportError("interno")))
+
+        self.assertIn("importacion durante la generacion", str(caught.exception))
+        self.assertNotIn("Faltan modulos", str(caught.exception))
 
         once = support._hinted(RuntimeError("fallo"))
 
