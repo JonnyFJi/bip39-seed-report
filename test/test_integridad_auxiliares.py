@@ -6,8 +6,8 @@ Python temporales.
 
 import contextlib
 import io
-import os
 import pathlib
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -39,8 +39,16 @@ NODE_STDOUT = "v24.22.2\n"
 
 
 def make_tool(path, body):
+    # El lanzador usa un shebang corto (/bin/sh) y el interprete entre comillas: un shebang con
+    # sys.executable falla si la ruta tiene espacios o supera el limite del kernel.
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"#!{sys.executable}\n{body}", encoding="utf-8")
+    script = path.with_name(path.name + "_ficticio.py")
+    script.write_text(body, encoding="utf-8")
+    path.write_text(
+        "#!/bin/sh\n"
+        f"exec {shlex.quote(sys.executable)} {shlex.quote(str(script))} \"$@\"\n",
+        encoding="utf-8",
+    )
     path.chmod(0o755)
 
 
@@ -105,7 +113,7 @@ class Project:
 
 class IntegrityTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(prefix="con espacios ")
         self.addCleanup(self.tmp.cleanup)
         self.project = Project(self.tmp.name)
 
@@ -469,7 +477,7 @@ class CommandLineTests(unittest.TestCase):
 
 class RecordedSourceTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        self.tmp = tempfile.TemporaryDirectory(prefix="con espacios ")
         self.addCleanup(self.tmp.cleanup)
         self.project = Project(self.tmp.name)
         self.source = integrity.read_manifest(self.project.root)[integrity.JAVA_SOURCE]

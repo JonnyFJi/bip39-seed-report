@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+### Pruebas: ejecutables ficticios portables a rutas con espacios e imports sin uso — 30 de diciembre de 2026
+
+Cambio de las pruebas. No cambia el núcleo (SHA-256
+`daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`) ni la salida del programa. No constituye una
+release formal ni una auditoría independiente.
+
+- Problema: `test/test_integridad_auxiliares.py` y `test/test_preparar_runtimes_entropy.py` creaban los `java`, `javac` y
+  `node` ficticios con la línea `#!{sys.executable}`. En Linux eso falla si la ruta del intérprete tiene espacios o
+  supera el límite de la línea shebang del kernel, de modo que las dos suites no pasaban al clonar el proyecto en una
+  ruta así.
+- Cambio: `make_tool` escribe un script de Python (`<nombre>_ficticio.py`) y un lanzador `#!/bin/sh` que ejecuta el
+  intérprete con la ruta entre comillas (`shlex.quote`). Las dos suites crean sus carpetas temporales con un espacio en
+  el nombre, de modo que todas sus pruebas ejercitan el caso sin métodos nuevos.
+- Limpieza: se quitan siete imports sin uso que señaló pyflakes 4.0.3 en seis archivos de `test/`
+  (`test_bip85_inspector.py`, `test_entropy_java_inspection.py`, `test_entropy_python_helpers.py`,
+  `test_integridad_auxiliares.py`, `test_regresion_vectores_ultima_palabra.py` y `test_revision_integral_report.py`).
+- Sin cambio: `bip39_seed_report.py` repite siete nombres ya importados (líneas 99 a 103, avisos de pyflakes). No se
+  tocan porque cambiarlas cambia el hash del núcleo; quedan para el próximo cambio del núcleo.
+- Pruebas: sin métodos nuevos (798 en la batería). Las suites `test_integridad_auxiliares.py` (37) y
+  `test_preparar_runtimes_entropy.py` (35) pasan con las carpetas temporales con espacios.
+- Evidencia local: Linux, `.venv-bloqueo`. Batería `output/bateria_local_p34_4aq1`: 40 etapas, 798 métodos unittest, sin
+  fallos, errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 184/184, 69 archivos
+  protegidos sin cambios, código final 0.
+- Límites: el lanzador requiere `/bin/sh`; no se probó una ruta que supere el límite del shebang, solo una con
+  espacios. Windows y macOS siguen fuera del alcance (véase `docs/ALCANCE_SISTEMAS_OPERATIVOS.md`).
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó
+  las pruebas, revisó los cambios y los publica (véase «Uso de inteligencia artificial» en el README).
+
 ### Alcance por sistema operativo — 30 de diciembre de 2026
 
 Cambio solo de documentación. No cambia el núcleo (SHA-256

@@ -1,6 +1,5 @@
 import pathlib
 import secrets
-import sys
 import unittest
 
 from unittest.mock import patch

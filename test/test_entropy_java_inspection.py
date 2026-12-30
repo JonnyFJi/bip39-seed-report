@@ -147,7 +147,6 @@ class JavaInspectionTests(unittest.TestCase):
 
 import contextlib
 import io
-import os
 import pathlib
 import sys
 import tempfile
