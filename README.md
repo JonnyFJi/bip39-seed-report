@@ -271,6 +271,12 @@ lector de Unix. Solo atiende decisiones de menú visibles, no secretos. Windows
 queda fuera del alcance activo; el resto corresponde a quien ejecute el
 programa en ese sistema.
 
+Decisión del 30 de diciembre de 2026: Linux es el único sistema operativo que el mantenedor prueba y mantiene. Windows y macOS
+no se prueban y no se declara soporte para ellos; cualquier uso o prueba fuera de Linux queda en manos del usuario final. Los
+resultados históricos de Windows (Windows 10 Home en octubre y Windows Server 2025 en diciembre) corresponden a versiones
+distintas del script y no son comparables entre sí. El detalle, las copias conservadas como pre-release y las limitaciones están en
+[Alcance por sistema operativo](docs/ALCANCE_SISTEMAS_OPERATIVOS.md).
+
 ## Modo interactivo recomendado
 
 Preparar primero el entorno de la sección Instalación, incluidos los
@@ -793,6 +799,7 @@ Guías detalladas por sistema:
 - [Linux](docs/INSTALACION_LINUX.md)
 - [Windows PowerShell](docs/INSTALACION_WINDOWS.md)
 - [macOS](docs/INSTALACION_MACOS.md)
+- [Alcance por sistema operativo](docs/ALCANCE_SISTEMAS_OPERATIVOS.md)
 - [Conservación y recuperación de reportes](docs/RECUPERACION_REPORTES.md)
 - [Uso sin conexión](docs/USO_SIN_CONEXION.md)
 

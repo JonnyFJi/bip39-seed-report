@@ -169,6 +169,21 @@ No se declara soporte nuevo Windows/macOS ni auditoría independiente.
 Detalle:
 [Resultados de preparación de otra copia](test/RESULTADOS_COPIA_ENTROPY_2026-11-10.md).
 
+## Alcance por sistema operativo — decisión del 30 de diciembre de 2026
+
+Linux es el único sistema operativo que el mantenedor prueba y mantiene. Windows y macOS no se prueban y no se declara soporte para
+ellos. Cualquier uso o prueba fuera de Linux queda en manos del usuario final, que puede partir de las copias conservadas como
+pre-release (`baseline-5-2026-11-14`, `baseline-68d3a92-2026-11-26` y `baseline-62c5521-2026-12-28`). Este análisis conserva los
+resultados históricos de Windows con su versión y sus omisiones.
+
+Los resultados de Windows 10 Home (22 de octubre de 2026) y de Windows Server 2025 (15 y 28 de diciembre de 2026) no son comparables
+entre sí: el script de diciembre incluye funciones que no existían en el de octubre, las suites ejecutadas y las dependencias
+(`bip-utils`, `cryptography`) difieren y el método de ejecución cambió. Por eso no se puede atribuir un fallo al sistema, al código
+añadido o a suposiciones de Linux en las pruebas. La causa probable de los fallos de `integridad_auxiliares` y
+`preparar_runtimes_entropy` (ejecutables ficticios con línea shebang que Windows no puede lanzar) es una lectura del código, no un
+diagnóstico confirmado con una nueva ejecución, y no se prevé hacerla. Detalle y limitaciones en
+[docs/ALCANCE_SISTEMAS_OPERATIVOS.md](docs/ALCANCE_SISTEMAS_OPERATIVOS.md).
+
 ## Resultados Windows Server 2025 — 15 de diciembre de 2026
 
 Primera ejecución registrada de la batería con la revisión

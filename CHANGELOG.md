@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Alcance por sistema operativo — 30 de diciembre de 2026
+
+Cambio solo de documentación. No cambia el núcleo (SHA-256
+`daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`) ni las pruebas ni la salida del programa. No
+constituye una release formal ni una auditoría independiente.
+
+- Decisión: Linux es el único sistema operativo que el mantenedor prueba y mantiene. Windows y macOS no se prueban, no se declara
+  soporte para ellos y cualquier uso o prueba fuera de Linux queda en manos del usuario final.
+- Documento nuevo `docs/ALCANCE_SISTEMAS_OPERATIVOS.md`: evidencia histórica de Windows 10 Home (22 de octubre) y de Windows Server 2025
+  (15 y 28 de diciembre), por qué esos resultados no son comparables (versiones, funciones, suites, dependencias y método distintos),
+  causa probable de los fallos, copias conservadas como pre-release y qué hacer fuera de Linux.
+- Enlaces y notas breves en README, SECURITY.md, `ANALISIS_COMPATIBILIDAD_SO.md`, `docs/INSTALACION_WINDOWS.md` y `test/README.md`.
+- Límites: no se hicieron ejecuciones nuevas; la causa de los fallos de `integridad_auxiliares` y `preparar_runtimes_entropy` sale de
+  leer el código de las pruebas y no está confirmada; los resultados antiguos conservan su versión y no se reinterpretan.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor revisó el texto y lo publica.
+
 ### Robustez del ejecutor: salida de las etapas acotada a 16 MiB — 30 de diciembre de 2026
 
 Cambio de las pruebas y del ejecutor de la batería. No cambia el núcleo (SHA-256

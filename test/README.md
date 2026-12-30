@@ -1210,3 +1210,7 @@ El 28 de diciembre de 2026 se ejecutó de nuevo la batería en Windows Server
 estable, con las mismas limitaciones del código y suposiciones de POSIX).
 Detalles y límites en
 [RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md](RESULTADOS_WINDOWS_SERVER_2025_2026-12-28.md).
+
+Decisión del 30 de diciembre de 2026: no se harán más ejecuciones en Windows ni en macOS. Los registros de Windows Server 2025 del
+15 y del 28 de diciembre y el de Windows 10 Home de octubre se conservan como evidencia histórica de versiones distintas, no
+comparables entre sí. Véase [Alcance por sistema operativo](../docs/ALCANCE_SISTEMAS_OPERATIVOS.md).
