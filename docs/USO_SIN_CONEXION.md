@@ -34,7 +34,7 @@ python3 --version
 ldd --version | head -1
 ```
 
-Las dependencias fijadas en `requirements.txt` se generaron para CPython 3.10 en Linux x86_64. Los wheels de `cryptography` 51.0.1 y PyNaCl 1.6.2 son `manylinux_2_34`, así que se requiere glibc 2.34 o superior. Para otra arquitectura, otro sistema u otra versión de Python hay que regenerar el bloqueo y repetir las pruebas; este procedimiento no lo cubre.
+Las dependencias fijadas en `requirements.txt` se generaron para CPython 3.10 en Linux x86_64 y se comprobaron con CPython 3.13 el 30 de diciembre de 2026 (instalación con hashes y `pip check`). Los wheels de `cryptography` 51.0.1 y PyNaCl 1.6.2 son `manylinux_2_34`, así que se requiere glibc 2.34 o superior. Para otra arquitectura, otro sistema u otra versión de Python hay que regenerar el bloqueo y repetir las pruebas; este procedimiento no lo cubre. Las pruebas sin red de los perfiles A y B (más abajo) se hicieron con CPython 3.10.12; no se repitieron con CPython 3.13.
 
 ## Perfil A: preparar y desconectar el mismo equipo
 

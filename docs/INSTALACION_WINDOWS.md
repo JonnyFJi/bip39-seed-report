@@ -34,9 +34,10 @@ La herramienta es educativa y experimental, no auditada para custodia o
 producción. La decisión de uso corresponde al usuario. Todas las pruebas
 que se describen aquí deben hacerse con material ficticio.
 
-Python 3.10.12 fue la referencia Linux ensayada; Python 3.10.11 corresponde
-al ensayo histórico Windows. No son una recomendación para instalar hoy
-versiones antiguas: la rama 3.10 terminó su soporte upstream el 1 de octubre
+Python 3.13.18 es la referencia Linux ensayada desde el 30 de diciembre de 2026;
+este sistema no se ha probado con ese intérprete. Python 3.10.11
+corresponde al ensayo histórico Windows y 3.10.12 al Linux anterior. No son una
+recomendación para instalar hoy versiones antiguas: la rama 3.10 terminó su soporte upstream el 1 de octubre
 de 2026 según Python. El soporte adicional de un distribuidor debe comprobarse
 con ese proveedor. Para instalaciones nuevas, elegir un intérprete mantenido
 y comprobar las dependencias y suites; no existe aquí una matriz validada

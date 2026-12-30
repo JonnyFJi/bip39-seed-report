@@ -186,7 +186,8 @@ Detalle:
 
 Desde el 12 de diciembre de 2026 `requirements.txt` fijó con hashes SHA-256 las tres dependencias directas y sus 12
 dependencias transitivas (15 paquetes). Desde el 14 de diciembre de 2026 (PR #69, `bip-utils` 2.14.1) fija las tres directas
-y 18 transitivas (21 paquetes), generado con `pip-compile --generate-hashes` desde `requirements.in` para CPython 3.10 en
+y 18 transitivas (21 paquetes), generado con `pip-compile --generate-hashes` desde `requirements.in` para CPython 3.10 y comprobado con CPython 3.13
+el 30 de diciembre de 2026, en
 Linux x86_64. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni sus componentes
 nativos. En esa plataforma los 21 paquetes se instalan desde wheels, sin construcción local.
 
@@ -286,7 +287,9 @@ artefactos incorporados automáticamente al repositorio por utilizarlos:
 
 | Componente observado | Versión comunicada | Alcance del registro |
 |---|---|---|
-| CPython | 3.10.12 | Intérprete utilizado en los entornos Linux registrados |
+| CPython | 3.13.18 | Intérprete de referencia desde el 30 de diciembre de 2026 (compilación independiente instalada con `uv`) |
+| CPython | 3.10.12 | Intérprete de los entornos Linux registrados antes de esa fecha |
+| uv | 0.14.0 | Herramienta usada para instalar CPython 3.13 y comprobar el bloqueo; no se distribuye con el proyecto |
 | OpenJDK y javac | 11.0.33 | Consultas posteriores y compilación Java de la copia |
 | Node.js | v24.22.2 | Ejecutable externo seleccionado en la configuración local |
 

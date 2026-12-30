@@ -608,10 +608,11 @@ Las etapas 8A y 8B añaden claves hijas BIP-85 (mnemonic BIP39, seed HD en WIF y
 con la opción `[8]` del menú y las banderas `--bip85`, `--bip85-words` y `--bip85-index`. El padre no se guarda. Véase
 [docs/BIP85.md](docs/BIP85.md).
 
-La corrida más reciente, `output/bateria_local_hbabd_1o` (30 de diciembre de 2026), completó las 40 etapas y
+La corrida más reciente, `output/bateria_local_gvozzfvc` (30 de diciembre de 2026, CPython 3.13.18 con el bloqueo de `requirements.txt`), completó las 40 etapas y
 acumuló 799 métodos unittest, con inventario del núcleo 184/184, 69 archivos protegidos conservados y código `0`.
 Corresponde al núcleo con SHA-256 `daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`, que estos cambios
-no modifican (solo el ejecutor, el flujo de CI y sus pruebas). Las anteriores: `output/bateria_local_gcivkye3`, `output/bateria_local_p34_4aq1` y `output/bateria_local_wprkcg__`
+no modifican (solo el flujo de CI y la documentación). Las anteriores: `output/bateria_local_hbabd_1o`
+(30 de diciembre de 2026, 799 métodos, CPython 3.10.12), `output/bateria_local_gcivkye3`, `output/bateria_local_p34_4aq1` y `output/bateria_local_wprkcg__`
 (30 de diciembre de 2026, 798 métodos, mismo núcleo), `output/bateria_local_d03ukdyn` (30 de diciembre de 2026,
 791 métodos, mismo núcleo) y `output/bateria_local_odbmgg2r` (28 de diciembre de 2026, 787 métodos, núcleo
 `39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`).
@@ -778,7 +779,9 @@ utilizan "$PY" para conservar el intérprete elegido.
 `requirements.in` declara las tres dependencias directas y `requirements.txt` fija, con hashes SHA-256, esas tres y sus 18
 dependencias transitivas (21 paquetes; hasta el 14 de diciembre de 2026 eran 15, con `bip-utils` 2.9.3). Se generó con
 `pip-compile --generate-hashes --strip-extras --output-file=requirements.txt requirements.in` para CPython 3.10 en Linux
-x86_64; para actualizarlo se edita `requirements.in` y se repite ese comando. `pip install -r requirements.txt` activa por sí
+x86_64; el mismo archivo se comprobó con CPython 3.13 el 30 de diciembre de 2026 (instalación con hashes, `pip check` y
+batería; `uv pip compile --python 3.13` produjo el mismo contenido salvo la cabecera). Para actualizarlo se edita
+`requirements.in` y se repite ese comando o su equivalente con `uv pip compile`. `pip install -r requirements.txt` activa por sí
 mismo la verificación de hashes. Los hashes fijan los artefactos descargados; no certifican su procedencia, sus licencias ni
 los componentes nativos de los wheels. En esa plataforma los 21 paquetes se instalan desde wheels: `pip` no construye ninguno
 ni necesita compilador. Desde `bip-utils` 2.14.1 el bloqueo incluye `pytoniq-core-fork` y, con él, `requests`, `urllib3`,
