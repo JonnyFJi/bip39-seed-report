@@ -617,7 +617,8 @@ Los ensayos manuales de la etapa 7A se registran por separado en
 `71370c02…`, anterior al ajuste de orden) y la comparación con Sparrow en
 [test/RESULTADOS_SPARROW_2026-12-26.md](test/RESULTADOS_SPARROW_2026-12-26.md). Los del 19 de diciembre de 2026
 (commit `a9e1a4f`) siguen en
-[test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md). Los de las etapas 7B, 7C y 8B (opción 8, 27 casos) se registran en
+[test/RESULTADOS_MANUALES_2026-12-19.md](test/RESULTADOS_MANUALES_2026-12-19.md).
+Los de las etapas 7B, 7C y 8B (opción 8, 27 casos) se registran en
 [test/RESULTADOS_MANUALES_2026-12-27_7B.md](test/RESULTADOS_MANUALES_2026-12-27_7B.md),
 [test/RESULTADOS_MANUALES_2026-12-28_7C.md](test/RESULTADOS_MANUALES_2026-12-28_7C.md) y
 [test/RESULTADOS_MANUALES_2026-12-29_8B.md](test/RESULTADOS_MANUALES_2026-12-29_8B.md). Ninguno modifica
