@@ -223,6 +223,9 @@ def run_stage(command, *, cwd, env, log_path, timeout=STAGE_TIMEOUT_SECONDS,
             if proc.poll() is None:
                 _kill_group(proc)
                 proc.wait()
+        if reason is None and os.fstat(log.fileno()).st_size > max_bytes:
+            # La etapa termino sola dentro de un intervalo de sondeo, pero con exceso de salida.
+            reason = "output_limit"
         if reason:
             returncode = EXIT_TIMEOUT if reason == "timeout" else EXIT_OUTPUT_LIMIT
             if os.fstat(log.fileno()).st_size > max_bytes:

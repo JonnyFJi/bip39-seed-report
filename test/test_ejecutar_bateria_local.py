@@ -454,6 +454,19 @@ class BatteryStageRunnerTests(unittest.TestCase):
         self.assertEqual((code, reason), (battery.EXIT_TIMEOUT, "timeout"))
         self.assertIn("TIMEOUT", self.log.read_text(encoding="utf-8"))
 
+    @staticmethod
+    def _is_running(pid):
+        # Un proceso zombi (terminado y sin recoger) no cuenta como vivo.
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        try:
+            with open("/proc/%d/stat" % pid, "rb") as handle:
+                return handle.read().rsplit(b")", 1)[1].split()[0] != b"Z"
+        except OSError:
+            return True
+
     def test_39_child_processes_of_the_stage_are_terminated(self):
         if os.name != "posix":
             self.skipTest("La terminacion por grupo solo se comprueba en POSIX.")
@@ -466,9 +479,10 @@ class BatteryStageRunnerTests(unittest.TestCase):
         )
         self.assertEqual(self.run_program(program, timeout=2)[1], "timeout")
         pid = int(pidfile.read_text())
-        time.sleep(0.3)
-        with self.assertRaises(ProcessLookupError):
-            os.kill(pid, 0)
+        deadline = time.monotonic() + 5
+        while self._is_running(pid) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertFalse(self._is_running(pid))
 
     def test_40_output_exactly_at_the_limit_and_binary_output_are_not_cut(self):
         self.assertEqual(
@@ -478,6 +492,15 @@ class BatteryStageRunnerTests(unittest.TestCase):
         self.assertEqual(self.log.stat().st_size, 5000)
         program = "import sys; sys.stdout.buffer.write(bytes(range(256)) * 10)"
         self.assertEqual(self.run_program(program), (0, None))
+
+    def test_41_excess_output_of_a_stage_that_ends_by_itself_is_flagged(self):
+        # Con un sondeo largo el bucle no llega a medir: la etapa termina antes con exceso de salida.
+        code, reason = self.run_program(
+            "import sys; sys.stdout.write('z' * 5000)", max_bytes=1000, poll=5, timeout=60,
+        )
+        self.assertEqual((code, reason), (battery.EXIT_OUTPUT_LIMIT, "output_limit"))
+        self.assertLess(self.log.stat().st_size, 1000 + 200)
+        self.assertIn(b"SALIDA EXCEDIDA", self.log.read_bytes()[-200:])
 
 
 if __name__ == "__main__":

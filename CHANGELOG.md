@@ -14,20 +14,22 @@ release formal ni una auditoría independiente.
 - Cambio: `run_stage` en `test/ejecutar_bateria_local.py` vuelca la salida al `.log` de la etapa en disco, corta la etapa
   al superar `MAX_STAGE_LOG_BYTES` (16 MiB) o el plazo (900 s) y termina todo el grupo de procesos de la etapa. Códigos
   de salida: 124 (plazo) y 125 (tope); el aviso queda al final del log. El esquema de `resumen.json` no cambia.
-- Pruebas: `test/test_ejecutar_bateria_local.py` pasa de 34 a 40 métodos (clase nueva `BatteryStageRunnerTests`):
-  constantes y uso de `run_stage` en `main`, salida normal y código, corte por tope, plazo, terminación de procesos hijos
-  y límite exacto con salida binaria.
-- Evidencia local: Linux, `.venv-bloqueo`. Batería `output/bateria_local_iuwzym3x`: 40 etapas, 797 métodos unittest,
+- Pruebas: `test/test_ejecutar_bateria_local.py` pasa de 34 a 41 métodos (clase nueva `BatteryStageRunnerTests`):
+  constantes y uso de `run_stage` en `main`, salida normal y código, corte por tope, plazo, terminación de procesos hijos,
+  límite exacto con salida binaria y exceso de salida de una etapa que termina sola dentro de un intervalo de sondeo.
+- Evidencia local: Linux, `.venv-bloqueo`. Batería `output/bateria_local_gcivkye3`: 40 etapas, 798 métodos unittest,
   sin fallos, errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 184/184, 69 archivos
   protegidos sin cambios, código final 0.
 - Comprobación manual (una ejecución en Linux): una etapa ficticia que imprime sin parar, lanzada con el worker real de la
   batería, se cortó en 0,31 s con un log de 16 777 277 bytes (tope más aviso), un pico de memoria del ejecutor de
-  36,0 MiB y ningún proceso vivo. Registro: `test/RESULTADOS_MANUALES_2026-12-30_robustez.md`.
+  36,0 MiB y ningún proceso vivo; la comprobación se repitió tras el último ajuste de `run_stage` y volvió a dar
+  CORRECTO. Registro: `test/RESULTADOS_MANUALES_2026-12-30_robustez.md`.
 - Documentación: README, `test/README.md` y `SECURITY.md` (el límite conocido sobre la captura de stdout sin tope se
   sustituye por el comportamiento nuevo) y el registro manual nuevo.
 - Límites: la comprobación manual es de una sola ejecución en un equipo Linux; la rama de Windows (`proc.kill()`) no se
   probó; el tope se comprueba por sondeo cada 0,1 s y el log se recorta al tope, no es un límite a nivel de byte del
-  proceso; la comprobación de dependencias y `pip check` siguen capturando su salida sin tope (es corta).
+  proceso; los descendientes que sobrevivan a una etapa que termina sola, o que creen su propia sesión, no se
+  terminan; la comprobación de dependencias y `pip check` siguen capturando su salida sin tope (es corta).
 - Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó
   las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
 

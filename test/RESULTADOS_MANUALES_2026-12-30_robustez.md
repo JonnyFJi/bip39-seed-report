@@ -39,7 +39,10 @@ de procesos al final.
 
 - La primera corrida de la batería con el cambio (`output/bateria_local_c_fi6fhw`: 40 etapas, 797 métodos, 184/184,
   código 0) registró 71 archivos protegidos porque había tres scripts auxiliares sin versionar en la raíz. Se retiraron
-  y la corrida citada en el CHANGELOG (`output/bateria_local_iuwzym3x`) registró 69.
+  y la corrida citada en el CHANGELOG (`output/bateria_local_gcivkye3`) registró 69.
+- Tras el ajuste de `run_stage` descrito en el CHANGELOG (recorte del log cuando la etapa termina sola con
+  exceso de salida), la comprobación se repitió con el mismo script y dio CORRECTO; los valores de la tabla son
+  los de la primera ejecución.
 - El pico de memoria se lee de `VmHWM` del propio proceso: `ru_maxrss` puede heredar el pico del proceso que lo lanzó.
 - El asistente de IA probó el script antes de entregarlo, con una reconstrucción del ejecutor en otro entorno, y
   comprobó que puede fallar: con un tope de 1 GiB marcó fallos y la capa de 64 MiB detuvo la etapa.
