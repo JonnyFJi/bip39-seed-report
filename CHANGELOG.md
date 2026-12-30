@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+### CPython 3.13 como referencia Linux — 30 de diciembre de 2026
+
+Cambio de entorno, CI y documentación. No cambia el núcleo (SHA-256
+`daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`), la salida del programa ni `requirements.txt`. No constituye una release formal ni una auditoría independiente.
+
+- Motivo: CPython 3.10 terminó su soporte upstream el 1 de octubre de 2026 (última versión 3.10.22) y el `python3.10` de
+  Linux Mint 21.3 (Ubuntu 22.04) solo recibe parches del distribuidor hasta abril de 2027. CPython 3.13 recibe correcciones
+  de seguridad hasta octubre de 2029.
+- Bloqueo sin cambios: con CPython 3.13.18 se instaló `requirements.txt` con `pip install --require-hashes -r requirements.txt`
+  (21 paquetes, todos wheels, incluido `coincurve` 21.0.0) y `pip check` no encontró problemas. `uv pip compile --generate-hashes
+  --python 3.13` sobre el mismo archivo solo cambió la cabecera y una anotación de comentario de `typing-extensions`.
+- CI: `python-version` pasa de `"3.10"` a `"3.13"` en `.github/workflows/checks.yml`.
+- Documentación: README, THIRD_PARTY_NOTICES, SECURITY, `docs/ALCANCE_SISTEMAS_OPERATIVOS.md`, `docs/USO_SIN_CONEXION.md` y las
+  guías de instalación. Los ensayos históricos con CPython 3.10 se conservan con su versión.
+- Evidencia local: Linux Mint 21.3 x86_64, CPython 3.13.18 (compilación independiente instalada con `uv python install 3.13`,
+  fuera del repositorio); mnemonic 0.21, bip-utils 2.14.1, cryptography 51.0.1, pip 26.3.1.
+  Batería `output/bateria_local_gvozzfvc`: 40 etapas, 799 métodos unittest, inventario del núcleo 184/184, 69 archivos
+  protegidos sin cambios, código final 0. Ensayo manual con material ficticio: reporte de testnet en modo redundante y opción 1
+  del inspector. Del inspector se ensayaron a mano con 3.13 las opciones 2 (ventana temporal), 4 (visor Tk), 5 (editor externo).
+- CPython 3.14, explorado y no adoptado: con 3.14.11, `bip-utils` 2.14.1 instala `coincurve-fork` 22.0.0 en lugar de
+  `coincurve` 21.0.0, porque `coincurve` aún no publica una versión para 3.14. La batería con 3.14.11 y ese bloqueo
+  (`output/bateria_local_td8w8pw7`: 799 métodos, 184/184, 69 archivos protegidos, código 0) terminó bien, pero no se adoptó para
+  no cambiar la biblioteca de la curva secp256k1 ni su procedencia. Se reevaluará cuando `coincurve` publique su versión 22.0.0.
+- Límites: la instalación sin red desde `wheelhouse` (perfiles A y B de `docs/USO_SIN_CONEXION.md`) no se repitió con 3.13;
+  Windows y macOS no se probaron con 3.13; no se repitió `pip-audit` desde el 14 de diciembre de 2026 (las versiones fijadas son
+  las mismas). El CI sigue sin ejecutar la batería completa.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó
+  las pruebas, revisó los cambios y los publica (véase «Uso de inteligencia artificial» en el README).
+
 ### CI más estricto y metadatos de pip en el ejecutor — 30 de diciembre de 2026
 
 Cambio del flujo de CI, del ejecutor de la batería y de su suite. No cambia el núcleo (SHA-256

@@ -21,7 +21,8 @@ dependencias, fijadas con hashes en `requirements.txt`, y Java y Node los instal
 aislado con un directorio local de wheels verificados con SHA-256 se probó en el mismo equipo sin red; la instalación desde el `wheelhouse` se probó el 13 de diciembre de 2026 en otro equipo aislado (solo la parte Python; Java y Node sin red siguen sin probar). Esas pruebas usaron el bloqueo de 15 paquetes; con el de 21,
 la instalación desde un directorio local de wheels con `--no-index` y `--require-hashes`, sin interfaz de red
 (`unshare -rn`), se probó el 14 de diciembre de 2026 solo en el mismo equipo. Los hashes no certifican la procedencia ni los componentes nativos de los paquetes. Con el bloqueo de 21 paquetes vigente
-desde el 14 de diciembre de 2026, todos se instalan desde wheels en CPython 3.10 sobre Linux x86_64: `pip` no construye
+desde el 14 de diciembre de 2026, todos se instalan desde wheels en CPython 3.10 y, desde el 30 de diciembre de 2026, en CPython 3.13 sobre Linux x86_64:
+`pip` no construye
 ninguno y en esa plataforma no hay dependencias de compilación sin hashes.
 
 Avisos conocidos de dependencias: el 14 de diciembre de 2026 `pip-audit --no-deps --disable-pip -r requirements.txt`

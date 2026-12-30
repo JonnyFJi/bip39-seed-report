@@ -6,7 +6,7 @@ Este documento fija qué sistemas prueba el mantenedor, qué evidencia existe fu
 ## Decisión
 
 - Linux es el único sistema operativo que el mantenedor prueba y mantiene. La referencia vigente es una batería local en Linux con
-  CPython 3.10.12 (40 etapas, 798 métodos, inventario del núcleo 184/184, código final 0).
+  CPython 3.13.18 (40 etapas, 799 métodos, inventario del núcleo 184/184, código final 0; 30 de diciembre de 2026).
 - Windows y macOS no se prueban y no se declara soporte para ellos. Cualquier uso o prueba fuera de Linux queda en manos de quien
   ejecute el programa, bajo su responsabilidad.
 - El mantenedor no prevé repetir ensayos en Windows ni en macOS.
