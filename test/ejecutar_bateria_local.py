@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import platform
 import runpy
+import signal
 import subprocess
 import sys
 import tempfile
@@ -91,6 +92,15 @@ EXCLUDED_SOURCE_DIRS = frozenset({
 
 NON_UNITTEST_STAGES = frozenset({"01_vectores", "02_cifrado", "03_entrada"})
 MAX_WORKER_RECORD_BYTES = 4 * 1024 * 1024
+MAX_STAGE_LOG_BYTES = 16 * 1024 * 1024
+STAGE_TIMEOUT_SECONDS = 900
+STAGE_POLL_SECONDS = 0.1
+EXIT_TIMEOUT = 124
+EXIT_OUTPUT_LIMIT = 125
+STOP_REASON_TEXT = {
+    "timeout": "plazo agotado; ensayo no completado.",
+    "output_limit": "la salida superó el tope del registro de la etapa.",
+}
 
 
 class WorkerRecordError(ValueError):
@@ -170,6 +180,60 @@ def stage_outcome(returncode, totals, record_error=None):
     if totals["incomplete"]:
         return 0, "OK_CON_OMISIONES"
     return 0, "OK"
+
+
+def _kill_group(proc):
+    try:
+        if os.name == "posix":
+            os.killpg(proc.pid, signal.SIGKILL)
+        else:
+            proc.kill()
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def run_stage(command, *, cwd, env, log_path, timeout=STAGE_TIMEOUT_SECONDS,
+              max_bytes=MAX_STAGE_LOG_BYTES, poll=STAGE_POLL_SECONDS):
+    # Ejecuta una etapa con la salida volcada a disco y acotada, sin acumularla en memoria.
+    # Devuelve (codigo, motivo); motivo es None, "timeout" u "output_limit". Al cortar,
+    # termina todo el grupo de procesos de la etapa, no solo el proceso directo.
+    reason = None
+    returncode = None
+    with open(log_path, "wb", buffering=0) as log:
+        proc = subprocess.Popen(
+            command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+            stdout=log, stderr=subprocess.STDOUT,
+            start_new_session=(os.name == "posix"),
+        )
+        deadline = time.monotonic() + timeout
+        try:
+            while True:
+                try:
+                    returncode = proc.wait(timeout=poll)
+                    break
+                except subprocess.TimeoutExpired:
+                    pass
+                if os.fstat(log.fileno()).st_size > max_bytes:
+                    reason = "output_limit"
+                elif time.monotonic() >= deadline:
+                    reason = "timeout"
+                if reason:
+                    break
+        finally:
+            if proc.poll() is None:
+                _kill_group(proc)
+                proc.wait()
+        if reason:
+            returncode = EXIT_TIMEOUT if reason == "timeout" else EXIT_OUTPUT_LIMIT
+            if os.fstat(log.fileno()).st_size > max_bytes:
+                log.truncate(max_bytes)
+            log.seek(0, os.SEEK_END)
+            if reason == "timeout":
+                log.write("\nTIMEOUT: ensayo no completado.\n".encode("utf-8"))
+            else:
+                message = "\nSALIDA EXCEDIDA: ensayo detenido al superar %d bytes.\n" % max_bytes
+                log.write(message.encode("utf-8"))
+    return returncode, reason
 
 
 def digest(path):
@@ -373,17 +437,11 @@ def main():
         record = results_dir / (label + ".json")
         started = time.monotonic()
         command = [sys.executable, str(Path(__file__).resolve()), "--worker", str(ROOT / relative), str(record), *args]
-        try:
-            proc = subprocess.run(command, cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  text=True, errors="replace", timeout=900)
-            returncode = proc.returncode
-            text = proc.stdout
-        except subprocess.TimeoutExpired as exc:
-            returncode = 124
-            text = (exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) else exc.stdout or "") + "\nTIMEOUT: ensayo no completado.\n"
+        returncode, stop_reason = run_stage(command, cwd=ROOT, env=env,
+                                            log_path=results_dir / (label + ".log"))
         duration = time.monotonic() - started
-        (results_dir / (label + ".log")).write_text(text, encoding="utf-8")
+        if stop_reason:
+            print("  Etapa detenida: " + STOP_REASON_TEXT[stop_reason], flush=True)
         record_error = None
         totals = {"methods": 0, "failures": 0, "errors": 0, "skipped": 0,
                   "expected_failures": 0, "unexpected_successes": 0,

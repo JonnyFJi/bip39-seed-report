@@ -397,9 +397,12 @@ del mismo equipo. No acredita instalación completa desde cero,
 recuperación offline de un reporte antiguo trasladado a otro equipo
 ni soporte nuevo Windows/macOS.
 
-El ejecutor conserva un timeout por etapa, no global,
-y su captura stdout mediante PIPE no tiene un límite previo equivalente
-al límite del registro JSON del worker.
+El ejecutor conserva un timeout por etapa (900 s), no global. Desde el
+30 de diciembre de 2026 vuelca la salida de cada etapa a su registro en
+disco y la corta al superar 16 MiB, terminando todo el grupo de procesos
+de la etapa; el tope se comprueba por sondeo y es aproximado, y la
+comprobación de dependencias y `pip check` siguen capturando su salida
+sin tope (es corta).
 
 El manifiesto selecciona fuentes y archivos obligatorios, no todo el árbol.
 La comparación antes/después no demuestra ausencia de cambios transitorios

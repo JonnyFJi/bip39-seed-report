@@ -602,10 +602,12 @@ Las etapas 8A y 8B añaden claves hijas BIP-85 (mnemonic BIP39, seed HD en WIF y
 con la opción `[8]` del menú y las banderas `--bip85`, `--bip85-words` y `--bip85-index`. El padre no se guarda. Véase
 [docs/BIP85.md](docs/BIP85.md).
 
-La corrida más reciente, `output/bateria_local_d03ukdyn` (30 de diciembre de 2026), completó las 40 etapas y
-acumuló 791 métodos unittest, con inventario del núcleo 184/184, 69 archivos protegidos conservados y código `0`.
-Corresponde al núcleo con SHA-256 `daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`. La anterior, `output/bateria_local_odbmgg2r` (28 de diciembre de 2026,
-787 métodos), correspondía al núcleo `39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`.
+La corrida más reciente, `output/bateria_local_iuwzym3x` (30 de diciembre de 2026), completó las 40 etapas y
+acumuló 797 métodos unittest, con inventario del núcleo 184/184, 69 archivos protegidos conservados y código `0`.
+Corresponde al núcleo con SHA-256 `daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`, que esa etapa
+no cambia (solo el ejecutor y sus pruebas). Las anteriores: `output/bateria_local_d03ukdyn` (30 de diciembre de 2026,
+791 métodos, mismo núcleo) y `output/bateria_local_odbmgg2r` (28 de diciembre de 2026, 787 métodos, núcleo
+`39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`).
 No acredita automáticamente una ejecución nueva de una descarga de GitHub.
 
 Con el bloqueo de `requirements.txt` (bip-utils 2.14.1), el núcleo anterior pasó la suite de la etapa 35 y la batería
