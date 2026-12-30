@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Robustez del ejecutor: salida de las etapas acotada a 16 MiB — 30 de diciembre de 2026
+
+Cambio de las pruebas y del ejecutor de la batería. No cambia el núcleo (SHA-256
+`daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`) ni la salida del programa. No constituye una
+release formal ni una auditoría independiente.
+
+- Problema: el ejecutor capturaba la salida de cada etapa en memoria (`subprocess.run` con `PIPE`) y solo se detenía por
+  el plazo de 900 s. Una suite que imprimiera sin parar podía agotar la memoria del equipo antes de ese plazo, el mismo
+  riesgo del incidente de la etapa 7B. Además, al vencer el plazo solo se terminaba el proceso directo.
+- Cambio: `run_stage` en `test/ejecutar_bateria_local.py` vuelca la salida al `.log` de la etapa en disco, corta la etapa
+  al superar `MAX_STAGE_LOG_BYTES` (16 MiB) o el plazo (900 s) y termina todo el grupo de procesos de la etapa. Códigos
+  de salida: 124 (plazo) y 125 (tope); el aviso queda al final del log. El esquema de `resumen.json` no cambia.
+- Pruebas: `test/test_ejecutar_bateria_local.py` pasa de 34 a 41 métodos (clase nueva `BatteryStageRunnerTests`):
+  constantes y uso de `run_stage` en `main`, salida normal y código, corte por tope, plazo, terminación de procesos hijos,
+  límite exacto con salida binaria y exceso de salida de una etapa que termina sola dentro de un intervalo de sondeo.
+- Evidencia local: Linux, `.venv-bloqueo`. Batería `output/bateria_local_gcivkye3`: 40 etapas, 798 métodos unittest,
+  sin fallos, errores, omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 184/184, 69 archivos
+  protegidos sin cambios, código final 0.
+- Comprobación manual (una ejecución en Linux): una etapa ficticia que imprime sin parar, lanzada con el worker real de la
+  batería, se cortó en 0,31 s con un log de 16 777 277 bytes (tope más aviso), un pico de memoria del ejecutor de
+  36,0 MiB y ningún proceso vivo; la comprobación se repitió tras el último ajuste de `run_stage` y volvió a dar
+  CORRECTO. Registro: `test/RESULTADOS_MANUALES_2026-12-30_robustez.md`.
+- Documentación: README, `test/README.md` y `SECURITY.md` (el límite conocido sobre la captura de stdout sin tope se
+  sustituye por el comportamiento nuevo) y el registro manual nuevo.
+- Límites: la comprobación manual es de una sola ejecución en un equipo Linux; la rama de Windows (`proc.kill()`) no se
+  probó; el tope se comprueba por sondeo cada 0,1 s y el log se recorta al tope, no es un límite a nivel de byte del
+  proceso; los descendientes que sobrevivan a una etapa que termina sola, o que creen su propia sesión, no se
+  terminan; la comprobación de dependencias y `pip check` siguen capturando su salida sin tope (es corta).
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó
+  las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Detalles de BIP-85: texto del menú y rechazo temprano de `--silent-payments` con `xprv` — 30 de diciembre de 2026
 
 Cambio del núcleo. No constituye una release formal ni una auditoría independiente.

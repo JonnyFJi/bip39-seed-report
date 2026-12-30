@@ -155,6 +155,11 @@ bloque `bip85` en el inspector y re-derivación desde el padre: 40 etapas. Las p
 Los ensayos manuales de la opción 8 se registran en [RESULTADOS_MANUALES_2026-12-29_8B.md](RESULTADOS_MANUALES_2026-12-29_8B.md).
 Desde el 30 de diciembre de 2026 la etapa 39 suma cuatro métodos (rechazo de `--silent-payments` con `--bip85 xprv`, en la
 validación y en el menú): 26 métodos y 791 en la batería. El núcleo cambia (hash nuevo).
+Desde el 30 de diciembre de 2026 (robustez) el ejecutor de la batería vuelca la salida de cada etapa a su `.log` y la
+corta al superar 16 MiB (`MAX_STAGE_LOG_BYTES`) o 900 s, terminando todo el grupo de procesos de la etapa; los códigos
+son 124 (plazo) y 125 (tope). La etapa 10 pasa a 41 métodos (clase `BatteryStageRunnerTests`) y la batería a 798. El
+núcleo no cambia. La comprobación manual del corte se registra en
+[RESULTADOS_MANUALES_2026-12-30_robustez.md](RESULTADOS_MANUALES_2026-12-30_robustez.md).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 Los ensayos manuales de la etapa 6C (26 de diciembre de 2026) se registran en

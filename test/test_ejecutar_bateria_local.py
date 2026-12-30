@@ -1,10 +1,12 @@
 """Regresión del protocolo de la batería con registros y programas ficticios."""
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -404,6 +406,102 @@ class BatteryConfigurationTests(unittest.TestCase):
 
             with self.assertRaises(battery.ConfigurationError):
                 battery.collect_protected_files(root)
+
+
+class BatteryStageRunnerTests(unittest.TestCase):
+    # Captura acotada de la salida de cada etapa (robustez, 30 de diciembre de 2026).
+    def setUp(self):
+        self._directory = tempfile.TemporaryDirectory(prefix="battery-stage-")
+        self.addCleanup(self._directory.cleanup)
+        self.directory = Path(self._directory.name)
+        self.log = self.directory / "etapa.log"
+
+    def run_program(self, program, **options):
+        return battery.run_stage(
+            [sys.executable, "-B", "-c", program], cwd=self.directory,
+            env=dict(os.environ), log_path=self.log, **options,
+        )
+
+    def test_35_limits_and_main_uses_the_bounded_runner(self):
+        import inspect
+        self.assertEqual(battery.MAX_STAGE_LOG_BYTES, 16 * 1024 * 1024)
+        self.assertEqual(battery.STAGE_TIMEOUT_SECONDS, 900)
+        self.assertEqual((battery.EXIT_TIMEOUT, battery.EXIT_OUTPUT_LIMIT), (124, 125))
+        self.assertEqual(set(battery.STOP_REASON_TEXT), {"timeout", "output_limit"})
+        source = inspect.getsource(battery.main)
+        self.assertIn("run_stage(", source)
+        self.assertNotIn("timeout=900", source)
+
+    def test_36_normal_output_and_exit_code_are_kept(self):
+        program = "import sys; print('salida'); print('error', file=sys.stderr); sys.exit(3)"
+        self.assertEqual(self.run_program(program), (3, None))
+        text = self.log.read_text(encoding="utf-8")
+        self.assertIn("salida", text)
+        self.assertIn("error", text)
+
+    def test_37_runaway_output_is_cut_and_the_log_stays_bounded(self):
+        started = time.monotonic()
+        code, reason = self.run_program(
+            "while True: print('x' * 1000)", max_bytes=1024 * 1024, timeout=60,
+        )
+        self.assertEqual((code, reason), (battery.EXIT_OUTPUT_LIMIT, "output_limit"))
+        self.assertLess(time.monotonic() - started, 15)
+        self.assertLess(self.log.stat().st_size, 1024 * 1024 + 200)
+        self.assertIn(b"SALIDA EXCEDIDA", self.log.read_bytes()[-200:])
+
+    def test_38_timeout_is_reported_with_its_code(self):
+        code, reason = self.run_program("import time; time.sleep(60)", timeout=1)
+        self.assertEqual((code, reason), (battery.EXIT_TIMEOUT, "timeout"))
+        self.assertIn("TIMEOUT", self.log.read_text(encoding="utf-8"))
+
+    @staticmethod
+    def _is_running(pid):
+        # Un proceso zombi (terminado y sin recoger) no cuenta como vivo.
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        try:
+            with open("/proc/%d/stat" % pid, "rb") as handle:
+                return handle.read().rsplit(b")", 1)[1].split()[0] != b"Z"
+        except OSError:
+            return True
+
+    def test_39_child_processes_of_the_stage_are_terminated(self):
+        if os.name != "posix":
+            self.skipTest("La terminacion por grupo solo se comprueba en POSIX.")
+        pidfile = self.directory / "child.pid"
+        program = (
+            "import subprocess, sys, time\n"
+            "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+            f"open({str(pidfile)!r}, 'w').write(str(child.pid))\n"
+            "time.sleep(60)\n"
+        )
+        self.assertEqual(self.run_program(program, timeout=2)[1], "timeout")
+        pid = int(pidfile.read_text())
+        deadline = time.monotonic() + 5
+        while self._is_running(pid) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertFalse(self._is_running(pid))
+
+    def test_40_output_exactly_at_the_limit_and_binary_output_are_not_cut(self):
+        self.assertEqual(
+            self.run_program("import sys; sys.stdout.write('y' * 5000)", max_bytes=5000),
+            (0, None),
+        )
+        self.assertEqual(self.log.stat().st_size, 5000)
+        program = "import sys; sys.stdout.buffer.write(bytes(range(256)) * 10)"
+        self.assertEqual(self.run_program(program), (0, None))
+
+    def test_41_excess_output_of_a_stage_that_ends_by_itself_is_flagged(self):
+        # Con un sondeo largo el bucle no llega a medir: la etapa termina antes con exceso de salida.
+        code, reason = self.run_program(
+            "import sys; sys.stdout.write('z' * 5000)", max_bytes=1000, poll=5, timeout=60,
+        )
+        self.assertEqual((code, reason), (battery.EXIT_OUTPUT_LIMIT, "output_limit"))
+        self.assertLess(self.log.stat().st_size, 1000 + 200)
+        self.assertIn(b"SALIDA EXCEDIDA", self.log.read_bytes()[-200:])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
