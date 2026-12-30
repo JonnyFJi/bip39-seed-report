@@ -46,10 +46,10 @@ Eso limita lo que se puede concluir:
   del código añadido desde octubre o de pruebas escritas con supuestos de Linux. No hay ninguna ejecución de la versión de octubre en
   Windows Server ni de una versión reciente en Windows 10, así que ningún par de resultados aísla una sola variable.
 - **Las pruebas no son las mismas.** En octubre se ejecutaron los 24 vectores BIP39, el cifrado, la entrada segura, el contenedor y la
-  escritura (15 métodos), más la verificación manual de exports. El 28 de diciembre se ejecutaron 36 suites (31 el 15 de diciembre); la de escritura pasó de 15 a 30
-  métodos. La mayoría de los fallos de diciembre están en suites que no existían el 22 de octubre o que entonces no se ejecutaron
-  (Java, Node, `integridad_auxiliares`, `preparar_runtimes_entropy`, el ejecutor, el inspector y la interfaz de terminal), por lo que
-  su resultado no dice nada sobre si la versión de octubre habría pasado en Windows Server.
+  escritura (15 métodos), más la verificación manual de exports. El 28 de diciembre se ejecutaron 36 suites (31 el 15 de diciembre) y la
+  de escritura pasó de 15 a 30 métodos. La mayoría de los fallos de diciembre están en suites que no existían el 22 de octubre o que
+  entonces no se ejecutaron (Java, Node, `integridad_auxiliares`, `preparar_runtimes_entropy`, el ejecutor, el inspector y la interfaz
+  de terminal), por lo que su resultado no dice nada sobre si la versión de octubre habría pasado en Windows Server.
 - **Dónde sí se solapan, no hay fallos.** Las suites del contenedor (18 métodos) y de cifrado, entrada segura y escritura (con sus
   omisiones) terminaron sin fallos tanto en octubre como en diciembre. Es una coincidencia parcial: la suite de escritura es distinta y
   el código de las dos versiones también.
@@ -64,8 +64,9 @@ Eso limita lo que se puede concluir:
   diciembre no aportan evidencia; el 28 de diciembre, 12 de los omitidos fallaron al forzarlos.
 
 En conjunto: el resultado de octubre dice que una versión temprana pasó las suites que se le aplicaron en una máquina. Los de diciembre
-dicen que una versión reciente tiene fallos documentados, atribuidos en los registros sobre todo a suposiciones de Linux en las pruebas.
-Ninguno permite afirmar que el programa actual funcione o falle en Windows, ni que los fallos sean regresiones del código.
+dicen que una versión reciente tiene fallos documentados. Los registros los clasifican sobre todo como limitaciones del código en
+Windows y suposiciones de Linux en las pruebas, pero esa clasificación no se confirmó con nuevas ejecuciones. Ninguno de los resultados
+permite afirmar que el programa actual funcione o falle en Windows, ni que los fallos sean regresiones del código.
 
 ## Causa probable de los fallos de diciembre
 
