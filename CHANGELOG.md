@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### CI más estricto y metadatos de pip en el ejecutor — 30 de diciembre de 2026
+
+Cambio del flujo de CI, del ejecutor de la batería y de su suite. No cambia el núcleo (SHA-256
+`daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`) ni la salida del programa. No constituye una
+release formal ni una auditoría independiente.
+
+- CI (`.github/workflows/checks.yml`): se añade el paso «Coherencia de dependencias» (`python -m pip check`) tras instalar
+  con hashes, y `py_compile` pasa de los `.py` de la raíz y el ejecutor a todos los `.py` rastreados
+  (`git ls-files '*.py'`), incluidas las suites y los auxiliares de `entropy_helpers`.
+- Ejecutor: `package_version()` devuelve «no instalado» cuando un paquete no tiene metadatos. Antes, un venv creado sin
+  `pip` hacía que `metadata.version("pip")` lanzara `PackageNotFoundError` sin controlar, después de crear la carpeta de
+  resultados y sin escribir un resumen. Ahora se registra el dato y `pip check` falla de forma controlada (código 3).
+- Pruebas: `test/test_ejecutar_bateria_local.py` pasa de 41 a 42 métodos (clase nueva `BatteryEnvironmentTests`,
+  `test_42`): el paquete ausente se registra como no instalado, el valor normal se conserva y `main` usa
+  `package_version`. La batería pasa de 798 a 799 métodos.
+- Evidencia local: Linux, `.venv-bloqueo`. Suite del ejecutor con 42 métodos en OK. Batería `output/bateria_local_hbabd_1o`: 40
+  etapas, 799 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos inesperados, inventario
+  del núcleo 184/184, 69 archivos protegidos sin cambios, código final 0. Los pasos nuevos del CI se
+  comprueban en la ejecución del propio PR.
+- Límites: el CI sigue sin ejecutar la batería completa, que necesita Java, Node y las clases compiladas. `pip check` solo
+  comprueba la coherencia entre los paquetes instalados, no que coincidan con el bloqueo.
+- Documentación: `README.md` (corrida más reciente) y `test/README.md`.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó
+  las pruebas, revisó los cambios y los publica (véase «Uso de inteligencia artificial» en el README).
+
 ### Integridad de auxiliares: registro de clases estricto, escritura sin restos e importación acotada — 30 de diciembre de 2026
 
 Cambio de herramientas auxiliares (`entropy_integrity.py` y `entropy_cli_support.py`) y de una suite. No cambia el núcleo
