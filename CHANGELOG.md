@@ -50,7 +50,8 @@ Cambio del núcleo y del inspector. No constituye una release formal ni una audi
 - Evidencia local: Linux, Python 3.10.12; mnemonic 0.21, bip-utils 2.14.1, cryptography 51.0.1. Batería `output/bateria_local_odbmgg2r`:
   40 etapas, 787 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos inesperados,
   inventario del núcleo 184/184, 69 archivos protegidos sin cambios, código final 0.
-- Límites: sin ensayos manuales de la opción 8 del menú en este registro; sin contraste con otra implementación de BIP-85 (solo
+- Límites: ensayos manuales de la opción 8 limitados a un equipo Linux y un emulador de terminal
+  ([test/RESULTADOS_MANUALES_2026-12-29_8B.md](test/RESULTADOS_MANUALES_2026-12-29_8B.md)); sin contraste con otra implementación de BIP-85 (solo
   vectores publicados y una referencia propia); mnemonics de 15 y 21 palabras, HEX, contraseñas, RSA, DICE y Nostr fuera de
   alcance; un hijo es tan secreto como el padre y comprometer al padre compromete a todos; el verificador de laboratorio no
   reconoce el bloque `bip85`; Windows y macOS no probados para esta función.
