@@ -7,11 +7,9 @@ import hashlib
 import hmac
 import io
 import json
-import selectors
 import sys
 import tempfile
 import types
-import unicodedata
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch

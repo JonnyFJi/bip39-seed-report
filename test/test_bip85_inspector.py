@@ -5,7 +5,6 @@ Solo material ficticio. El padre nunca esta en el reporte: la re-derivacion exig
 """
 import argparse
 import contextlib
-import copy
 import io
 import json
 import pathlib
