@@ -97,7 +97,7 @@ carrera entre verificar y ejecutar. Los binarios de Java y Node no se fijan por 
 El registro de las clases guarda además el hash de `JavaEntropyProvider.java` con que se compilaron
 (`preparar_runtimes_entropy.py --compilar`) o con que se registraron (`entropy_integrity.py --registrar-clases`,
 que declara que las clases corresponden a la fuente actual); si no coincide con el manifiesto, el proveedor
-Java se omite hasta recompilar y registrar de nuevo. Un registro anterior sin ese dato sigue siendo válido.
+Java se omite hasta recompilar y registrar de nuevo. Un registro sin ese dato se rechaza: el proveedor Java se omite hasta volver a registrar las clases.
 
 `entropy_generation` está dentro del contenido privado cifrado. Su
 autenticación protege contra alteración no autorizada del reporte bajo

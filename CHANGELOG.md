@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+### Integridad de auxiliares: registro de clases estricto, escritura sin restos e importación acotada — 30 de diciembre de 2026
+
+Cambio de herramientas auxiliares (`entropy_integrity.py` y `entropy_cli_support.py`) y de una suite. No cambia el núcleo
+(SHA-256 `daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`), el formato de los reportes, las dependencias
+ni la política de selección. No constituye una release formal ni una auditoría independiente.
+
+- Registro de clases sin el hash de la fuente: `class_problem` aceptaba un registro sin el hash de
+  `JavaEntropyProvider.java` y no detectaba clases compiladas de una fuente anterior. Ahora el proveedor Java se omite con
+  aviso y la instrucción para registrar de nuevo. `preparar_runtimes_entropy.py --compilar` y
+  `entropy_integrity.py --registrar-clases` ya escribían siempre ese hash.
+- Compatibilidad: un registro anterior sin ese dato deja de valer. Hay que revisar las clases, borrar `classes.sha256` y
+  ejecutar `--registrar-clases`; ese comando no sobrescribe un registro existente. Decisión del mantenedor: el programa
+  sigue en etapa de prueba. El registro local del mantenedor ya incluía el hash.
+- Escritura del registro: `write_class_record` creaba el archivo con `O_EXCL` y escribía después, de modo que un fallo de
+  escritura dejaba un registro parcial que había que borrar a mano. Ahora escribe un temporal en la misma carpeta, hace
+  `flush` y `fsync`, y lo publica con `os.link()`: no sobrescribe un registro existente (`FileExistsError`) y un fallo no
+  deja registro ni temporal. Requiere enlaces duros, igual que la publicación de los reportes.
+- Importación durante la generación: `_run_redundant` convertía cualquier `ImportError` en «Faltan módulos del modo
+  redundante», también uno ocurrido durante la generación. Ahora ese caso informa «Fallo de importación durante la
+  generación; operación detenida.» y el mensaje de módulos ausentes queda para las importaciones iniciales.
+- Sin cambio, por decisión: las rutas fijas de Java (`/usr/lib/jvm/java-11-openjdk-amd64/bin/java`) y de Node en
+  `entropy_java_config.py` y `entropy_all_config.py`. Hacerlas configurables ampliaría lo que el programa ejecuta; el
+  asistente de runtimes ya muestra la ruta configurada.
+- Pruebas: sin métodos nuevos en `test/test_integridad_auxiliares.py` (37). `test_30` pasa a comprobar que un registro sin
+  la fuente desactiva Java, `test_16` comprueba que un fallo de escritura no deja registro ni temporal, `test_36` comprueba
+  el mensaje del `ImportError` y el `Project` de la suite registra el hash de la fuente.
+- Evidencia local: Linux, `.venv-bloqueo`. Suite de integridad con 37 métodos en OK. `entropy_integrity.py --verificar` con
+  los cuatro proveedores en OK. Batería `output/bateria_local_wprkcg__`: 40 etapas, 798 métodos unittest, sin fallos, errores,
+  omisiones, fallos esperados ni éxitos inesperados, inventario del núcleo 184/184, 69 archivos
+  protegidos sin cambios, código final 0.
+- Límites: el registro se publica con enlaces duros, sin alternativa para sistemas de archivos que no los admitan.
+  La comprobación previa sigue sin eliminar la carrera entre verificar y ejecutar los binarios de Java y Node.
+- Documentación: `SECURITY.md` (un registro sin el hash de la fuente se rechaza).
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor ejecutó
+  las pruebas, revisó los cambios y los publica (véase «Uso de inteligencia artificial» en el README).
+
 ### Pruebas: ejecutables ficticios portables a rutas con espacios e imports sin uso — 30 de diciembre de 2026
 
 Cambio de las pruebas. No cambia el núcleo (SHA-256

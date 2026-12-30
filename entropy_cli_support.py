@@ -96,6 +96,12 @@ def _run_redundant(words, timeout_seconds):
         ) as error:
             raise _hinted(error) from None
 
+        except ImportError:
+            raise RuntimeError(
+                "Fallo de importacion durante la generacion; "
+                "operacion detenida."
+            ) from None
+
     except ImportError:
         raise RuntimeError(
             "Faltan modulos del modo redundante; "
