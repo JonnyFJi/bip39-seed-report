@@ -243,6 +243,14 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def package_version(name):
+    # Un entorno sin metadatos del paquete (por ejemplo, un venv sin pip) no debe abortar la preparacion.
+    try:
+        return metadata.version(name)
+    except metadata.PackageNotFoundError:
+        return "no instalado"
+
+
 def inventory():
     tree = ast.parse(SCRIPT.read_bytes())
     rows = []
@@ -420,7 +428,7 @@ def main():
         "python": sys.version, "implementation": platform.python_implementation(),
         "system": platform.system(), "release": platform.release(), "machine": platform.machine(),
         "script_sha256": digest(SCRIPT),
-        "packages": {p: metadata.version(p) for p in ("mnemonic", "bip-utils", "cryptography", "pip")},
+        "packages": {p: package_version(p) for p in ("mnemonic", "bip-utils", "cryptography", "pip")},
     }
     os_release = Path("/etc/os-release")
     if os_release.is_file():

@@ -503,5 +503,21 @@ class BatteryStageRunnerTests(unittest.TestCase):
         self.assertIn(b"SALIDA EXCEDIDA", self.log.read_bytes()[-200:])
 
 
+class BatteryEnvironmentTests(unittest.TestCase):
+    # Registro del entorno de la bateria (30 de diciembre de 2026).
+    def test_42_missing_package_metadata_is_recorded_not_raised(self):
+        import inspect
+        self.assertEqual(battery.package_version("paquete-ficticio-inexistente"), "no instalado")
+        with patch.object(battery.metadata, "version", return_value="1.2.3") as version:
+            self.assertEqual(battery.package_version("pip"), "1.2.3")
+        version.assert_called_once_with("pip")
+        error = battery.metadata.PackageNotFoundError("pip")
+        with patch.object(battery.metadata, "version", side_effect=error):
+            self.assertEqual(battery.package_version("pip"), "no instalado")
+        source = inspect.getsource(battery.main)
+        self.assertIn("package_version(p)", source)
+        self.assertNotIn("metadata.version(", source)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
