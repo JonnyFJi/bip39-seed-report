@@ -148,11 +148,13 @@ al prompt, Enter vacío y activación solo en Linux: 37 etapas. El núcleo cambi
 Los ensayos manuales se registran en [RESULTADOS_MANUALES_2026-12-28_7C.md](RESULTADOS_MANUALES_2026-12-28_7C.md).
 Desde el 28 de diciembre de 2026 (etapa 8A) se añade la etapa 38 (`test/test_bip85.py`, 12 métodos): derivación BIP-85 (mnemonic,
 WIF y xprv) contrastada con los vectores publicados de BIP-85 y con una referencia independiente en Python puro: 38 etapas. El
-núcleo cambia (hash nuevo). En la etapa 8B se añaden la etapa 39 (`test/test_bip85_interfaz.py`, 22 métodos): menú, banderas,
+núcleo cambia (hash nuevo). En la etapa 8B se añaden la etapa 39 (`test/test_bip85_interfaz.py`, 26 métodos): menú, banderas,
 contexto del reporte, vistas y que el padre no se guarda, y la etapa 40 (`test/test_bip85_inspector.py`, 10 métodos): coherencia del
 bloque `bip85` en el inspector y re-derivación desde el padre: 40 etapas. Las pruebas `test/test_legacy_bip32_report.py` y
 `test/test_passphrase_generada.py` esperan ahora el prompt `Opción [1-8]`. Véase [docs/BIP85.md](../docs/BIP85.md).
 Los ensayos manuales de la opción 8 se registran en [RESULTADOS_MANUALES_2026-12-29_8B.md](RESULTADOS_MANUALES_2026-12-29_8B.md).
+Desde el 30 de diciembre de 2026 la etapa 39 suma cuatro métodos (rechazo de `--silent-payments` con `--bip85 xprv`, en la
+validación y en el menú): 26 métodos y 791 en la batería. El núcleo cambia (hash nuevo).
 Los ensayos manuales del 19 de diciembre de 2026 se registran en
 [RESULTADOS_MANUALES_2026-12-19.md](RESULTADOS_MANUALES_2026-12-19.md); `manual_terminal_tests` sigue pendiente.
 Los ensayos manuales de la etapa 6C (26 de diciembre de 2026) se registran en

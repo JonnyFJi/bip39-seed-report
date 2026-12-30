@@ -300,5 +300,42 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(args.mnemonic, ABANDON)
 
 
+class SilentPaymentsWithXprvTests(unittest.TestCase):
+    """Detalle de la 8B: --silent-payments con --bip85 xprv se rechaza al validar los argumentos, antes de pedir secretos."""
+
+    def test_01_xprv_rejects_silent_payments_in_the_argument_validation(self):
+        with self.assertRaises(ValueError) as caught:
+            core.validate_bip85_arguments(make_args(bip85="xprv", silent_payments=True))
+        self.assertIn("--silent-payments", str(caught.exception))
+        self.assertIn("--bip85 xprv", str(caught.exception))
+
+    def test_02_the_other_applications_still_accept_silent_payments(self):
+        core.validate_bip85_arguments(make_args(bip85="bip39", bip85_words=12, silent_payments=True))
+        core.validate_bip85_arguments(make_args(bip85="hd-seed-wif", silent_payments=True))
+        core.validate_bip85_arguments(make_args(bip85="xprv", silent_payments=False))
+
+    def test_03_menu_path_rejects_silent_payments_with_xprv_before_asking_for_the_parent(self):
+        from unittest import mock
+        args = make_args(interactive=True, silent_payments=True)
+        with mock.patch.object(core, "_bip85_menu_parameters", return_value=("xprv", None, 0)), \
+                mock.patch.object(core, "get_secure_mnemonic") as asked, \
+                mock.patch.object(core, "get_reviewable_mnemonic") as asked_review:
+            with self.assertRaises(ValueError) as caught:
+                core.collect_bip85_selection(args, False)
+            with self.assertRaises(ValueError):
+                core.collect_bip85_selection(args, True)
+        asked.assert_not_called()
+        asked_review.assert_not_called()
+        self.assertIn("--silent-payments", str(caught.exception))
+
+    def test_04_menu_path_still_accepts_the_other_applications_with_silent_payments(self):
+        from unittest import mock
+        args = make_args(interactive=True, silent_payments=True, mnemonic=ABANDON)
+        for application, words in (("bip39", 12), ("hd-seed-wif", None)):
+            with self.subTest(application=application):
+                with mock.patch.object(core, "_bip85_menu_parameters", return_value=(application, words, 0)):
+                    self.assertEqual(core.collect_bip85_selection(args, False)["application"], application)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

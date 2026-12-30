@@ -21,7 +21,7 @@ import unittest
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "bip39_seed_report.py"
-EXPECTED_SHA256 = "39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4"
+EXPECTED_SHA256 = "daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8"
 
 STAGES = [
     ("01_vectores", "bip39_seed_report.py", ["--run-tests", "--vectors-file", "test/vectors.json"]),

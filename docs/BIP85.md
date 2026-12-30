@@ -69,6 +69,7 @@ Los vectores publicados de BIP-85 (casos 1 y 2 de entropía, mnemonics de 12, 18
 
 ## Límites
 
+- `--silent-payments` no se admite con la aplicación `xprv`: se rechaza al validar los argumentos o, si la aplicación se elige en el menú, justo después de elegirla y antes de pedir el padre.
 - Una clave hija inválida (cero o mayor o igual que el orden de la curva) es un error que pide otro índice; es prácticamente imposible.
 - No se contrastó con otra implementación de BIP-85: solo con los vectores publicados y con una referencia propia. Los ensayos manuales de la opción 8 (27 casos, un equipo Linux y un emulador de terminal) se registran en [RESULTADOS_MANUALES_2026-12-29_8B.md](../test/RESULTADOS_MANUALES_2026-12-29_8B.md).
 - El verificador de laboratorio (`test/verificar_export_laboratorio.py`) no reconoce el bloque `bip85`.

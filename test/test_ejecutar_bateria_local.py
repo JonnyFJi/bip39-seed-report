@@ -206,7 +206,7 @@ class BatteryConfigurationTests(unittest.TestCase):
         for target in battery.ENTROPY_TEST_FILES:
             self.assertEqual(targets.count(target), 1)
         self.assertEqual(battery.EXPECTED_SHA256,
-                         "39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4")
+                         "daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8")
 
     def test_22_duplicate_label_rejected(self):
         stages = list(battery.STAGES) + [("01_vectores", "test/other.py", [])]

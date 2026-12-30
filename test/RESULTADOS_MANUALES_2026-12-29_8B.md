@@ -53,6 +53,8 @@ la transcripción y se contrastan por su huella.
 - B14: el aviso depende de las filas que necesita el bloque, no solo de la altura nominal de la ventana.
 - En el menú del padre, el texto «El padre no se guarda en el reporte;» termina con un punto y coma y la frase siguiente empieza con
   mayúscula. Es solo de redacción.
+- Las observaciones de B19 y del texto del menú se corrigieron después, en el núcleo `daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8`; este registro
+  describe el comportamiento del núcleo `39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`.
 
 ## Incidencias
 

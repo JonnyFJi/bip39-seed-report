@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Detalles de BIP-85: texto del menú y rechazo temprano de `--silent-payments` con `xprv` — 30 de diciembre de 2026
+
+Cambio del núcleo. No constituye una release formal ni una auditoría independiente.
+
+- Texto: la primera frase del bloque «CLAVE HIJA BIP-85» del menú termina con punto (antes, con punto y coma).
+- Rechazo temprano: `--bip85 xprv` con `--silent-payments` se rechaza en `validate_bip85_arguments` (línea de comandos) y,
+  si la aplicación xprv se elige en el menú con la bandera, en `collect_bip85_selection`, antes de pedir la mnemonic padre.
+  Antes el error llegaba después de pedir el padre y su passphrase (ensayo manual B19). El mensaje es común:
+  `BIP85_XPRV_SILENT_PAYMENTS`.
+- Pruebas: `test/test_bip85_interfaz.py` pasa de 22 a 26 métodos (clase nueva `SilentPaymentsWithXprvTests`).
+- Núcleo: SHA-256 `daf1a69c66b9431416364beb7afae5d242daec33961e7a931f11602c63d763c8` (anterior: `39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`), actualizado en `bip39_seed_report.py.sha256`, en
+  `EXPECTED_SHA256` de la batería y en su suite.
+- Evidencia local: Linux, `.venv-bloqueo` (`pip check` sin problemas). Batería `output/bateria_local_d03ukdyn`: 40 etapas,
+  791 métodos unittest, sin fallos, errores, omisiones, fallos esperados ni éxitos inesperados, inventario del
+  núcleo 184/184, 69 archivos protegidos sin cambios, código final 0.
+- Documentación: README, `docs/INSTALACION_LINUX.md`, `docs/BIP85.md`, `test/README.md` y el registro
+  `test/RESULTADOS_MANUALES_2026-12-29_8B.md`.
+- Desarrollo asistido por IA: este cambio se redactó con un asistente de inteligencia artificial; el mantenedor
+  ejecutó las pruebas, revisó los cambios y los publicó (véase «Uso de inteligencia artificial» en el README).
+
 ### Documentación: README al día con BIP-85 y las suites de las etapas 31 a 40 — 29 de diciembre de 2026
 
 Solo documentación; no cambia el código ni el hash del núcleo (`39702a6b626f057c8229df070ca59a4d217dc9558eaa55d16cdc18e857f0baf4`) y no se repitió la batería.

@@ -1850,6 +1850,12 @@ def parse_bip85_index(text):
     return value
 
 
+BIP85_XPRV_SILENT_PAYMENTS = (
+    "--bip85 xprv no admite --silent-payments: el perfil de pagos silenciosos requiere "
+    "una mnemonic o una seed BIP32."
+)
+
+
 def validate_bip85_arguments(args):
     """Coherencia de --bip85, --bip85-words y --bip85-index con el resto de las opciones."""
     application = getattr(args, "bip85", None)
@@ -1874,13 +1880,15 @@ def validate_bip85_arguments(args):
         raise ValueError("--bip85 deriva de una mnemonic existente y no se combina con " + ", ".join(others) + ".")
     if getattr(args, "audit_passphrase", False):
         raise ValueError("--bip85 no admite --audit-passphrase.")
+    if getattr(args, "bip85", None) == "xprv" and getattr(args, "silent_payments", False):
+        raise ValueError(BIP85_XPRV_SILENT_PAYMENTS)
 
 
 def _bip85_menu_parameters():
     print("\n" + "-" * 60)
     print("CLAVE HIJA BIP-85")
     print("-" * 60)
-    print("Deriva una clave hija de una mnemonic existente (el padre). El padre no se guarda en el reporte;")
+    print("Deriva una clave hija de una mnemonic existente (el padre). El padre no se guarda en el reporte.")
     print("Para regenerar el hijo hacen falta el padre, la aplicación, sus parámetros y el índice.")
     print("  [1] Mnemonic BIP39 hija (12, 18 o 24 palabras)")
     print("  [2] Seed HD en WIF (para sethdseed de Bitcoin Core)")
@@ -1922,6 +1930,8 @@ def collect_bip85_selection(args, review):
         words = (12 if words is None else words) if application == "bip39" else None
         index = getattr(args, "bip85_index", None)
         index = 0 if index is None else index
+    if application == "xprv" and getattr(args, "silent_payments", False) is True:
+        raise ValueError(BIP85_XPRV_SILENT_PAYMENTS)
     if getattr(args, "mnemonic", ""):
         parent = args.mnemonic
     elif getattr(args, "interactive", False) or review:
