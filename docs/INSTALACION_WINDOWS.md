@@ -25,6 +25,11 @@ diciembre de 2026 se registró una ejecución de la batería en Windows Server
 abajo. Las instrucciones de generación y de recuperación siguen siendo
 propuestas pendientes de ensayo en Windows.
 
+Decisión del 30 de diciembre de 2026: Linux es el único sistema operativo que el mantenedor prueba y mantiene. Esta guía se conserva
+como referencia y como procedimiento propuesto; no hay ensayos nuevos en Windows previstos y su uso queda en manos del usuario final.
+Los resultados históricos de Windows no son comparables entre sí. Véase
+[Alcance por sistema operativo](ALCANCE_SISTEMAS_OPERATIVOS.md).
+
 La herramienta es educativa y experimental, no auditada para custodia o
 producción. La decisión de uso corresponde al usuario. Todas las pruebas
 que se describen aquí deben hacerse con material ficticio.

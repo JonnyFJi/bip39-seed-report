@@ -36,6 +36,11 @@ La verificación activa de esta etapa se realiza en Linux. Windows y macOS
 quedan fuera del alcance activo; requieren revisión por quien los utilice.
 Eso no implica compatibilidad aprobada ni retiro de las funciones existentes.
 
+Decisión del 30 de diciembre de 2026: Linux es el único sistema operativo que el mantenedor prueba y mantiene. Windows y macOS no
+se prueban, no se declara soporte para ellos y su uso queda bajo la responsabilidad de quien los ejecute. Los resultados históricos
+de Windows no son comparables entre sí ni certifican la versión actual; véase
+[Alcance por sistema operativo](docs/ALCANCE_SISTEMAS_OPERATIVOS.md).
+
 ## Material sensible
 
 El programa procesa entropy, mnemonic, passphrase, seed y claves privadas.
